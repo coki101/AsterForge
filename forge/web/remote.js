@@ -1,0 +1,238 @@
+import { endpoint, links } from "./config.ts";
+const $ = (q) => document.querySelector(q);
+let token = "";
+export const signed = () => Boolean(token);
+export const forget = () => {
+  token = "";
+};
+export async function api(path, data, session = token) {
+  const r = await fetch(endpoint + path, {
+    method: data ? "POST" : "GET",
+    headers: {
+      ...(data ? { "Content-Type": "application/json" } : {}),
+      ...(session ? { Authorization: "Bearer " + session } : {}),
+    },
+    body: data ? JSON.stringify(data) : undefined,
+    signal: AbortSignal.timeout(65000),
+    cache: "no-store",
+    redirect: "error",
+  });
+  if (path.includes("/events") && r.ok)
+    return (await r.text())
+      .split("\n")
+      .filter((x) => x.startsWith("data: "))
+      .map((x) => JSON.parse(x.slice(6)));
+  const result = await r.json();
+  if (!r.ok) throw Error(result.error || "Request failed");
+  return result;
+}
+export async function login(path, data) {
+  const result = await api(path, data, "");
+  token = result.token;
+  return result.name;
+}
+export function wallet() {
+  const b = $("#phantom"),
+    s = $("#wallet");
+  let connected = false,
+    provider;
+  function change(key) {
+    connected = !!key;
+    b.textContent = connected ? "Disconnect Phantom" : "Connect Phantom";
+    s.textContent = key ? "Read only · " + key.toString() : "Disconnected";
+  }
+  b.onclick = async () => {
+    const p = window.phantom?.solana;
+    if (!p?.isPhantom) {
+      s.textContent =
+        "Phantom not detected. Use the extension or Phantom browser. Wallet optional.";
+      return;
+    }
+    if (provider !== p) {
+      provider = p;
+      p.on("accountChanged", change);
+      p.on("disconnect", () => change(null));
+    }
+    b.disabled = true;
+    try {
+      if (connected) {
+        await p.disconnect();
+        change(null);
+      } else change((await p.connect()).publicKey);
+    } catch (e) {
+      s.textContent =
+        e.code === 4001
+          ? "Request declined."
+          : "Wallet unavailable. Retry in Phantom.";
+    } finally {
+      b.disabled = false;
+    }
+  };
+  if (!links.mint) return;
+  const mint = $("#mint");
+  async function verify() {
+    mint.textContent = "Verifying Mainnet…";
+    try {
+      const result = await api("/mint", null, "");
+      if (
+        result.mint !== links.mint ||
+        !Number.isFinite(result.at) ||
+        Math.abs(Date.now() - result.at) > 90000
+      )
+        throw Error();
+      const buy = document.createElement("a"),
+        copy = document.createElement("button");
+      buy.href = "https://pump.fun/coin/" + result.mint;
+      buy.textContent = "BUY-IN";
+      buy.onclick = (e) => {
+        if (Math.abs(Date.now() - result.at) > 90000) {
+          e.preventDefault();
+          verify();
+        }
+      };
+      copy.textContent = "Copy CA";
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(result.mint);
+          copy.textContent = "Copied";
+        } catch {
+          copy.textContent = "Copy manually";
+        }
+      };
+      mint.replaceChildren(result.mint, copy, buy);
+    } catch {
+      mint.textContent = "Mint unverified · Buy unavailable";
+    }
+  }
+  verify();
+  setInterval(() => {
+    if (!document.hidden) verify();
+  }, 65000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) verify();
+  });
+}
+function button(label, fn) {
+  const b = document.createElement("button");
+  b.className = "outline";
+  b.textContent = label;
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await fn();
+    } catch (e) {
+      $("output").textContent = e.message;
+    } finally {
+      b.disabled = false;
+    }
+  };
+  return b;
+}
+function download(name, data) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type: "text/plain" }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+export async function historyPanel(host, selectPrior) {
+  const list = await api("/runs");
+  host.textContent = list.length ? "" : "No checks yet.";
+  for (const j of list)
+    host.append(
+      button(
+        new Date(j.created).toLocaleString() +
+          " · v" +
+          j.version +
+          " · " +
+          j.status,
+        () => watch(host, j.id, selectPrior),
+      ),
+    );
+  if (list.length && ["running", "queued"].includes(list[0].status))
+    await watch(host, list[0].id, selectPrior);
+}
+async function watch(host, id, selectPrior) {
+  const panel = document.createElement("section"),
+    log = document.createElement("pre"),
+    controls = document.createElement("div");
+  panel.className = "report";
+  panel.append(log, controls);
+  host.replaceChildren(panel);
+  const path = "/runs/" + id;
+  let cursor = 0,
+    failures = 0;
+  controls.append(button("Cancel", () => api(path + "/cancel", {})));
+  while (panel.isConnected) {
+    try {
+      const r = await api(path);
+      const events = await api(path + "/events?after=" + cursor);
+      for (const e of events)
+        if (Number(e.seq) > cursor) {
+          cursor = Number(e.seq);
+          log.textContent +=
+            new Date(e.at).toLocaleTimeString() + " · " + e.action + "\n";
+        }
+      failures = 0;
+      if (["queued", "running", "awaiting_approval"].includes(r.status)) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        continue;
+      }
+      controls.replaceChildren();
+      const { diff, ...report } = r.report || {};
+      if (r.report) log.textContent += JSON.stringify(report, null, 2);
+      if (diff)
+        controls.append(
+          button("Download original diff", () => download("change.diff", diff)),
+        );
+      if (r.status === "completed") {
+        controls.append(
+          button("Download report", () =>
+            download("report.json", JSON.stringify(report, null, 2)),
+          ),
+          button("Use sources in next check", () => selectPrior(id)),
+        );
+        if (r.share) {
+          const link = document.createElement("a");
+          link.href = endpoint + "/public/" + r.share;
+          link.textContent = "Open public summary";
+          link.target = "_blank";
+          link.rel = "noreferrer";
+          controls.append(
+            link,
+            button("Revoke link", async () => {
+              await api(path + "/revoke", {});
+              await watch(host, id, selectPrior);
+            }),
+          );
+        } else
+          controls.append(
+            button("Preview sharing", async () => {
+              if (
+                confirm(
+                  "Publish only these fields?\n" +
+                    JSON.stringify(r.preview, null, 2),
+                )
+              ) {
+                await api(path + "/share", { confirm: true });
+                await watch(host, id, selectPrior);
+              }
+            }),
+          );
+      } else
+        controls.append(
+          button("Retry", async () => {
+            const next = await api(path + "/retry", {});
+            await watch(host, next.id, selectPrior);
+          }),
+        );
+      controls.append(
+        button("Back to history", () => historyPanel(host, selectPrior)),
+      );
+      return;
+    } catch (e) {
+      if (++failures > 3) throw e;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * failures));
+    }
+  }
+}
