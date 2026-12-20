@@ -129,10 +129,58 @@ export async function collect(d, signal, notify = async () => {}) {
   }
   if (d.role === "Researcher") {
     const base = github + target;
-    const metadata = await read(base);
-    const commits = await read(base + "/commits?per_page=3");
-    const doc = await read(base + "/readme");
-    const content = Buffer.from(doc.content || "", "base64").toString("utf8");
+    let metadata, commits, doc, content;
+    if (process.env.GITHUB_PUBLIC_FEED !== "1")
+      try {
+        metadata = await read(base);
+        commits = await read(base + "/commits?per_page=3");
+        doc = await read(base + "/readme");
+        content = Buffer.from(doc.content || "", "base64").toString("utf8");
+      } catch (e) {
+        if (!/HTTP (403|429)$/.test(e.message)) throw e;
+      }
+    if (!content) {
+      await notify("Reading the public README and commit feed");
+      const web = "https://github.com/" + target;
+      const html = await request(web, signal);
+      const json = html.match(
+        /<script[^>]*data-target="react-app.embeddedData"[^>]*>(.*?)<\/script>/s,
+      )?.[1];
+      const page = JSON.parse(json).payload;
+      const repo = page.codeViewLayoutRoute.repo;
+      const readme = page.codeViewRepoRoute.overview.overviewFiles.find(
+        (f) => f.preferredFileType === "readme",
+      );
+      if (
+        !readme?.richText ||
+        !repo.public ||
+        !/^[-\w.]+$/.test(repo.defaultBranch)
+      )
+        throw new Issue("Public README unavailable");
+      metadata = {
+        default_branch: repo.defaultBranch,
+        archived: repo.isArchived,
+      };
+      doc = { html_url: web + "#readme" };
+      content = readme.richText;
+      sources.push({ url: doc.html_url, at: new Date().toISOString() });
+      const feed = web + "/commits/" + repo.defaultBranch + ".atom";
+      const xml = await request(feed, signal);
+      commits = Array.from(xml.matchAll(/<entry>(.*?)<\/entry>/gs), (m) => {
+        const sha = m[1].match(/Commit\/([a-f0-9]{40})/i)?.[1];
+        const date = m[1].match(/<updated>([^<]+)<\/updated>/)?.[1];
+        return sha && date
+          ? {
+              html_url: web + "/commit/" + sha,
+              commit: { committer: { date } },
+            }
+          : null;
+      })
+        .filter(Boolean)
+        .slice(0, 3);
+      if (!commits.length) throw new Issue("Commit feed unavailable");
+      sources.push({ url: feed, at: new Date().toISOString() });
+    }
     const branches = [...content.matchAll(/\/tree\/([\w.-]+)/g)]
       .map((x) => x[1])
       .slice(0, 40);
@@ -159,15 +207,32 @@ export async function collect(d, signal, notify = async () => {}) {
     repo +
     "/" +
     ref.replace("pull/", "pulls/").replace("commit/", "commits/");
-  const meta = await read(url);
+  let meta;
+  let direct = false;
+  if (process.env.GITHUB_PUBLIC_FEED !== "1")
+    try {
+      meta = await read(url);
+    } catch (e) {
+      if (!/HTTP (403|429)$/.test(e.message)) throw e;
+    }
+  if (!meta) {
+    direct = true;
+    meta = {
+      html_url: "https://github.com/" + target,
+      sha: ref.startsWith("commit/") ? ref.slice(7) : null,
+    };
+  }
   const sha = meta.head?.sha || meta.sha;
-  if (!/^[a-f0-9]{40}$/.test(sha)) throw new Issue("Revision unavailable");
-  const patchUrl = meta.head
-    ? github + repo + "/compare/" + meta.base.sha + "..." + sha
-    : url;
+  if (!direct && !/^[a-f0-9]{40}$/.test(sha))
+    throw new Issue("Revision unavailable");
+  const patchUrl = direct
+    ? meta.html_url + ".diff"
+    : meta.head
+      ? github + repo + "/compare/" + meta.base.sha + "..." + sha
+      : url;
   await notify("Checking public diff");
   const diff = await request(patchUrl, signal, {
-    headers: { accept: "application/vnd.github.diff" },
+    headers: direct ? {} : { accept: "application/vnd.github.diff" },
   });
   if (!diff.startsWith("diff --git "))
     throw new Issue("No supported patch for this revision");
