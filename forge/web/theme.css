@@ -974,3 +974,17 @@ svg.arrow,
 body:not(.wide) .bar {
   padding-block: 0;
 }
+@media (max-width: 600px) and (max-height: 870px) {
+  body:not(.wide) .hint svg {
+    display: none;
+  }
+  body:not(.wide) .intro {
+    padding-bottom: 0.5rem;
+  }
+  body:not(.wide) #studio .note {
+    margin: 0.4rem 0;
+  }
+  body:not(.wide) #studio article {
+    padding-bottom: 0.35rem;
+  }
+}

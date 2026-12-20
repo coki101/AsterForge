@@ -63,3 +63,50 @@ node forge/identity.cjs
 La segunda orden genera en identity los originales y variantes SVG monocromas transparentes y PNG de 4096 y 512 px. No incluir capturas ni esos derivados en el sitio. No se repitió la suite completa de Canvas. El primer build de Render informó de 29 alertas de dependencias (21 moderadas, 7 altas, 1 crítica). Pendiente separar dependencias de desarrollo y producción y evaluar correcciones antes de producción. No se cambió el lockfile.
 
 Bloque 3 pendiente: autenticación y retorno con borrador, ejecución aislada, aplicación de límites, seguimiento, cancelación, fuentes, resultados, publicación depurada, historial de servidor y automatizaciones. La revisión estática bloquea conexiones con CSP. No hay proveedor, modelo, informe autorizado ni cuenta social verificados. No se publicaron credenciales, referencias ni datos privados.
+
+
+## 03 · Cuentas privadas y comprobaciones públicas
+
+Revisión de 21 de diciembre de 2026. La portada sigue en https://asterforge-design-preview.onrender.com. La API gratuita https://asterforge-evidence-api.onrender.com usa PostgreSQL 17 de Neon, esquema studio. El servicio estático conserva su identificador y rama. El motor local de Canvas y el contrato de la primera API siguen separados. Esta entrega no es producción.
+
+### Uso y alcance
+
+En Create Agent, elegir una plantilla, completar el campo específico de destino bajo Public evidence check, autorizar la lectura y pulsar Sign in to run. Crear una cuenta con un nombre de 4–32 caracteres y una contraseña única de 12–128. No hay recuperación por correo. Revisar y confirmar con Review & run. Runs permite ver eventos, cancelar, reintentar hasta dos veces, descargar y publicar o revocar una ficha. Al volver a entrar, abrir Agents o Runs para recuperar las versiones guardadas. Se conserva el borrador durante la autenticación. La sesión en memoria se pierde al recargar. Los borradores de invitado continúan en el navegador, separados de las cuentas.
+
+Las comprobaciones son funciones de lectura de alcance fijo, sin inferencia generativa. Researcher compara referencias a ramas del README con la rama predeterminada y recoge hasta tres commits. Developer comprueba espacios finales y marcadores de conflicto en un parche público y permite descargar el diff original. Solana Analyst lee cuentas en Mainnet con compromiso finalized y opcionalmente las últimas diez firmas. No firmar ni ejecutar los parches descargados sin revisarlos. Las peticiones externas solo admiten rutas validadas a GitHub y al RPC público de Solana, sin redirecciones ni credenciales. Máximo 600 KB por respuesta, 30 segundos y dos consultas de trabajo concurrentes. Sin ejecución de código externo. Ante 403 o 429 de la API de GitHub se consultan el README público, el feed Atom y el diff web. Su disponibilidad y estructura pueden cambiar.
+
+Los permisos y la memoria se guardan en la versión exacta del agente. Una nueva versión pausa su horario. El borrado de la memoria afecta a la nueva versión. Settings → Account & deletion elimina en cascada la cuenta, sesiones, versiones, planes, eventos, enlaces, resultados y auditoría de la base activa. Las descargas locales y copias externas no se eliminan. La API usa consultas parametrizadas, scrypt, tokens aleatorios de ocho horas con digest en servidor y control por propietario. No introducir secretos en la misión. El formulario de publicación solo ofrece especialidad, fecha de creación de la ejecución, alcance y cantidad de fuentes. La revocación invalida el enlace. El encadenado añade solo los enlaces fuente al informe siguiente del mismo propietario, con permisos independientes y dos pasos como máximo.
+
+Automations programa una comprobación diaria por agente con zona IANA. El proceso recupera una cita vencida al despertar, sin garantía de puntualidad en Render Free. Reintento manual. Los eventos SSE se leen en lotes autenticados con cursor, deduplicación y reconexión acotada. Las últimas 100 ejecuciones se muestran por cuenta. El botón de cancelación aborta las lecturas de la instancia activa.
+
+### Reproducción
+
+Usar Node 24.22.1 o compatible. Instalar según el apartado 01. Definir DATABASE_URL exclusivamente en el servidor, con PostgreSQL desechable local para las pruebas. SITE_ORIGIN debe ser el origen exacto del frontend. La migración 002.sql se aplica al arrancar. En desarrollo local adaptar endpoint en forge/web/config.ts y connect-src en forge/web/index.html al origen local de la API antes de compilar. Para la revisión desplegada no es necesario cambiarlos.
+
+```sh
+npm ci --prefix forge/private --ignore-scripts
+node --test forge/private/service.test.mjs
+LIVE_EVIDENCE=1 node --test forge/private/service.test.mjs
+GITHUB_PUBLIC_FEED=1 LIVE_EVIDENCE=1 node --test forge/private/service.test.mjs
+node forge/private/service.mjs
+```
+
+En otra terminal, con Playwright de Node, CHROME definido y ambos servicios disponibles:
+
+```sh
+sh forge/build.sh
+python -m http.server 4411 -b 127.0.0.1 -d forge/web/dist
+# En otra consola
+node forge/check.cjs http://127.0.0.1:4411
+node forge/account.cjs http://127.0.0.1:4411
+```
+
+### Resultados y límites
+
+Pruebas con PostgreSQL local 17.12 y Node 24.24.0. Se verificaron separación entre dos cuentas, control de versión, idempotencia, cancelación, sesión revocada, programación y pausa, tres lecturas externas, encadenado de fuentes, publicación y revocación. En Render se corrigió el arranque pasando del pooler a la conexión directa. Las lecturas de GitHub al principio fallaron con HTTP 403. Tras incorporar fuentes públicas alternativas, las tres misiones terminaron en la API de Render, con eventos, resumen revocable y borrado de la cuenta de prueba. Se consultó octocat/Hello-World, el commit 4cdf30c de este fork y el mint público de SOL envuelto. Ninguno representa un token del proyecto.
+
+Vite local y Chromium a 320, 390, 768, 1891 y 3840 px sin desbordamiento de página en las vistas probadas. Prueba móvil con API y base local, consulta real de Mainnet, registro, cierre por recarga, nueva sesión, historial, Escape y borrado. No se repitió la suite completa de Canvas ni se certificó accesibilidad. No se probó Phantom instalado. La wallet es opcional, solo conexión y desconexión, sin firma ni autenticación. El mint y X quedan vacíos hasta contar con configuración aprobada. Sin mint verificado no hay compra.
+
+Pendientes del bloque 03: conexión de un modelo y trabajador OpenHands aislado, ejecución de instrucciones libres y pruebas de terceros, cambios remotos, espera de aprobación operativa, equipos compartidos, cobertura exhaustiva de fuentes, reintentos automáticos de horarios, validación de cuotas y endurecimiento antes de producción. No se han contratado recursos de pago ni modificado main.
+
+La interfaz publicada en 1fee65c y la API se probaron juntas con Chromium, usando el transporte HTTPS del entorno para las peticiones reales. Se comprobó aparte el preflight CORS. La prueba móvil completó alta, consulta, eventos, informe, recarga, nueva sesión, recuperación del agente, historial y borrado. Se confirmó la eliminación de las cuentas y trabajos de prueba en Neon. Se ajustó después la altura del primer bloque móvil y se repitieron los cinco anchos. Para repetir contra el servicio activo, ejecutar los dos scripts de navegador con https://asterforge-design-preview.onrender.com/ como argumento. account.cjs crea una cuenta temporal y la borra al terminar con éxito.
