@@ -1,0 +1,35 @@
+import {
+  ConversationClient,
+  ServerClient,
+} from "@openhands/typescript-client/clients";
+// Worker-only. Endpoints and credentials must never come from a draft.
+export function privateEngine(env: NodeJS.ProcessEnv) {
+  const host = new URL(env.AGENT_SERVER_URL ?? "");
+  if (
+    (host.protocol !== "https:" &&
+      !(host.protocol === "http:" && host.hostname === "127.0.0.1")) ||
+    host.username ||
+    host.password ||
+    host.search ||
+    host.hash ||
+    !env.AGENT_SERVER_KEY?.trim()
+  )
+    throw Error("Invalid worker configuration");
+  const options = {
+    host: host.origin,
+    apiKey: env.AGENT_SERVER_KEY,
+    timeout: 10000,
+  };
+  const server = new ServerClient(options);
+  const conversations = new ConversationClient(options);
+  return {
+    ready: () => server.getReady(),
+    status: async (id: string) =>
+      (await conversations.getConversation(id)).execution_status,
+    pause: (id: string) => conversations.pauseConversation(id),
+    close() {
+      server.close();
+      conversations.close();
+    },
+  };
+}

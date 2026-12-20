@@ -373,4 +373,6 @@ summary {
     padding: 2rem var(--pad);
   }
 }
-.formats button:not([aria-pressed="true"]) { color: var(--dim); }
+.formats button:not([aria-pressed="true"]) {
+  color: var(--dim);
+}
