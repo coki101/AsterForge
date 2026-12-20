@@ -103,6 +103,8 @@ const notFound = () => {
 export async function start(port = Number(process.env.PORT || 4181)) {
   const url = new URL(process.env.DATABASE_URL);
   url.search = "";
+  // Session settings and migrations require a direct Neon endpoint.
+  if (url.hostname.endsWith(".neon.tech")) url.hostname=url.hostname.replace("-pooler.",".");
   const db = new Pool({
     connectionString: url.href,
     ssl: ["127.0.0.1", "localhost"].includes(url.hostname)
@@ -424,7 +426,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
   };
 }
 if (import.meta.main)
-  start().catch(() => {
-    console.error("Database startup failed");
+  start().catch((e) => {
+    console.error("Database startup failed",e.code || e.name);
     process.exit(1);
   });
