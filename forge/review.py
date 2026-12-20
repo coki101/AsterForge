@@ -19,7 +19,7 @@ with sync_playwright() as pw:
         page.get_by_text('Save draft').click()
         page.reload()
         assert page.locator('textarea').input_value()=='Review unit tests'
-        assert page.locator('aside [aria-pressed=true]').inner_text()=='Developer'
+        assert page.locator('article h3').inner_text().strip()=='Developer'
         with page.expect_download():page.get_by_text('Export JSON').click()
         page.locator('.back').click()
         page.locator('summary').first.click()
