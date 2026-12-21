@@ -119,6 +119,36 @@ export function wallet() {
       b.disabled = false;
     }
   };
+  const header = document.querySelector("#connect");
+  if (header) {
+    header.onclick = () => b.click();
+    const mirror = new MutationObserver(() => {
+      header.disabled = b.disabled;
+      header.lastChild.textContent = connected
+        ? "Disconnect"
+        : "Connect Wallet";
+      const message = document.querySelector("#notice");
+      message.textContent = s.textContent;
+      clearTimeout(header.timer);
+      header.timer = setTimeout(() => (message.textContent = ""), 5500);
+    });
+    mirror.observe(s, { childList: true });
+    mirror.observe(b, { attributes: true, attributeFilter: ["disabled"] });
+    if (
+      location.protocol === "https:" &&
+      /Android|iPhone|iPad/i.test(navigator.userAgent) &&
+      !window.phantom?.solana
+    ) {
+      const open = document.createElement("a");
+      open.href =
+        "https://phantom.com/ul/browse/" +
+        encodeURIComponent(location.origin + "/") +
+        "?ref=" +
+        encodeURIComponent(location.origin);
+      open.textContent = "Open in Phantom";
+      b.after(open);
+    }
+  }
   if (!links.mint) return;
   const mint = $("#mint");
   async function verify() {
@@ -134,7 +164,7 @@ export function wallet() {
         throw Error();
       const buy = document.createElement("a"),
         copy = document.createElement("button");
-      buy.href = "https://pump.fun/coin/" + result.mint;
+      buy.href = links.buy + result.mint;
       buy.textContent = "BUY-IN";
       buy.onclick = (e) => {
         if (Math.abs(Date.now() - result.at) > 90000) {
@@ -212,12 +242,16 @@ async function watch(host, id, selectPrior) {
   panel.append(log, controls);
   host.replaceChildren(panel);
   const path = "/runs/" + id;
+  const core = document.getElementById("core");
   let cursor = 0,
     failures = 0;
   controls.append(button("Cancel", () => api(path + "/cancel", {})));
   while (panel.isConnected) {
     try {
       const r = await api(path);
+      if (!panel.isConnected) return;
+      if (core)
+        core.dataset.watch = ["running", "queued"].includes(r.status) ? id : "";
       const events = await api(path + "/events?after=" + cursor);
       for (const e of events)
         if (Number(e.seq) > cursor) {
@@ -288,4 +322,41 @@ async function watch(host, id, selectPrior) {
       await new Promise((resolve) => setTimeout(resolve, 1000 * failures));
     }
   }
+}
+
+// Refresh only an observed, still active run while the owner is looking at Home.
+export function followCore() {
+  const core = document.querySelector("#core");
+  const indicator = document.querySelector(".legend span");
+  let timer,
+    generation = 0;
+  async function check() {
+    clearTimeout(timer);
+    const seq = ++generation;
+    core.dataset.running = "false";
+    indicator.textContent = "ASTER CORE";
+    const id = core.dataset.watch;
+    if (
+      !id ||
+      !signed() ||
+      document.hidden ||
+      document.body.classList.contains("wide")
+    )
+      return;
+    try {
+      const run = await api("/runs/" + id);
+      if (seq !== generation || !signed()) return;
+      if (!["queued", "running"].includes(run.status)) {
+        delete core.dataset.watch;
+        return;
+      }
+      core.dataset.running = "true";
+      indicator.textContent = "CHECK · " + run.status.toUpperCase();
+      timer = setTimeout(check, 4500);
+    } catch {
+      /* Leave the decorative state on network failure. */
+    }
+  }
+  window.addEventListener("hashchange", check);
+  document.addEventListener("visibilitychange", check);
 }

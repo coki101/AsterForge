@@ -68,3 +68,31 @@ La prueba usa una configuración temporal en memoria. Comprueba ausencia de mint
 ## Validación si GitHub Actions no puede arrancar
 
 La compilación del sitio en Render ejecuta pruebas de contrato, wallet, aislamiento, utilidades de sincronización del SDK y el caso de instalación del proveedor de Canvas. Un fallo detiene la compilación. La matriz completa requiere ejecutar además validate.sh y npm test. Los tests de integración simulada de Canvas con MSW deben interceptar la red en el proceso de pruebas, sin reenviar solicitudes de prueba a un proxy externo. El estado del flujo de GitHub se consulta por separado. Tras desbloquear la cuenta, relanzar el trabajo fallido desde Actions.
+
+## Portada y nueva identidad
+
+En la portada, Create Agent abre un borrador nuevo. Launch App conserva el editor activo. Agents lleva al catálogo en la portada y a los agentes guardados dentro del estudio. Missions permite elegir entre las seis plantillas. El botón de X ofrece compartir mientras no haya perfil oficial. Para Phantom móvil se ofrece abrir la raíz HTTPS en el navegador de Phantom. No se añaden parámetros de la sesión a ese enlace.
+
+El paquete independiente forge/web fija Three.js y las tres fuentes latinas de Fontsource. No necesita React Three Fiber ni un segundo árbol de estado. build.sh instala el lock antes de compilar. Para desarrollo, tras instalar las dependencias de la raíz y de forge/isolate, ejecutar:
+
+```sh
+npm ci --prefix forge/web --ignore-scripts
+node_modules/.bin/vite forge/web --host 127.0.0.1 --port 4411
+```
+
+Para la validación completa usar primero la instalación y las variables de la sección anterior. Con el servidor de archivos de la compilación en 4411 y CHROME configurado si procede, ejecutar desde la raíz:
+
+```sh
+node forge/home.mjs http://127.0.0.1:4411/ ../capturas-core
+node forge/identity.cjs
+node forge/logo.mjs
+node_modules/.bin/oxlint forge/web/*.js forge/*.mjs
+```
+
+El primer comando mide renderizado por software en Chromium y escribe capturas. Los otros dos exportadores generan SVG, monocromos y PNG transparentes en identity. El generador 3D usa temporalmente el puerto 4493 en localhost. No publicar los directorios generados.
+
+- web/config.ts centraliza marca, orígenes, nombre de token, ticker, mint, prefijo de compra y X. Verificar los valores antes de publicar y desplegar ambos servicios juntos si cambia el mint.
+- web/system.css define fuentes, color, escala, cabecera y tarjetas. theme.css mantiene la estructura del editor. components.js y navigation.js contienen la portada y la navegación. El panel siguiente puede reutilizar la configuración, iconos, límites y estado de studio.js sin duplicar la persistencia.
+- web/core.js construye placas, chips, luces, halos, pistas, nodos y órbitas. Las reflexiones se generan localmente. motion.js carga el motor bajo demanda, libera recursos al salir de vista y respeta movimiento reducido. fallback.js dibuja la alternativa vectorial. models.js usa un solo contexto temporal para las tres miniaturas. El HTML autónomo utiliza los dibujos SVG para funcionar sin red.
+- El núcleo es ilustrativo. Solo una comprobación privada activa observada en Runs puede cambiar la etiqueta a CHECK tras confirmar el estado con la API. Al perder la sesión o no poder verificarlo vuelve a la presentación decorativa. Las animaciones no prueban ejecución.
+- Mantener la validación en Render con sh forge/build.sh y el recorrido completo en local. En caso de fallo volver a la revisión anterior 131af34 en ambos servicios. Esta entrega no requiere migración de base de datos.

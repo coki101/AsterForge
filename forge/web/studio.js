@@ -1,5 +1,5 @@
 import { panel, resetLab, attachLab } from "./lab.js";
-import { brand, repository, links, publicOrigin } from "./config.ts";
+import { brand, repository, publicOrigin } from "./config.ts";
 import { templates, parseDraft, formats } from "../contract.ts";
 import { missions, steps, tools } from "./catalog.js";
 import { landing } from "./landing.js";
@@ -29,7 +29,15 @@ const fresh = (r = 0) => ({
   target: "",
   activity: false,
 });
-import { api, signed, login, forget, historyPanel, wallet } from "./remote.js";
+import {
+  api,
+  signed,
+  login,
+  forget,
+  historyPanel,
+  wallet,
+  followCore,
+} from "./remote.js";
 let user = "",
   prior = null,
   submitting = false;
@@ -172,6 +180,9 @@ function render() {
   const page = route();
   $("#identity").textContent = signed() ? "Agents" : "Sign in";
   $("#identity").href = signed() ? "#agents" : "#account";
+  $("#session").textContent = signed() ? "My agents" : "Sign In";
+  $("#session").href = signed() ? "#agents" : "#account";
+  if (!signed()) delete $("#core").dataset.watch;
   const account = signed()
     ? '<button id="logout">Sign out</button>'
     : '<button id="signin">Sign in</button>';
@@ -180,6 +191,9 @@ function render() {
     page === "studio" ||
     (page !== "templates" && pages.some((p) => p.toLowerCase() === page));
   document.body.classList.toggle("wide", wide);
+  document.querySelector("nav a:nth-child(2)").href = wide
+    ? "#agents"
+    : "#ecosystem";
   $("aside").innerHTML = wide
     ? nav() +
       '<a href="#studio">Editor</a><button id="new">+ New agent</button><a href="http://localhost:8000/" rel="noreferrer" target="_blank" title="Requires local npm run dev">Local Canvas <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3H13V12" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></a>'
@@ -260,9 +274,16 @@ function render() {
   if (page === "q3") $("#q3").open = true;
   if (wide) scrollTo(0, 0);
   else if (
-    ["home", "templates", "faq", "workflow", "cases", "tools", "q3"].includes(
-      page,
-    )
+    [
+      "home",
+      "ecosystem",
+      "templates",
+      "faq",
+      "workflow",
+      "cases",
+      "tools",
+      "q3",
+    ].includes(page)
   )
     document.getElementById(page).scrollIntoView();
 }
@@ -336,13 +357,15 @@ async function handle(b) {
     const [name, access, help] = tools[tool];
     show(
       name,
-      (tool < 2 || +tool === 4 || +tool === 7
+      ([0, 1, 4, 6, 7, 10].includes(+tool)
         ? "Available locally"
-        : [2, 5].includes(+tool)
-          ? "Public checks with sign-in"
-          : +tool === 8
-            ? "Daily public checks"
-            : "Not connected") +
+        : +tool === 9
+          ? "Private storage"
+          : [2, 5].includes(+tool)
+            ? "Public checks with sign-in"
+            : +tool === 8
+              ? "Daily public checks"
+              : "Not connected") +
         " · " +
         access +
         ". " +
@@ -443,6 +466,7 @@ async function handle(b) {
       case "plan":
         await plan();
         break;
+      case "create":
       case "new":
         select(fresh());
         break;
@@ -522,6 +546,7 @@ $("#root").innerHTML = landing(roles, icons, logo);
 wallet();
 render();
 window.addEventListener("hashchange", render);
+followCore();
 document.addEventListener("input", ({ target: t }) => {
   if (t.id === "sourceCode") return;
   if (t.id === "activity") draft.activity = t.checked;
@@ -539,7 +564,7 @@ document.addEventListener("input", ({ target: t }) => {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.closest(".lab, .report, #chain")) return;
+  if (b.closest(".lab, .report, #chain, header, #motion")) return;
   if (b.classList.contains("drawer")) {
     toggleDrawer();
     return;
@@ -576,8 +601,9 @@ document.addEventListener("click", async (e) => {
   }
 });
 $("dialog button").onclick = () => $("dialog").close();
-import { enhance } from "./motion.js";
+import { enhance, visuals } from "./motion.js";
 enhance();
+visuals();
 
 function description() {
   return draft.role === "Researcher"

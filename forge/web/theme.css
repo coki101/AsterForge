@@ -1,16 +1,4 @@
 :root {
-  --paper: #101112;
-  --panel: #1b1d1f;
-  --ink: #f6f7f8;
-  --dim: #acb1b6;
-  --mint: #a5f5d0;
-  --line: #343638;
-  --pad: 4.15vw;
-  --edge: 1.25vw;
-  --radius: 0.65rem;
-  font:
-    clamp(15px, 1vw, 24px)/1.45 Arial,
-    sans-serif;
   color: var(--ink);
   background: var(--paper);
   color-scheme: dark;

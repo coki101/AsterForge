@@ -165,3 +165,20 @@ Revisión de design-preview sobre c1a4be9. Se mantiene main. [Guía de comprobac
 La segunda ejecución completa de Canvas con `npm test -- --maxWorkers=4` terminó con código 0, 951 archivos aprobados y uno omitido. Pasaron 13.046 pruebas, se omitieron 4 y quedaron 7 TODO. No se repitieron los errores de proceso. La web y la API de revisión desplegaron 981a3f3. Chromium comprobó la guía sin extensión y el CA ausente a 390 y 1440 px sobre HTTPS. Falta validar con Phantom instalado y el mint oficial.
 
 La revisión automática queda en Render mediante `sh forge/build.sh`. Se retira el disparador de push del flujo de AsterForge. No se requiere iniciar Actions ni cambiar la facturación. Para repetir la validación completa en local, seguir ENTREGA.md y ejecutar también la suite de Canvas indicada arriba.
+
+## 05 · Portada y sistema visual · 21 de diciembre de 2026
+
+Rama design-preview sobre 131af34. La referencia de OpenHands se conserva como guía de densidad y estructura de secciones. El nuevo encargo reemplaza la paleta amarilla, el titular anterior y el editor a la derecha por el diseño 45/55 con ASTER CORE. El editor rápido permanece debajo de la portada. Las tarjetas, permisos, fuentes, plantillas, integración de cuentas y rutas siguen disponibles. Sin cambios de contrato, esquema, servidor, DNS ni producción.
+
+| Área | Resultado local | Prueba y límite |
+|---|---|---|
+| Compilación | Correcta | npm run build, npm run build:lib, sh forge/validate.sh, tsc -p forge. Lint de Canvas con 7 avisos y 0 errores. Oxlint de módulos de Forge sin errores |
+| Regresión | Correcta | npm test -- --maxWorkers=4 con MSW aislado del proxy. 13.046 aprobadas, 4 omitidas y 7 TODO. Se acotó el enlace Agents de la prueba al menú del editor |
+| API y sesiones | Correctas | PostgreSQL desechable local, cuatro pruebas privadas. journey.cjs completó las tres especialidades con lecturas públicas, registro, reintento sin duplicado, descarga, nuevo contexto, acceso al historial y borrado. Sin modelo local en este recorrido |
+| Visual | Correcta en Chromium | home.mjs comprobó 320×568, 390×844, 768×1024, 1440×900, 1891×1080, 2560×1440 y 3840×2160, sin desbordamiento horizontal. En 320 se permite desplazamiento vertical. visual.cjs recorrió las once dimensiones de referencia y cinco adicionales |
+| 3D | Funcional, pendiente GPU física | En SwiftShader a 1440×900 se observaron unos 7,4 fotogramas/s durante las seis primeras muestras, búfer 819×644, carga local 150 ms y 1,55 MB de recursos decodificados. WebGL desactivado mostró el dibujo alternativo. No se midió VRAM real. Confirmar fluidez en equipos físicos |
+| Accesibilidad | Sin infracciones automáticas en las vistas evaluadas | axe-core sobre portada, estudio y archivo autónomo con movimiento reducido tras corregir encabezados y regiones. Prueba de teclado y cierre del menú. Pendiente lector de pantalla físico |
+| Web3 | Parcial | mint-live.mjs con RPC real y SOL envuelto temporal. Ausente e inválido bloqueados, copia y enlace exactos. Sin compra. Rechazo, cambio de cuenta y desconexión probados con doble. Sin extensión real, app móvil, CA, ticker ni cuenta X oficiales |
+| Dependencias | Revisadas | npm audit sin avisos en forge/web, private e isolate. En el árbol de producción de Canvas hay dos altos (dompurify y zod) y dos moderados (moment y monaco-editor). Requieren actualización independiente del fork. No se aplicaron cambios forzados |
+
+Las capturas y exportaciones se entregan aparte. Los resultados locales no certifican el modelo alojado ni una sesión real de Phantom. Véase [guía técnica](../forge/ENTREGA.md).

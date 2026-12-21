@@ -44,19 +44,28 @@ export const missions = [
 ];
 export const steps = [
   [
-    "Mission",
-    "Describe the question, supply public inputs and choose the output format.",
-  ],
-  ["Plan", "Break the request into checks with a clear stopping condition."],
-  ["Tools", "Review requested access before any tool can run."],
-  ["Run", "An isolated worker would carry out the plan within your limits."],
-  [
-    "Verify",
-    "Check findings against the original links, commits or transaction signatures.",
+    "Define your mission",
+    "Choose a template and describe the question you need answered. Pick a brief, checklist or report.",
   ],
   [
-    "Report",
-    "Separate evidence from conclusions and flag anything still uncertain.",
+    "Configure your agent",
+    "Select a specialty, set a target and save your draft locally or to your private account.",
+  ],
+  [
+    "Connect tools",
+    "Authorize a read of one public GitHub repository, code change or Solana address.",
+  ],
+  [
+    "Execute",
+    "Sign in and confirm the target. A fixed check reads public evidence. Custom generation requires local OpenHands.",
+  ],
+  [
+    "Monitor",
+    "Follow events in Runs, cancel active checks or reopen an earlier report.",
+  ],
+  [
+    "Review results",
+    "Inspect original sources, download the report or preview a redacted link before sharing.",
   ],
 ];
 export const tools = [
@@ -81,8 +90,8 @@ export const tools = [
     "Include source URLs in the mission. Web access requires a worker.",
   ],
   [
-    "Tests",
-    "Execute isolated commands",
+    "QuickJS",
+    "Evaluate isolated JavaScript",
     "Run standalone JavaScript in the editor. Remote project commands are blocked.",
   ],
   [
@@ -91,12 +100,12 @@ export const tools = [
     "Provide a public address only. Finalized Mainnet snapshot. No signing.",
   ],
   [
-    "Canvas",
+    "Local Canvas",
     "Open upstream tools locally",
     "Run npm run dev in the fork. Open localhost on port 8000 after setup.",
   ],
   [
-    "Model",
+    "OpenHands",
     "Send mission context",
     "Use the local OpenHands companion from the editor.",
   ],
@@ -106,6 +115,18 @@ export const tools = [
     "Sign in and choose daily checks in Automations. Free hosting can delay runs.",
   ],
 ];
+tools.push(
+  [
+    "PostgreSQL",
+    "Private accounts, versions and reports",
+    "Sign in to save remotely. Guest drafts use this browser.",
+  ],
+  [
+    "Qwen",
+    "Optional local AI model",
+    "Install the OpenHands companion with Ollama and Qwen 2.5 3B. The review server does not host a model.",
+  ],
+);
 export const faq = [
   [
     "How do I create an agent?",
@@ -126,5 +147,25 @@ export const faq = [
   [
     "Can I cancel a run?",
     "Open Runs and choose Cancel while a check is active. Completed checks remain in your history.",
+  ],
+  [
+    "How do I run a mission?",
+    "Choose a public target, allow the read, sign in and review the check. Open Runs to see the result.",
+  ],
+  [
+    "Which AI models can I use?",
+    "Local generation uses OpenHands with Qwen 2.5 3B via Ollama. Hosted evidence checks do not call a model.",
+  ],
+  [
+    "Can I automate a check?",
+    "Save your private agent, then choose a daily time and time zone in Automations. Checks can start late while the service sleeps.",
+  ],
+  [
+    "Do I need a wallet?",
+    "No. Phantom is optional and read-only. You can draft, sign in and run public checks without connecting it.",
+  ],
+  [
+    "What are the current limits?",
+    "Public checks use fixed rules. Remote writes, arbitrary websites and repository test execution are unavailable. QuickJS runs standalone JavaScript in your browser.",
   ],
 ];

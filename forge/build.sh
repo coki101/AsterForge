@@ -1,4 +1,5 @@
 set -eu
+npm ci --prefix forge/web --ignore-scripts --no-audit --no-fund
 npm ci --prefix forge/isolate --ignore-scripts --no-audit --no-fund
 node --test forge/isolate/runtime.test.mjs
 node --test forge/contract.test.ts forge/wallet.test.mjs
@@ -19,4 +20,5 @@ done
 for lib in forge/isolate/node_modules/@jitl/* forge/isolate/node_modules/quickjs-emscripten-core; do
   cat "$lib/LICENSE" >> forge/web/dist/LICENSE.txt
 done
+for lib in forge/web/node_modules/three forge/web/node_modules/@fontsource-variable/*; do cat "$lib/LICENSE" >> forge/web/dist/LICENSE.txt; done
 node forge/offline.mjs

@@ -52,7 +52,7 @@ const assert = require("node:assert/strict");
       await click("Save draft");
       await click("Archive");
       if (width <= 900) await click("Menu");
-      await click("Agents");
+      await p.locator("aside").getByText("Agents", { exact: true }).click();
       await p.locator("[data-load]").last().click();
       if (width <= 900) await click("Menu");
       await click("Settings");

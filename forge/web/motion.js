@@ -73,3 +73,77 @@ export function enhance() {
   cube.onfocus = () => rotate(reduced.matches ? 0 : 15);
   cube.onblur = cube.onpointerleave = () => rotate(0);
 }
+
+import { navigation } from "./navigation.js";
+export function visuals() {
+  navigation();
+  portraitsInit();
+  const core = document.querySelector("#core"),
+    toggle = document.querySelector("#motion");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let visible = false,
+    manual = false,
+    dispose,
+    loading = false;
+  function active() {
+    return (
+      visible &&
+      !document.hidden &&
+      !manual &&
+      !reduce.matches &&
+      location.protocol !== "file:"
+    );
+  }
+  async function sync() {
+    toggle.hidden = reduce.matches || location.protocol === "file:";
+    toggle.textContent = manual ? "Play" : "Pause";
+    if (!active()) {
+      dispose?.();
+      dispose = null;
+      return;
+    }
+    if (dispose || loading) return;
+    loading = true;
+    try {
+      const { mount } = await import("./core.js");
+      if (active()) {
+        dispose = mount(core, reduce);
+        if (!dispose) toggle.hidden = true;
+      }
+    } catch {
+      toggle.hidden = true;
+    } finally {
+      loading = false;
+    }
+  }
+  toggle.onclick = () => {
+    manual = !manual;
+    sync();
+  };
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    sync();
+  }).observe(core);
+  reduce.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  window.addEventListener("pagehide", () => {
+    dispose?.();
+    dispose = null;
+  });
+  window.addEventListener("pageshow", sync);
+}
+export function portraitsInit() {
+  if (location.protocol !== "file:") {
+    const portraits = new IntersectionObserver(async ([entry]) => {
+      if (!entry.isIntersecting) return;
+      portraits.disconnect();
+      try {
+        const { renderModels } = await import("./models.js");
+        renderModels(document.querySelectorAll(".portrait"), 512);
+      } catch {
+        /* The three original SVG symbols remain visible. */
+      }
+    });
+    portraits.observe(document.querySelector("#ecosystem"));
+  }
+}

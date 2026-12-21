@@ -1,0 +1,11 @@
+{
+  "name": "asterforge-visual",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/inter": "5.2.6",
+    "@fontsource-variable/jetbrains-mono": "5.2.5",
+    "@fontsource-variable/space-grotesk": "5.2.5",
+    "three": "0.180.0"
+  }
+}
