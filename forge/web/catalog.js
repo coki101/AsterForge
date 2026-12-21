@@ -83,7 +83,7 @@ export const tools = [
   [
     "Tests",
     "Execute isolated commands",
-    "Specify a revision and test command. No sandbox is connected.",
+    "Run standalone JavaScript in the editor. Remote project commands are blocked.",
   ],
   [
     "Solana",
@@ -98,7 +98,7 @@ export const tools = [
   [
     "Model",
     "Send mission context",
-    "No provider is connected to this preview.",
+    "Use the local OpenHands companion from the editor.",
   ],
   [
     "Scheduler",

@@ -16,6 +16,34 @@
   color-scheme: dark;
   scroll-padding-top: 5.6rem;
 }
+.lab {
+  margin: 2rem 0 0;
+  padding: 1rem 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.lab h3 {
+  margin-top: 1.75rem;
+}
+.lab summary {
+  font-size: 1rem;
+}
+.lab textarea,
+.lab pre {
+  font:
+    0.92rem/1.5 Consolas,
+    monospace;
+}
+.lab pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  max-height: 24rem;
+  overflow: auto;
+}
+.lab [hidden] {
+  display: none;
+}
 * {
   box-sizing: border-box;
   min-width: 0;

@@ -1,3 +1,4 @@
+import { panel, resetLab, attachLab } from "./lab.js";
 import { brand, repository, links } from "./config.ts";
 import { templates, parseDraft, formats } from "../contract.ts";
 import { missions, steps, tools } from "./catalog.js";
@@ -159,7 +160,7 @@ function settings() {
  <label>${scope()}<input id="target" maxlength="250"></label><label>Personality<input id="tone" maxlength="200"></label>
  <label>Optional memory<textarea id="memory" maxlength="700" rows="2"></textarea></label>
  <button id="clear">Clear memory</button>
- <label>Model<select disabled><option>No model · Fixed public checks only</option></select></label>
+ <label>Model<select disabled><option>OpenHands · Local Qwen 2.5 3B (optional)</option></select></label>
  <fieldset><legend>Requested tools · Read only · No remote writes</legend>
  ${[2, 3, 4, 5].map((i) => `<label><input type="checkbox" data-access="${i}" ${draft.access.includes(i) ? "checked" : ""}>${tools[i][0]} — ${tools[i][1]}</label>`).join("")}</fieldset>
  <label>Budget limit (USD, 0–1000)<input type="number" id="cap" min="0" max="1000" step=".01"></label>
@@ -167,6 +168,7 @@ function settings() {
  <div class="row"><a class="outline" href="#studio">Edit mission</a><button id="review">Review access <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3H13V12" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></button></div>`;
 }
 function render() {
+  resetLab();
   const page = route();
   $("#identity").textContent = signed() ? "Agents" : "Sign in";
   $("#identity").href = signed() ? "#agents" : "#account";
@@ -221,7 +223,7 @@ function render() {
       fields() +
       (wide
         ? `<hr><h3>Public evidence check</h3>
- <p>${description()} The check uses the target below. Free-form instructions, memory and personality require a model and are not processed.</p>
+ <p>${description()} The check uses the target below. For custom instructions and memory, use Local AI below.</p>
  <label>${scope()}<input id="target" maxlength="250"></label>
  ${draft.role === "Solana Analyst" ? '<label><input id="activity" type="checkbox">Include the latest ten signatures</label>' : ""}
  <label><input type="checkbox" data-access="${draft.role === "Solana Analyst" ? 5 : 2}" ${draft.access.includes(draft.role === "Solana Analyst" ? 5 : 2) ? "checked" : ""}>Allow this public read</label>
@@ -231,11 +233,13 @@ function render() {
       (wide
         ? `<div class="row"><a href="#settings">Settings <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3H13V12" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></a><button id="duplicate">Duplicate</button><button id="archive">Archive</button><button id="review">Review access <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3H13V12" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></button></div>`
         : "");
+  if (page === "studio") html += panel;
   $("article").innerHTML = html + '<output aria-live="polite"></output>';
   document.querySelectorAll("[data-load]").forEach((b) => {
     const a = saved[+b.dataset.load];
     b.textContent = a.archived ? "Restore · " + a.name : a.name;
   });
+  if (page === "studio") attachLab(() => validate(draft), repository);
   if ($("#activity")) $("#activity").checked = !!draft.activity;
   if ($("#remote"))
     loadRemote(page, $("#remote")).catch((e) => {
@@ -332,7 +336,7 @@ async function handle(b) {
     const [name, access, help] = tools[tool];
     show(
       name,
-      (tool < 2
+      (tool < 2 || +tool === 4 || +tool === 7
         ? "Available locally"
         : [2, 5].includes(+tool)
           ? "Public checks with sign-in"
@@ -404,7 +408,9 @@ async function handle(b) {
         )
           throw Error("Enter a target and allow the public read.");
         if (draft.access.includes(4))
-          throw Error("Tests blocked until an isolated sandbox is connected.");
+          throw Error(
+            "Remote tests are blocked. Uncheck Tests and use the JavaScript sandbox below.",
+          );
         if (
           !confirm(
             description() +
@@ -493,7 +499,7 @@ async function handle(b) {
             draft.cap +
             " maximum · " +
             draft.minutes +
-            " min. Only public reads can run. Test execution is blocked.",
+            " min. Public checks are read only. Local AI and isolated JavaScript run separately.",
         );
         break;
       case "export": {
@@ -517,6 +523,7 @@ wallet();
 render();
 window.addEventListener("hashchange", render);
 document.addEventListener("input", ({ target: t }) => {
+  if (t.id === "sourceCode") return;
   if (t.id === "activity") draft.activity = t.checked;
   else if (t.dataset.access) {
     const i = +t.dataset.access;
@@ -532,6 +539,7 @@ document.addEventListener("input", ({ target: t }) => {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if (b.closest(".lab")) return;
   if (b.classList.contains("drawer")) {
     toggleDrawer();
     return;

@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 const root = "forge/web/dist/";
 const read = (p) => readFileSync(root + p, "utf8");
-let html = read("index.html");
+let html = read("index.html").replace("script-src 'self' 'wasm-unsafe-eval'; ", "");
 for (const name of readdirSync(root + "assets")) {
   const path = "assets/" + name;
   const data = read(path);
@@ -32,7 +32,7 @@ for (const ext of ["css", "js"]) {
         ? '<script type="module">' + source + "</script>"
         : "<style>" + source + "</style>",
     )
-    .replace("connect-src", type + "-src 'sha256-" + digest + "'; connect-src");
+    .replace("connect-src", type + "-src 'sha256-" + digest + "'" + (type === "script" ? " 'wasm-unsafe-eval'" : "") + "; connect-src");
 }
 writeFileSync(
   "forge/web/dist/AsterForge.html",

@@ -1,0 +1,1 @@
+{"name":"forge-isolate","private":true,"type":"module","packageManager":"npm@11.12.1","dependencies":{"@jitl/quickjs-singlefile-cjs-release-sync":"0.32.0","quickjs-emscripten-core":"0.32.0"}}
