@@ -15,6 +15,7 @@ test("wallet rejection, account switch, disconnect and verified CA", async (t) =
     document: dom.window.document,
   });
   const get = (id) => document.getElementById(id);
+  dom.window.location.hash = "phantom-check";
   wallet();
   assert.equal(get("mint").innerHTML, "");
   await get("phantom").onclick();
@@ -34,10 +35,18 @@ test("wallet rejection, account switch, disconnect and verified CA", async (t) =
   assert.match(get("wallet").textContent, /declined/);
   window.phantom.solana.connect = async () => ({ publicKey: "first" });
   await get("phantom").onclick();
+  events.accountChanged("first");
+  assert.match(document.querySelector("#phantom-check").textContent, /2 of 4/);
   events.accountChanged("second");
   assert.match(get("wallet").textContent, /second/);
   await get("phantom").onclick();
   assert.equal(get("wallet").textContent, "Disconnected");
+  const checklist = document.querySelector("#phantom-check");
+  assert.match(checklist.textContent, /4 of 4/);
+  assert.doesNotMatch(checklist.textContent, /first|second/);
+  dom.window.location.hash = "home";
+  window.dispatchEvent(new window.Event("hashchange"));
+  assert.equal(checklist.hidden, true);
   let copied = "";
   Object.defineProperty(navigator, "clipboard", {
     value: { writeText: async (text) => (copied = text) },

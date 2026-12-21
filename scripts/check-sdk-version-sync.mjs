@@ -45,18 +45,19 @@
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import process from "node:process";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const projectRoot = join(__dirname, "..");
 
 // Parse command line arguments
+const isCli = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 const args = process.argv.slice(2);
 const checkPyPI = args.includes("--check-pypi");
 const showHelp = args.includes("--help") || args.includes("-h");
 
-if (showHelp) {
+if (isCli && showHelp) {
   console.log(`
 SDK Version Sync Check
 
@@ -497,4 +498,6 @@ export {
   AUTOMATION_PACKAGE_NAME,
 };
 
-main();
+if (isCli) {
+  await main();
+}

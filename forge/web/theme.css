@@ -1036,3 +1036,12 @@ body:not(.wide) .bar {
     min-height: 100vh;
   }
 }
+
+#phantom-check {
+  border-left: 2px solid var(--mint);
+  padding: 0.4rem 0.8rem;
+  margin-block: 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  max-width: 34rem;
+}

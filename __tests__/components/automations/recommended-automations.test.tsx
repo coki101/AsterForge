@@ -1840,6 +1840,9 @@ describe("recommended automations", () => {
 
   it("opens the setup page once the provider the notice asked for is installed", async () => {
     // Arrange
+    const secretSpy = vi
+      .spyOn(SecretsService, "createSecret")
+      .mockResolvedValue(undefined);
     const createSpy = vi
       .spyOn(SettingsService, "createMcpServer")
       .mockResolvedValue(true);
@@ -1863,6 +1866,7 @@ describe("recommended automations", () => {
 
     // Assert
     await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(secretSpy).toHaveBeenCalledTimes(1));
     await waitFor(() =>
       expect(mockNavigate).toHaveBeenCalledWith(
         "/automations/new/github-pr-reviewer",

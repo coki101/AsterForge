@@ -49,3 +49,22 @@ CHROME puede apuntar al ejecutable de Chromium. journey crea cuentas temporales 
 - Antes de una promoción usa un destino privado cifrado y credenciales por PGSERVICE. Ejecuta umask 077 y pg_dump --format=custom --schema=studio --file=studio.dump con el servicio de origen seleccionado. Comprueba pg_restore --list studio.dump y ensaya PGSERVICE=restore_test pg_restore --no-owner --exit-on-error --single-transaction --dbname=forge_restore studio.dump en una base vacía aislada. Verifica recuentos, inicio de sesión e historial. No guardar volcados en Git. No se ha restaurado la base remota.
 - Para revertir, despliega el commit anterior de ambos servicios desde su historial de Render y verifica /health y una sesión. Conserva la columna adicional, compatible con el código anterior. Si hay corrupción, restaura en otra base, revisa diferencias y conmuta DATABASE_URL únicamente tras aprobación. No sobrescribas datos recientes.
 - Dominio futuro solo con nombre y autorización. Confirmar destino estable separado de la revisión. Exportar registros actuales, añadir dominio en Render y aplicar exclusivamente los valores DNS que muestre. Conservar MX, TXT y otros servicios. Validar DNS, TLS, redirección raíz/www, canónica, CSP, SITE_ORIGIN, asistente local y rutas directas. Hoy se usa Bearer en memoria, sin cookies de sesión, callbacks OAuth ni firma de Phantom. Revisarlos si se incorporan. Para volver atrás, restaurar orígenes, URL y registros anteriores y retirar únicamente el dominio añadido.
+
+## Comprobaciones de conexión y compra sin transacciones
+
+Abre [la comprobación de Phantom](https://asterforge-design-preview.onrender.com/#phantom-check) en el navegador que tenga la extensión de Phantom. Si el sitio ya está autorizado, desconéctalo desde la wallet antes de comenzar. Usa una cuenta de prueba. Pulsa Connect Phantom y rechaza el primer aviso. Vuelve a pulsar y permite la conexión de lectura. Cambia a otra cuenta autorizada en la extensión. Por último pulsa Disconnect Phantom. La guía registra los cuatro eventos de esa pestaña y se reinicia al salir de la vista. No pide una firma ni una frase de recuperación. Si no detecta la extensión, comprueba los permisos del sitio. El indicador recoge eventos del proveedor del navegador y no acredita la propiedad de una dirección.
+
+Para verificar la ruta de CA, ejecuta desde la raíz con las dependencias de la guía instaladas, una base local desechable y los puertos 4181 y 4411 libres:
+
+```sh
+set -a
+. ./forge/example.env
+set +a
+node forge/mint-live.mjs
+```
+
+La prueba usa una configuración temporal en memoria. Comprueba ausencia de mint, formato inválido y un mint conocido de Solana Mainnet (SOL envuelto). El navegador consulta la API, verifica el valor copiado al portapapeles y el enlace exacto de BUY-IN sin abrirlo. El mint de esta prueba nunca identifica al proyecto. Para publicar el token se requiere la dirección oficial completa del propietario. Modificar solo links.mint en forge/web/config.ts y volver a desplegar ambos servicios desde la misma revisión. Confirmar que /mint devuelve esa dirección, que se copia completa y que la página de destino corresponde al proyecto. La existencia de una cuenta mint inicializada en Mainnet no implica que exista mercado en Pump.fun.
+
+## Validación si GitHub Actions no puede arrancar
+
+La compilación del sitio en Render ejecuta pruebas de contrato, wallet, aislamiento, utilidades de sincronización del SDK y el caso de instalación del proveedor de Canvas. Un fallo detiene la compilación. La matriz completa requiere ejecutar además validate.sh y npm test. Los tests de integración simulada de Canvas con MSW deben interceptar la red en el proceso de pruebas, sin reenviar solicitudes de prueba a un proxy externo. El estado del flujo de GitHub se consulta por separado. Tras desbloquear la cuenta, relanzar el trabajo fallido desde Actions.

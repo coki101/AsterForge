@@ -146,3 +146,16 @@ Se conservan el fondo oscuro, los paneles claros y el acento menta propio de la 
 La repetición de una solicitud ya no consume otra plaza de la cuota en la misma ventana. El análisis se calcula a petición, permanece en la pestaña y solo se guarda tras confirmar. La columna de análisis es privada. Se corrigió la visibilidad prematura del botón de guardado y la reactivación de controles por el manejador global. La comprobación de salud falla con 503 si la base no está lista. El esquema inicial serializa sus migraciones mediante bloqueo transaccional y el cierre espera al trabajador antes de cerrar PostgreSQL. Se separan las pruebas de integración que comparten cola.
 
 En la regresión general Vitest intentaba cargar pruebas de node:test de Forge en jsdom. Se separó ese directorio en la configuración de Canvas. validate.sh ejecuta su conjunto propio con PostgreSQL. Se comprobó de nuevo el arranque en paralelo tras corregir el bloqueo y las cuatro pruebas de API pasaron. Las lecturas externas se ejecutaron también en serie para no compartir trabajos entre procesos de prueba.
+
+## 04 · Seguimiento de Canvas, Phantom, CA e integración continua
+
+Revisión de design-preview sobre c1a4be9. Se mantiene main. [Guía de comprobación](../forge/ENTREGA.md).
+
+| Función | Estado | Prueba y evidencia | Dependencia |
+|---|---|---|---|
+| Regresión de automatizaciones | Corregida | 521 de 521 casos en los 17 archivos afectados. El caso de alta del proveedor comprueba la llamada de guardado de credencial y la navegación final, con un doble de SecretsService.createSecret exclusivo de la prueba | Ejecutar Vitest con las peticiones de MSW aisladas del proxy externo |
+| Inicialización del SDK | Corregida | La primera ejecución general dio 13.046 casos correctos y 24 errores de proceso porque importar el comprobador ejecutaba su CLI. Se añadió guarda de entrada y se repitieron sus 24 pruebas. Importar el módulo y ejecutar el CLI con --help se probaron por separado | Mantener la comprobación de versiones en ejecución directa |
+| CA | Prueba local con proveedor real | forge/mint-live.mjs pasó con dirección vacía, inválida y mint público de SOL envuelto. Chromium consultó la API local con Solana Mainnet, copió exactamente el valor y verificó BUY-IN sin abrir la URL | Falta la dirección oficial del proyecto para activar la compra |
+| Phantom | Parcial | Guía de cuatro eventos probada con doble. Se comprobó sin extensión en Chromium a 390 y 1440 px. Chrome for Testing no pudo arrancar con perfil de extensión por la restricción de sockets del entorno. Chromium sin interfaz no registró el trabajador de la extensión | Completar #phantom-check con Phantom instalado y cuentas del titular. Sin firmas |
+| GitHub Actions | Bloqueo externo | [Reintento de la ejecución](https://github.com/coki101/AsterForge/actions/runs/50730960169/attempts/2) detenido por facturación antes del primer paso. La compilación de Render incorpora comprobaciones de Canvas, wallet, contratos y aislamiento | Resolver el estado de la cuenta en GitHub. No se modificó la facturación |
+| Validación de Forge | Correcta localmente | sh forge/validate.sh pasó con PostgreSQL desechable y Chromium. Tipos y ESLint del caso modificado pasaron | La base y el CA de las pruebas nunca se publican |

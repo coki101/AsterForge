@@ -37,7 +37,42 @@ export function wallet() {
     s = $("#wallet");
   let connected = false,
     provider;
+  // This opt-in checklist lives only in this tab. Never send wallet events to the API.
+  const guide = document.createElement("div");
+  guide.id = "phantom-check";
+  guide.setAttribute("role", "status");
+  s.after(guide);
+  const completed = new Set();
+  const instructions = [
+    "Click Connect Phantom and decline the connection in Phantom.",
+    "Connect again and approve read-only access.",
+    "Choose a different account in Phantom while connected.",
+    "Click Disconnect Phantom.",
+  ];
+  function refresh() {
+    guide.hidden = window.location.hash !== "#phantom-check";
+    if (guide.hidden) {
+      completed.clear();
+      return;
+    }
+    const next = instructions.find((_, i) => !completed.has(i));
+    guide.textContent =
+      "Phantom check · " +
+      completed.size +
+      " of 4. " +
+      (next || "All connection events observed. No signature requested.");
+  }
+  function observed(step) {
+    if (!guide.hidden) {
+      completed.add(step);
+      refresh();
+    }
+  }
+  window.addEventListener("hashchange", refresh);
+  refresh();
+  let currentKey = "";
   function change(key) {
+    currentKey = key?.toString() || "";
     connected = !!key;
     b.textContent = connected ? "Disconnect Phantom" : "Connect Phantom";
     s.textContent = key ? "Read only · " + key.toString() : "Disconnected";
@@ -51,18 +86,33 @@ export function wallet() {
     }
     if (provider !== p) {
       provider = p;
-      p.on("accountChanged", change);
-      p.on("disconnect", () => change(null));
+      p.on("accountChanged", (key) => {
+        if (provider !== p || !connected) return;
+        if (key && key.toString() !== currentKey) observed(2);
+        change(key);
+      });
+      p.on("disconnect", () => {
+        if (provider !== p) return;
+        if (connected) observed(3);
+        change(null);
+      });
     }
     b.disabled = true;
     try {
       if (connected) {
         await p.disconnect();
+        observed(3);
         change(null);
-      } else change((await p.connect()).publicKey);
+      } else {
+        const { publicKey } = await p.connect();
+        if (!publicKey) throw Error("Missing public key");
+        change(publicKey);
+        observed(1);
+      }
     } catch (e) {
+      if (!connected && e?.code === 4001) observed(0);
       s.textContent =
-        e.code === 4001
+        e?.code === 4001
           ? "Request declined."
           : "Wallet unavailable. Retry in Phantom.";
     } finally {
