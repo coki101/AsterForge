@@ -106,3 +106,39 @@ La API de revisión usa Node 24, Linux x64 y CPU. La instalación con npm ci --p
 Para reproducir, arrancar la API con FORGE_HOSTED_MODEL=1 node forge/private/service.mjs y servir la compilación como se indica arriba. Ejecutar LIVE_HOSTED=1 SPECIALTY=0 node forge/journey.cjs http://127.0.0.1:4411/ en otra consola. Para medir el equipo abrir [diagnóstico de la portada](https://asterforge-design-preview.onrender.com/?performance=1) con animación habilitada. El contador mide fotogramas enviados a WebGL, no la frecuencia física del monitor.
 
 Límites de revisión por minuto y cuenta: 4 generaciones de hasta 96 tokens, 10 pruebas JS de hasta 8192 bytes. Una sola tarea de cómputo a la vez. Código en QuickJS con 12 MiB, interrupción a 1,4 segundos y terminación del subproceso a 5,5 segundos. No hay acceso de la VM a Node, sistema de archivos ni red. No usar para secretos, instalación de paquetes ni comandos de sistema. Para revertir, desplegar 08d863b en ambos servicios.
+
+## Command Center · segunda fase
+
+Desde Launch App o `/#command`, entra en Sign in or register. El catálogo también se abre sin cuenta en `/#command/library`. Elige una ficha disponible y Create Agent. Para probar Researcher usa octocat/Hello-World, selecciona GitHub, confirma la lectura y revisa el objetivo. Guardar no ejecuta la misión. Save draft crea una versión privada inactiva que se recupera con Resume draft. My Agents permite abrir el editor anterior, versionar, duplicar como copia archivada, descargar la configuración, lanzar Run y revisar el historial. Editar o guardar un borrador de una instancia existente pausa su programación. Restore version genera otra versión. Delete retira la instancia y su horario, y conserva las versiones que sustentan el historial. Para eliminar todos los datos usa Settings → Account & deletion.
+
+El panel usa React con carga diferida en un árbol de estilos aislado. Reutiliza el cliente de Studio, la sesión en memoria, los componentes de informe, los eventos SSE por cursor y las geometrías de Three.js. El catálogo no mantiene contextos de renderizado en bucle. ASTER CORE muestra nodos hasta su capacidad gráfica y cambia a azul con trabajo activo. Las cifras de cabecera son los totales exactos, incluidos borradores y archivados salvo las instancias retiradas. Los movimientos de fondo son decorativos. El panel actualiza las consultas visibles cada 45 segundos, cada 6 con trabajo activo. Los avisos se producen a partir de la migración. No se inventan eventos históricos. Ctrl+K o Cmd+K abre la búsqueda. La lista muestra 24 resultados por página. Se pueden consultar informes y fuentes, pero no se indexa el contenido de los archivos diff. El intervalo se introduce en la zona del navegador y se transmite en milisegundos UTC. Las barras agrupan por fecha de creación en doce intervalos iguales. La duración usa inicio efectivo y evento terminal. Una cancelación antes del arranque no tiene duración de ejecución.
+
+### Contratos privados
+
+La API exige el origen configurado y Authorization Bearer. La sesión dura ocho horas como máximo. Al cerrar el navegador hay que autenticarse de nuevo. No se guarda ningún token en almacenamiento persistente. Las escrituras reciben objetos JSON, máximo 16 KiB. Las consultas de búsqueda usan POST para no registrar el texto en URLs. Cada operación deriva el propietario de la sesión. Se aplica el cupo de 180 solicitudes por minuto y cuenta con sublímite de 90 para Command. Los límites de proceso se reinician al reiniciar la API. 401 exige renovar sesión, 409 indica conflicto y 429 requiere esperar un minuto.
+
+| Ruta | Datos y respuesta |
+|---|---|
+| GET /command | Perfil, preferencias, contadores, estado de trabajadores y seis eventos recientes |
+| POST /command/agents | agent opcional y page. Últimas versiones, creación, último uso, completadas y próxima programación |
+| POST /command/versions | agent y page. Configuraciones anteriores de la instancia |
+| POST /command/validate | Configuración de /agents. Verifica permisos, especialidad y formato de destino sin ejecutar |
+| POST /command/delete | agent y version. Retirada lógica y cancelación del horario en una sentencia. Rechaza trabajo activo |
+| POST /command/search | q hasta 120 caracteres, kind vacío o Agents, Missions, Active, Reports, Sources. agent opcional para historial y page |
+| POST /command/activity | start y end en ms, intervalo semiabierto de hasta 366 días. Devuelve bucket, status, n y seconds |
+| POST /command/services | Objeto vacío. GitHub rate_limit y Solana getHealth, caché compartida de tres minutos, espera máxima de 4,2 s por proveedor. Compara los estados con la última consulta del usuario y registra cambios. Disponibilidad del modelo y de QuickJS según la API |
+| POST /command/inbox | category opcional y page. Novedades privadas en orden descendente |
+| POST /command/read | seq decimal como cadena o all |
+| POST /command/preferences | compact booleano, muted como lista de categorías excluidas del contador |
+
+page empieza en cero. Las colecciones paginadas devuelven hasta 25 filas para detectar la página siguiente. El catálogo se distribuye con el frontend. El servidor aplica la lista permitida de especialidades del contrato. Las plantillas futuras no tienen motor ni permiso para ejecutarse. Se mantienen /agents, /plans, /runs y sus subrutas. El editor visual de nodos, los documentos subidos y la coordinación automática quedan para desarrollo posterior. La automatización actual es diaria. El agente completo de OpenHands y Qwen siguen siendo locales. La generación opcional del servidor usa SmolLM2. La conexión Phantom solo afecta al navegador.
+
+### Migración y recuperación
+
+El arranque aplica 002, 003 y ahora private/004.sql en PostgreSQL. 004 utiliza una transacción con bloqueo asesor y añade preferences, retired, inbox, índices y triggers. No se reescriben los informes existentes. Los eventos solo incluyen categorías, etiquetas predefinidas y referencias internas. Para un entorno nuevo usar Node 24, npm ci en la raíz y los comandos de operación anteriores. La revisión no requiere otro proceso de colas.
+
+Antes de cambios en datos conservar un respaldo privado con pg_dump --format=custom --schema=studio --file=studio.dump usando PGHOST, PGDATABASE, PGUSER, PGSSLMODE y un archivo de contraseñas protegido. Ensayar pg_restore --no-owner --exit-on-error --dbname=base_aislada studio.dump en una base vacía. Para revertir la interfaz volver a c0a7940 en el sitio estático. Mantener la API compatible con 004 para que no reaparezcan retirados. Para revertir también el esquema, detener escrituras y trabajadores, restaurar la copia previa en una base separada, conciliar nuevas misiones y retiradas, comprobar aislamiento e historial y solo entonces cambiar DATABASE_URL y volver a c0a7940 en la API. Nunca borrar las tablas directamente en la base activa.
+
+### Pruebas reproducibles
+
+Usar PostgreSQL local desechable y el entorno de ejemplo de esta guía. Con SITE_ORIGIN y VITE_SITE_ORIGIN en http://127.0.0.1:4411 y VITE_API_ORIGIN en http://127.0.0.1:4181 ejecutar sh forge/validate.sh. Para lecturas públicas reales ejecutar LIVE_EVIDENCE=1 node --test --test-concurrency=1 forge/private/*.test.*. Con la API y el sitio compilado servidos en esos puertos, ejecutar node forge/command.cjs http://127.0.0.1:4411/ /tmp/command-qa. Definir CHROME si el navegador no está en la ruta habitual de Playwright. El recorrido crea y elimina una cuenta de prueba, consulta GitHub y guarda capturas fuera del repositorio. Verificar la línea Mission completed true antes de dar por válida la misión. El mismo recorrido acepta el origen HTTPS de revisión. No hacerlo contra otros entornos.

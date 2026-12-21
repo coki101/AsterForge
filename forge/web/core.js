@@ -308,7 +308,15 @@ function machine(scene, lite) {
   }
   return {
     env,
-    update(t, x, active) {
+    update(t, x, active, agents, services) {
+      if (agents !== undefined) {
+        nodes.count = Math.min(network.length, Number(agents));
+        cables.geometry.setDrawRange(0, nodes.count);
+        cables.material.opacity = active ? 0.62 + 0.24 * Math.sin(t * 4) : 0.25;
+        energy.color.set(
+          active ? 0x52beff : services === "0" ? 0xff894c : 0x36ffb0,
+        );
+      }
       body.rotation.y = -0.67 + Math.sin(t * 0.26) * 0.21 + x * 0.18;
       chip.position.y = 0.045 * Math.sin(t * 1.6);
       orbit.rotation.y = t * 0.11;
@@ -393,7 +401,13 @@ export function mount(host, reduce) {
     t += Math.min(0.06, dt / 1000);
     x += (tx - x) * 0.07;
     y += (ty - y) * 0.07;
-    model.update(t, x, host.dataset.running === "true");
+    model.update(
+      t,
+      x,
+      host.dataset.running === "true",
+      host.dataset.agents,
+      host.dataset.services,
+    );
     const angle = 0.425 + y * 0.08,
       dist = Math.max(9.75, 10.75 / camera.aspect) + 0.16 * Math.sin(0.53 * t);
     camera.position.set(

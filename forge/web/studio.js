@@ -175,7 +175,51 @@ function settings() {
  <label>Time limit (1–120 minutes)<input id="minutes" type="number" min="1" max="120"></label>
  <div class="row"><a class="outline" href="#studio">Edit mission</a><button id="review">Review access <svg class="arrow" aria-hidden="true" viewBox="0 0 16 16"><path d="M3 13 13 3M4 3H13V12" stroke="currentColor" fill="none" stroke-width="1.5"/></svg></button></div>`;
 }
+let command,
+  returnTo = "";
+const deskHost = document.createElement("div");
+document.body.append(deskHost);
 function render() {
+  const active =
+    /^#command(\/|$)/.test(location.hash) && location.protocol !== "file:";
+  const root = $("#root");
+  root.style.display = active ? "none" : "";
+  if (active) {
+    resetLab();
+    if (!command)
+      import("./command.jsx")
+        .then(({ mount }) => {
+          if (!command && root.style.display === "none")
+            command = mount(deskHost, {
+              signIn() {
+                returnTo = location.hash;
+                location.hash = "account";
+              },
+              async sync() {
+                saved = await api("/agents");
+                if (!dirty && draft.version)
+                  draft = structuredClone(
+                    saved.find((a) => a.id === draft.id) || fresh(),
+                  );
+              },
+              edit: select,
+              prior(id) {
+                prior = id;
+                location.hash = "agents";
+              },
+            });
+        })
+        .catch(() => {
+          deskHost.innerHTML =
+            '<a href="#studio">Command Center unavailable. Open Studio</a>';
+        });
+    return;
+  }
+  command?.unmount();
+  command = null;
+  deskHost.replaceChildren();
+  if (route() !== "account") returnTo = "";
+
   resetLab();
   const page = route();
   $("#identity").textContent = signed() ? "Agents" : "Sign in";
@@ -392,7 +436,8 @@ async function handle(b) {
           saved = await api("/agents");
           draft = { ...draft, id: crypto.randomUUID(), version: undefined };
           dirty = false;
-          location.hash = "studio";
+          location.hash = returnTo || "studio";
+          returnTo = "";
           render();
         } catch (e) {
           forget();
@@ -544,6 +589,10 @@ async function handle(b) {
 }
 document.title = brand + " · Agent studio";
 $("#root").innerHTML = landing(roles, icons, logo);
+if (location.protocol === "file:")
+  document
+    .querySelectorAll('a[href="#command"]')
+    .forEach((a) => (a.href = "#studio"));
 wallet();
 render();
 window.addEventListener("hashchange", render);

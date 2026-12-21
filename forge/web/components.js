@@ -8,7 +8,7 @@ const social = `<a href="${links.x || "https://x.com/intent/post?text=" + encode
 export function header(word) {
   return `<header>${word}<button id="toggle" aria-expanded="false" aria-controls="links" aria-label="Navigation menu">${icon("M3 6h18M3 12h18M3 18h18")}</button>
 <div id="links"><nav aria-label="Main"><a href="#workflow">Platform</a><a href="#ecosystem">Agents</a><a href="#studio">Studio</a><a href="#templates">Missions</a><a href="${repository.replace("/tree/", "/blob/")}/forge/ENTREGA.md">Documentation</a></nav>
-<div class="account">${social}<button id="connect" class="outline">${wallet}Connect Wallet</button><a id="session" href="#account">Sign In</a><a class="primary" href="#studio">Launch App ${icon("M5 19 19 5M6 5h13v13")}</a></div></div></header><div id="notice"></div>`;
+<div class="account">${social}<button id="connect" class="outline">${wallet}Connect Wallet</button><a id="session" href="#account">Sign In</a><a class="primary" href="#command">Launch App ${icon("M5 19 19 5M6 5h13v13")}</a></div></div></header><div id="notice"></div>`;
 }
 export function hero(logo) {
   return `<div class="fold"><div class="stage">

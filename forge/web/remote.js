@@ -26,7 +26,13 @@ export async function api(path, data, session = token, signal) {
       .filter((x) => x.startsWith("data: "))
       .map((x) => JSON.parse(x.slice(6)));
   const result = await r.json();
-  if (!r.ok) throw Error(result.error || "Request failed");
+  if (!r.ok) {
+    if (r.status === 401 && session && token === session) {
+      forget();
+      location.reload();
+    }
+    throw Error(result.error || "Request failed");
+  }
   return result;
 }
 export async function login(path, data) {
@@ -236,7 +242,7 @@ export async function historyPanel(host, selectPrior) {
   if (list.length && ["running", "queued"].includes(list[0].status))
     await watch(host, list[0].id, selectPrior);
 }
-async function watch(host, id, selectPrior) {
+export async function watch(host, id, selectPrior) {
   const panel = document.createElement("section"),
     log = document.createElement("pre"),
     controls = document.createElement("div");

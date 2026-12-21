@@ -17,7 +17,7 @@ const symbols = [
 export function landing(roles, icons, logo) {
   const forward = icon("M5 19 19 5M6 5h13v13");
   const cta =
-    '<a class="primary" href="#studio">LAUNCH ' +
+    '<a class="primary" href="#command">LAUNCH ' +
     brand.toUpperCase() +
     " " +
     forward +
@@ -33,7 +33,7 @@ export function landing(roles, icons, logo) {
       .join("");
   return `${header(word)}
  <main id="home">${hero(logo)}
- <div id="studio" class="panel"><h1 class="studioTitle">Agent studio</h1><h2 class="editorTitle">Agent configuration</h2><div class="bar">Agent studio <a id="identity" href="#account">Sign in</a><a href="#home" class="back">Home</a></div>
+ <div id="studio" class="panel"><h1 class="studioTitle">Agent studio</h1><h2 class="editorTitle">Agent configuration</h2><div class="bar">Agent studio <a href="#command">Command Center</a><a id="identity" href="#account">Sign in</a><a href="#home" class="back">Home</a></div>
  <div class="layout"><aside></aside><article></article></div></div>
  </main>
  <div id="tour" role="region" aria-label="Explore the platform">

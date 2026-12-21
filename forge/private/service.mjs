@@ -1,3 +1,4 @@
+import { command } from "./command.mjs";
 import { hosted } from "./hosted.mjs";
 import { createServer } from "node:http";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
@@ -74,6 +75,7 @@ function config(d) {
     minutes,
     access,
     archived,
+    ...(archived && d.draft === true ? { draft: true } : {}),
     target,
     activity,
   };
@@ -120,6 +122,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
   db.on("error", () => console.warn("Idle database connection closed."));
   await db.query(await readFile(new URL("./002.sql", import.meta.url), "utf8"));
   await db.query(await readFile(new URL("./003.sql", import.meta.url), "utf8"));
+  await db.query(await readFile(new URL("./004.sql", import.meta.url), "utf8"));
   const runner = queue(db);
   const workers = hosted();
   const origin =
@@ -246,6 +249,23 @@ export async function start(port = Number(process.env.PORT || 4181)) {
       requireValue(session, "Sign in again", 401);
       const owner = session.owner;
       limit(owner, 180);
+      if (path === "/command" || path.startsWith("/command/")) {
+        limit(owner + "command", 90);
+        return send(
+          await command({
+            path,
+            post,
+            b,
+            owner,
+            rows,
+            one,
+            requireValue,
+            id,
+            config,
+            state: workers.state,
+          }),
+        );
+      }
       if (post && (path === "/generate" || path === "/execute")) {
         const ai = path === "/generate";
         limit(path, ai ? 10 : 30);
@@ -285,7 +305,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
           return send(
             (
               await rows(
-                "select distinct on(agent) config,version from versions where owner=$1 order by agent,version desc",
+                "select distinct on(agent) config,version from versions v where owner=$1 and not exists(select from retired r where r.owner=$1 and r.agent=v.agent) order by agent,version desc",
                 [owner],
               )
             ).map((r) => ({ ...r.config, version: r.version })),
@@ -294,15 +314,13 @@ export async function start(port = Number(process.env.PORT || 4181)) {
         const version = b.version ?? 0;
         requireValue(Number.isInteger(version) && version >= 0);
         const r = await rows(
-          `insert into versions(owner,agent,version,config)
- select $1::uuid,$2::uuid,$3::int+1,$4::jsonb where (select coalesce(max(version),0) from versions where owner=$1 and agent=$2)=$3 returning version`,
+          `with saved as (insert into versions(owner,agent,version,config)
+ select $1::uuid,$2::uuid,$3::int+1,$4::jsonb where not exists(select from retired where owner=$1 and agent=$2) and (select coalesce(max(version),0) from versions where owner=$1 and agent=$2)=$3 returning version),
+ paused as (update plans set paused=true where owner=$1 and agent=$2 and exists(select from saved))
+ select version from saved`,
           [owner, b.id, version, data],
         );
         requireValue(r.length, "Draft changed. Reload your agents.", 409);
-        await db.query(
-          "update plans set paused=true where owner=$1 and agent=$2",
-          [owner, b.id],
-        );
         return send({ ...data, version: r[0].version });
       }
       if (path === "/plans" && !post)
@@ -322,7 +340,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
       if (post && (path === "/runs" || path === "/plans")) {
         requireValue(id(b.agent) && Number.isInteger(b.version));
         const a = await one(
-          "select config,version from versions where owner=$1 and agent=$2 order by version desc limit 1",
+          "select config,version from versions where owner=$1 and agent=$2 and not exists(select from retired where owner=$1 and agent=$2) order by version desc limit 1",
           [owner, b.agent],
         );
         requireValue(
@@ -476,6 +494,10 @@ export async function start(port = Number(process.env.PORT || 4181)) {
         return send({});
       }
       if (post && action === "retry") {
+        await one(
+          "select 1 from versions where owner=$1 and agent=$2 and version=$3 and version=(select max(version) from versions where owner=$1 and agent=$2) and not (config->>'archived')::boolean and not exists(select from retired where owner=$1 and agent=$2)",
+          [owner, j.agent, j.version],
+        );
         requireValue(
           ["failed", "cancelled"].includes(j.status) && j.attempt < 2,
           "Retry limit or invalid state",

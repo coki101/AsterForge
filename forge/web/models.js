@@ -33,7 +33,14 @@ export function renderModels(targets, size, emblem) {
       emissive: 0x0e7652,
       specular: 0xffffff,
     });
-  targets.forEach((host, i) => {
+  targets.forEach((host, index) => {
+    const i = Number(host.dataset?.model ?? index);
+    if (host.dataset?.model) {
+      mint.color.set(
+        ["#4daaff", "#ff8836", "#ae70ff", "#ff4c59", "#ffc451", "#54f5b0"][i],
+      );
+      mint.emissive.copy(mint.color).multiplyScalar(0.53);
+    }
     const group = new T.Group();
     scene.add(group);
     function add(geometry, material, x = 0, y = 0, z = 0) {
@@ -55,6 +62,67 @@ export function renderModels(targets, size, emblem) {
       add(geo, [mint, silver]);
       camera.position.set(3.1, 1.25, 8);
       camera.lookAt(0, 0, 0);
+    } else if (i === 3) {
+      const shape = new T.Shape();
+      shape.moveTo(-1.16, 0.94);
+      shape.lineTo(0, 1.36);
+      shape.lineTo(1.16, 0.94);
+      shape.bezierCurveTo(1.1, -0.4, 1, -0.7, 0, -1.45);
+      shape.bezierCurveTo(-1, -0.7, -1.1, -0.4, -1.16, 0.94);
+      for (let j = 0; j < 5; j++)
+        add(
+          new T.ExtrudeGeometry(shape, {
+            depth: 0.13,
+            bevelSize: 0.04,
+            bevelThickness: 0.05,
+          }),
+          j % 2 ? mint : silver,
+          0,
+          0,
+          (j - 2) * 0.34,
+        ).scale.setScalar(1 - j * 0.08);
+      add(new T.OctahedronGeometry(0.54), mint, 0, 0, 0.92);
+    } else if (i >= 4) {
+      const geo =
+        i === 4
+          ? new T.IcosahedronGeometry(1.39)
+          : new T.DodecahedronGeometry(1.31);
+      const points = new Map();
+      for (let j = 0; j < geo.attributes.position.count; j++) {
+        const v = new T.Vector3().fromBufferAttribute(
+          geo.attributes.position,
+          j,
+        );
+        points.set(v.toArray().join(), v);
+      }
+      for (const v of points.values()) {
+        add(new T.SphereGeometry(0.12, 12, 8), mint, ...v.toArray());
+        const ray = add(
+          new T.CylinderGeometry(0.025, 0.025, v.length(), 6),
+          silver,
+          ...v.clone().multiplyScalar(0.5).toArray(),
+        );
+        ray.quaternion.setFromUnitVectors(
+          new T.Vector3(0, 1, 0),
+          v.normalize(),
+        );
+      }
+      const lines = new T.LineSegments(
+        new T.EdgesGeometry(geo),
+        new T.LineBasicMaterial({ color: mint.color }),
+      );
+      group.add(lines);
+      geo.dispose();
+      add(
+        i === 4 ? new T.OctahedronGeometry(0.75) : new T.SphereGeometry(0.68),
+        mint,
+      );
+      if (i === 5)
+        for (let j = 0; j < 3; j++)
+          add(
+            new T.TorusGeometry(1.5, 0.035, 8, 64),
+            j ? mint : silver,
+          ).rotation.x = j;
     } else if (i === 0) {
       add(new T.IcosahedronGeometry(0.66, 0), mint);
       for (let j = 0; j < 3; j++) {
@@ -106,7 +174,10 @@ export function renderModels(targets, size, emblem) {
     still.getContext("2d").drawImage(canvas, 0, 0);
     host.append(still);
     host.classList.add("rendered");
-    group.traverse((o) => o.geometry?.dispose());
+    group.traverse((o) => {
+      o.geometry?.dispose();
+      if (o.isLineSegments) o.material.dispose();
+    });
     scene.remove(group);
   });
   for (const material of [silver, dark, mint]) material.dispose();

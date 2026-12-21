@@ -192,3 +192,19 @@ Trabajo en design-preview sobre 08d863b. Sin cambios en main, DNS ni esquema. Se
 - Servidor. SmolLM2 135M Instruct Q6_K en CPU para borradores breves y análisis privados bajo demanda. Estimación local de memoria máxima del proceso generador de 276 MiB. Es un modelo pequeño con errores y respuestas que pueden truncarse. No reemplaza las comprobaciones de evidencia. OpenHands SDK + Qwen 3B se mantiene como opción local independiente. No se ha alojado el agente completo OpenHands.
 - QuickJS. Proceso nuevo sin variables privadas y VM WASM sin funciones del servidor. Pruebas de aislamiento, límites, reinicio, usuarios distintos y ausencia de sesión. El proceso no es una VM de sistema ni un contenedor para proyectos.
 - Validación local. sh forge/validate.sh pasó con PostgreSQL desechable y Chromium. El recorrido LIVE_HOSTED=1 SPECIALTY=0 generó un borrador real, comprobó JavaScript remoto, ejecutó una misión, analizó evidencia, guardó y descargó el resultado y lo recuperó en una sesión nueva. Consultar forge/ENTREGA.md.
+
+## 07 · ASTER COMMAND CENTER · 21 de diciembre de 2026
+
+Rama design-preview, base c0a7940. Acceso por Launch App o #command. Conserva HOME, Studio, versiones, motor de evidencias, análisis opcional, QuickJS, Phantom y horarios existentes. La guía de rutas, migración, respaldo, reversión y pruebas está en [ENTREGA](../forge/ENTREGA.md#command-center--segunda-fase).
+
+| Función | Comprobación local | Alcance |
+|---|---|---|
+| Compilación y regresión | npm run build, build:lib, lint, npm test -- --maxWorkers=4 | 13.046 casos de Canvas correctos, 4 omitidos, 7 TODO y 7 avisos de lint. TypeScript y sh forge/validate.sh correctos |
+| API y migración | PostgreSQL desechable y arranque repetido con 004. Seis pruebas privadas correctas con LIVE_EVIDENCE=1 | Registro, sesión caducada y revocada, eliminación, usuarios distintos, lecturas privadas, avisos, actividad, reintento, acceso a historial tras retirar el agente y pruebas aisladas de fallo y límites |
+| Proveedores | Researcher obtuvo tres fuentes, Developer dos con diff y Solana Analyst una en Mainnet | Prueba del backend local con proveedores públicos. Sin compras ni firma |
+| Navegador | forge/command.cjs en Chromium, cuenta temporal, misión real con GitHub | Alta, panel, biblioteca, seis geometrías, asistente, edición, búsqueda, copia, archivo, restauración, retirada, marcar avisos, borrador, menú y vuelta al editor |
+| Visual | Overview y Agent Library a 320×568, 390×844, 768×1024, 1440×900, 1891×1080, 2560×1440 y 3840×2160 | Sin exceso de ancho en el área de trabajo. axe-core sin incidencias en esas dos vistas a 1440. HOME sin errores en home.mjs. Sin GPU física ni lector de pantalla físico |
+| Rendimiento y seguridad | Módulo Command diferido de unos 86 kB gzip. npm audit --omit=dev en raíz, web, private e isolate sin avisos | No se incluyen las herramientas de desarrollo en ese resultado. No hay prueba de carga multiusuario |
+| Pendientes | Sentinel, Strategist y Orchestrator bloqueados. Agent Network sin orquestación automática. Knowledge Base abre fuentes de informes, sin subida de documentos | Sin editor de nodos ni OpenHands completo alojado. Sin restauración de la base remota. La comprobación de Phantom con extensión física sigue pendiente |
+
+La publicación de esta revisión se comprueba después del commit en ambos servicios de Render. No se usa Actions ni se modifica main.
