@@ -74,6 +74,42 @@ const missions = [
         await p.click("#run");
         await login("#register");
         assert.equal(await p.inputValue("#goal"), goal);
+        if (process.env.LIVE_HOSTED === "1") {
+          await p.fill(
+            "#sourceCode",
+            "[6*7,typeof fetch,typeof process].join(',')",
+          );
+          await p.click("#remoteJS");
+          await p.waitForFunction(
+            () =>
+              document.querySelector("#remoteResult").textContent ===
+              "Result · 42,undefined,undefined",
+          );
+          const generated = p.waitForResponse(
+            (r) =>
+              r.url().endsWith("/generate") && r.request().method() === "POST",
+            { timeout: 135000 },
+          );
+          await p.click("#cloud");
+          assert.equal((await generated).status(), 200);
+          await p.waitForFunction(
+            () =>
+              document.querySelector("#cloudAnswer").textContent !==
+              "Generating on server…",
+            null,
+            { timeout: 135000 },
+          );
+          const draft = await p.innerText("#cloudAnswer");
+          assert(
+            draft.length > 0 &&
+              !/unavailable|timed out|busy|loading|warming/i.test(draft),
+          );
+          console.log(
+            "Hosted draft length",
+            draft.length,
+            "and remote QuickJS OK",
+          );
+        }
         await p.click("#save");
         await p
           .locator("output")
@@ -100,8 +136,12 @@ const missions = [
         });
         assert.equal((await jobs.json()).length, 1);
         let analysis;
-        if (process.env.LIVE_LOCAL === "1") {
-          await button("Analyze with local OpenHands").click();
+        if (process.env.LIVE_LOCAL === "1" || process.env.LIVE_HOSTED === "1") {
+          await button(
+            process.env.LIVE_HOSTED === "1"
+              ? "Analyze on server"
+              : "Analyze with local OpenHands",
+          ).click();
           await button("Save private analysis").waitFor({ timeout: 185000 });
           analysis = await p.innerText(".report [aria-live]");
           assert.ok(analysis.trim());
@@ -127,7 +167,7 @@ const missions = [
           assert.equal(await p.innerText(".report [aria-live]"), analysis);
         console.log(
           index,
-          "mission, events, download, fresh browser context, history OK. Local model:",
+          "mission, events, download, fresh browser context, history OK. Generated analysis:",
           !!analysis,
         );
       } catch (e) {

@@ -1,3 +1,4 @@
+import { hosted } from "./hosted.mjs";
 import { createServer } from "node:http";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
@@ -116,9 +117,11 @@ export async function start(port = Number(process.env.PORT || 4181)) {
     connectionTimeoutMillis: 10000,
     statement_timeout: 10000,
   });
+  db.on("error", () => console.warn("Idle database connection closed."));
   await db.query(await readFile(new URL("./002.sql", import.meta.url), "utf8"));
   await db.query(await readFile(new URL("./003.sql", import.meta.url), "utf8"));
   const runner = queue(db);
+  const workers = hosted();
   const origin =
     process.env.SITE_ORIGIN || "https://asterforge-design-preview.onrender.com";
   const counts = new Map();
@@ -147,8 +150,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
           return send({
             ready: true,
             database: "ready",
-            model: false,
-            sandbox: false,
+            ...workers.state,
             revision: process.env.RENDER_GIT_COMMIT || null,
           });
         } catch {
@@ -244,6 +246,27 @@ export async function start(port = Number(process.env.PORT || 4181)) {
       requireValue(session, "Sign in again", 401);
       const owner = session.owner;
       limit(owner, 180);
+      if (post && (path === "/generate" || path === "/execute")) {
+        const ai = path === "/generate";
+        limit(path, ai ? 10 : 30);
+        limit(owner + path, ai ? 4 : 10);
+        if (!ai) {
+          requireValue(
+            typeof b.code === "string" &&
+              b.code.trim() &&
+              Buffer.byteLength(b.code) <= 8192,
+            "Check 1–8192 bytes of JavaScript.",
+          );
+          return send(await workers.execute("execute", { code: b.code }, res));
+        }
+        let draft;
+        try {
+          draft = parseDraft(b);
+        } catch {
+          throw new Issue("Check the mission and remove credentials.");
+        }
+        return send(await workers.execute("generate", draft, res));
+      }
       if (post && path === "/logout") {
         await db.query("delete from sessions where digest=$1", [digest(token)]);
         return send({});
@@ -371,7 +394,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
         return send(j);
       }
       const m =
-        /^\/runs\/([a-f0-9-]+)(?:\/(cancel|share|revoke|events|retry|analysis))?$/.exec(
+        /^\/runs\/([a-f0-9-]+)(?:\/(cancel|share|revoke|events|retry|analysis|generate))?$/.exec(
           path,
         );
       if (!m || !id(m[1])) return notFound();
@@ -409,6 +432,25 @@ export async function start(port = Number(process.env.PORT || 4181)) {
         for (const ev of events)
           res.write("id: " + ev.seq + "\ndata: " + JSON.stringify(ev) + "\n\n");
         return res.end();
+      }
+      if (post && action === "generate") {
+        requireValue(j.status === "completed" && j.result);
+        limit("/generate", 10);
+        limit(owner + "/generate", 4);
+        const { role, goal, format } = j.draft;
+        const { diff, sources, ...facts } = j.result;
+        return send(
+          await workers.execute(
+            "generate",
+            {
+              role,
+              goal,
+              format,
+              evidence: JSON.stringify(facts).slice(0, 480),
+            },
+            res,
+          ),
+        );
       }
       if (post && action === "analysis") {
         requireValue(
@@ -475,7 +517,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
     async close() {
       clearInterval(reset);
       const closed = new Promise((resolve) => server.close(resolve));
-      await Promise.all([runner.stop(), closed]);
+      await Promise.all([runner.stop(), closed, workers.close()]);
       await db.end();
     },
   };

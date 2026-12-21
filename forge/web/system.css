@@ -714,3 +714,17 @@ footer .primary svg {
     width: 0.9rem;
   }
 }
+.diagnostics {
+  position: absolute;
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--panel);
+  padding: 0.5rem;
+  font: 0.75rem var(--mono);
+  color: var(--mint);
+  width: max-content;
+  max-width: 95%;
+  text-align: center;
+  border-radius: var(--radius);
+}

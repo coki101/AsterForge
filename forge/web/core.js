@@ -36,7 +36,7 @@ function studio() {
   return map;
 }
 const tau = 2 * Math.PI;
-function machine(scene) {
+function machine(scene, lite) {
   const body = new T.Group();
   scene.add(body);
   const env = studio();
@@ -64,7 +64,7 @@ function machine(scene) {
     combine: T.AddOperation,
   });
   const slab = (w, h, y, mat, r = 0.07) => {
-    const m = new T.Mesh(new RoundedBoxGeometry(w, h, w, 2, r), mat);
+    const m = new T.Mesh(new RoundedBoxGeometry(w, h, w, lite ? 1 : 2, r), mat);
     m.position.y = y;
     body.add(m);
     return m;
@@ -328,16 +328,22 @@ export function mount(host, reduce) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("webgl2", {
     alpha: true,
-    antialias: true,
+    antialias: false,
     powerPreference: "low-power",
   });
   if (!context) return;
   // Keep the frame queue bounded on software and integrated renderers.
   let fence;
+  const info = context.getExtension("WEBGL_debug_renderer_info");
+  const software =
+    !!info &&
+    /swiftshader|llvmpipe|software|softpipe/i.test(
+      context.getParameter(info.UNMASKED_RENDERER_WEBGL),
+    );
   const renderer = new T.WebGLRenderer({ canvas, context, alpha: true });
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(34, 1, 0.1, 45),
-    model = machine(scene);
+    model = machine(scene, software);
   let t = 0,
     last = 0,
     frame,
@@ -347,7 +353,17 @@ export function mount(host, reduce) {
     ty = 0,
     slow = 0;
   const low = innerWidth < 700 || navigator.hardwareConcurrency <= 4;
-  let quality = Math.min(devicePixelRatio, low ? 1.15 : 1.55);
+  let quality = software ? 0.8 : Math.min(devicePixelRatio, low ? 1.15 : 1.55);
+  const diagnostics =
+    new URLSearchParams(location.search).get("performance") === "1";
+  const label = document.createElement("span");
+  if (diagnostics) {
+    label.className = "diagnostics";
+    label.textContent = "Measuring WebGL…";
+    host.parentElement.append(label);
+  }
+  let since = 0,
+    frames = 0;
   function size() {
     const w = host.clientWidth,
       h = host.clientHeight;
@@ -362,14 +378,14 @@ export function mount(host, reduce) {
   function draw(now) {
     const dt = now - last;
     if (!reduce.matches) frame = requestAnimationFrame(draw);
-    if (dt < (low ? 32 : 21) && last && !reduce.matches) return;
+    if (dt < (low ? 32 : 16) && last && !reduce.matches) return;
     if (fence) {
       if (context.clientWaitSync(fence, 0, 0) === context.TIMEOUT_EXPIRED)
         return;
       context.deleteSync(fence);
     }
-    if (last && dt > 70 && ++slow >= 5 && quality > 0.65) {
-      quality = Math.max(0.65, quality * 0.8);
+    if (last && dt > 70 && ++slow >= 5 && quality > 0.55) {
+      quality = Math.max(0.55, quality * 0.8);
       size();
       slow = 0;
     }
@@ -387,6 +403,25 @@ export function mount(host, reduce) {
     );
     camera.lookAt(0, -0.07, 0);
     renderer.render(scene, camera);
+    if (diagnostics) {
+      if (!since) since = now;
+      else frames++;
+      if (now - since >= 2000) {
+        label.textContent =
+          (software ? "Software" : info ? "WebGL" : "WebGL (unknown)") +
+          " · " +
+          ((frames * 1000) / (now - since)).toFixed(1) +
+          " FPS · " +
+          canvas.width +
+          "×" +
+          canvas.height +
+          " · " +
+          renderer.info.render.calls +
+          " calls";
+        since = now;
+        frames = 0;
+      }
+    }
     fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0);
     if (!canvas.isConnected) {
       host.append(canvas);
@@ -428,6 +463,7 @@ export function mount(host, reduce) {
     model.env.dispose();
     renderer.dispose();
     if (!context.isContextLost()) renderer.forceContextLoss();
+    label.remove();
     canvas.remove();
     host.classList.remove("ready");
   }

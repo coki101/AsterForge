@@ -6,7 +6,7 @@ export const signed = () => Boolean(token);
 export const forget = () => {
   token = "";
 };
-export async function api(path, data, session = token) {
+export async function api(path, data, session = token, signal) {
   const r = await fetch(endpoint + path, {
     method: data ? "POST" : "GET",
     headers: {
@@ -14,7 +14,9 @@ export async function api(path, data, session = token) {
       ...(session ? { Authorization: "Bearer " + session } : {}),
     },
     body: data ? JSON.stringify(data) : undefined,
-    signal: AbortSignal.timeout(65000),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(130000)])
+      : AbortSignal.timeout(65000),
     cache: "no-store",
     redirect: "error",
   });

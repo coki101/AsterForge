@@ -21,6 +21,8 @@ test("private versions, idempotency, events and owner checks", async (t) => {
     assert.equal(r.status, expected, JSON.stringify(out.error));
     return out;
   };
+  await call("/generate", { goal: "test" }, null, 401);
+  await call("/execute", { code: "1" }, null, 401);
   const credentials = () => ({
     name: "test" + randomUUID().slice(0, 8),
     password: randomUUID(),
@@ -43,12 +45,20 @@ test("private versions, idempotency, events and owner checks", async (t) => {
     target: "octocat/Hello-World",
   };
   await call("/agents", agent, u);
+  await call(
+    "/generate",
+    { role: "Developer", goal: "password=secret", format: "Brief" },
+    u,
+    400,
+  );
+  await call("/execute", { code: "1".repeat(8193) }, u, 400);
   assert.equal((await call("/agents", null, v)).length, 0);
   const req = { agent: agent.id, version: 1, key: randomUUID() };
   await call("/runs", req, v, 404);
   const job = await call("/runs", req, u);
   assert.equal((await call("/runs", req, u)).id, job.id);
   await call("/runs/" + job.id, null, v, 404);
+  await call("/runs/" + job.id + "/generate", {}, v, 404);
   await call("/runs/" + job.id + "/cancel", {}, v, 404);
   await call("/runs/" + job.id + "/cancel", {}, u);
   assert.equal((await call("/runs/" + job.id, null, u)).status, "cancelled");

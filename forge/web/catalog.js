@@ -57,7 +57,7 @@ export const steps = [
   ],
   [
     "Execute",
-    "Sign in and confirm the target. A fixed check reads public evidence. Custom generation requires local OpenHands.",
+    "Sign in and confirm the target. A fixed check reads public evidence. Generate a separate draft on the server or with local OpenHands.",
   ],
   [
     "Monitor",
@@ -124,7 +124,7 @@ tools.push(
   [
     "Qwen",
     "Optional local AI model",
-    "Install the OpenHands companion with Ollama and Qwen 2.5 3B. The review server does not host a model.",
+    "Install the OpenHands companion with Ollama and Qwen 2.5 3B. Hosted drafts use SmolLM2 instead.",
   ],
 );
 export const faq = [
@@ -154,7 +154,7 @@ export const faq = [
   ],
   [
     "Which AI models can I use?",
-    "Local generation uses OpenHands with Qwen 2.5 3B via Ollama. Hosted evidence checks do not call a model.",
+    "Signed-in users can generate short drafts with hosted SmolLM2 135M. Local generation uses OpenHands with Qwen 2.5 3B via Ollama. Hosted evidence checks do not call a model.",
   ],
   [
     "Can I automate a check?",
@@ -166,6 +166,6 @@ export const faq = [
   ],
   [
     "What are the current limits?",
-    "Public checks use fixed rules. Remote writes, arbitrary websites and repository test execution are unavailable. QuickJS runs standalone JavaScript in your browser.",
+    "Public checks use fixed rules. Remote writes, arbitrary websites and repository test execution are unavailable. QuickJS runs standalone JavaScript in the browser or a disposable server process.",
   ],
 ];

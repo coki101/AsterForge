@@ -168,7 +168,7 @@ function settings() {
  <label>${scope()}<input id="target" maxlength="250"></label><label>Personality<input id="tone" maxlength="200"></label>
  <label>Optional memory<textarea id="memory" maxlength="700" rows="2"></textarea></label>
  <button id="clear">Clear memory</button>
- <label>Model<select disabled><option>OpenHands · Local Qwen 2.5 3B (optional)</option></select></label>
+ <label>Model<select disabled><option>Hosted SmolLM2 or local OpenHands</option></select></label>
  <fieldset><legend>Requested tools · Read only · No remote writes</legend>
  ${[2, 3, 4, 5].map((i) => `<label><input type="checkbox" data-access="${i}" ${draft.access.includes(i) ? "checked" : ""}>${tools[i][0]} — ${tools[i][1]}</label>`).join("")}</fieldset>
  <label>Budget limit (USD, 0–1000)<input type="number" id="cap" min="0" max="1000" step=".01"></label>
@@ -237,7 +237,7 @@ function render() {
       fields() +
       (wide
         ? `<hr><h3>Public evidence check</h3>
- <p>${description()} The check uses the target below. For custom instructions and memory, use Local AI below.</p>
+ <p>${description()} The check uses the target below. For custom instructions, use hosted AI below. Only the local model receives optional memory.</p>
  <label>${scope()}<input id="target" maxlength="250"></label>
  ${draft.role === "Solana Analyst" ? '<label><input id="activity" type="checkbox">Include the latest ten signatures</label>' : ""}
  <label><input type="checkbox" data-access="${draft.role === "Solana Analyst" ? 5 : 2}" ${draft.access.includes(draft.role === "Solana Analyst" ? 5 : 2) ? "checked" : ""}>Allow this public read</label>
@@ -253,7 +253,8 @@ function render() {
     const a = saved[+b.dataset.load];
     b.textContent = a.archived ? "Restore · " + a.name : a.name;
   });
-  if (page === "studio") attachLab(() => validate(draft), repository);
+  if (page === "studio")
+    attachLab(() => validate(draft), repository, api, signed);
   if ($("#activity")) $("#activity").checked = !!draft.activity;
   if ($("#remote"))
     loadRemote(page, $("#remote")).catch((e) => {
@@ -523,7 +524,7 @@ async function handle(b) {
             draft.cap +
             " maximum · " +
             draft.minutes +
-            " min. Public checks are read only. Local AI and isolated JavaScript run separately.",
+            " min. Public checks are read only. AI drafts and isolated JavaScript run separately.",
         );
         break;
       case "export": {

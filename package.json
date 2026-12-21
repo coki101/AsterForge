@@ -201,7 +201,7 @@
     "@vercel/static-config": {
       "ajv": "8.20.0"
     },
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.1",
     "typed-rest-client": {
       "qs": "6.15.3"
     },
@@ -219,7 +219,9 @@
     },
     "eslint-plugin-react": {
       "eslint": "$eslint"
-    }
+    },
+    "moment": "2.31.0",
+    "zod": "4.6.7"
   },
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
