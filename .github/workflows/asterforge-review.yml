@@ -1,8 +1,5 @@
 name: AsterForge review
 on:
-  push:
-    branches: [design-preview]
-    paths: ['forge/**', '.github/workflows/asterforge-review.yml', 'tsconfig.json', 'package*.json']
   workflow_dispatch:
 permissions:
   contents: read

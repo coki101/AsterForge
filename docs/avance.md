@@ -159,3 +159,9 @@ Revisión de design-preview sobre c1a4be9. Se mantiene main. [Guía de comprobac
 | Phantom | Parcial | Guía de cuatro eventos probada con doble. Se comprobó sin extensión en Chromium a 390 y 1440 px. Chrome for Testing no pudo arrancar con perfil de extensión por la restricción de sockets del entorno. Chromium sin interfaz no registró el trabajador de la extensión | Completar #phantom-check con Phantom instalado y cuentas del titular. Sin firmas |
 | GitHub Actions | Bloqueo externo | [Reintento de la ejecución](https://github.com/coki101/AsterForge/actions/runs/50730960169/attempts/2) detenido por facturación antes del primer paso. La compilación de Render incorpora comprobaciones de Canvas, wallet, contratos y aislamiento | Resolver el estado de la cuenta en GitHub. No se modificó la facturación |
 | Validación de Forge | Correcta localmente | sh forge/validate.sh pasó con PostgreSQL desechable y Chromium. Tipos y ESLint del caso modificado pasaron | La base y el CA de las pruebas nunca se publican |
+
+### Cierre de la regresión sin Actions
+
+La segunda ejecución completa de Canvas con `npm test -- --maxWorkers=4` terminó con código 0, 951 archivos aprobados y uno omitido. Pasaron 13.046 pruebas, se omitieron 4 y quedaron 7 TODO. No se repitieron los errores de proceso. La web y la API de revisión desplegaron 981a3f3. Chromium comprobó la guía sin extensión y el CA ausente a 390 y 1440 px sobre HTTPS. Falta validar con Phantom instalado y el mint oficial.
+
+La revisión automática queda en Render mediante `sh forge/build.sh`. Se retira el disparador de push del flujo de AsterForge. No se requiere iniciar Actions ni cambiar la facturación. Para repetir la validación completa en local, seguir ENTREGA.md y ejecutar también la suite de Canvas indicada arriba.
