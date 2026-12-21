@@ -31,6 +31,7 @@
       "#/*": ["./src/*"]
     },
     // Vite takes care of building everything, not tsc.
+    "allowImportingTsExtensions": true,
     "noEmit": true
   }
 }

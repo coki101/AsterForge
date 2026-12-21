@@ -1,5 +1,5 @@
 import { panel, resetLab, attachLab } from "./lab.js";
-import { brand, repository, links } from "./config.ts";
+import { brand, repository, links, publicOrigin } from "./config.ts";
 import { templates, parseDraft, formats } from "../contract.ts";
 import { missions, steps, tools } from "./catalog.js";
 import { landing } from "./landing.js";
@@ -539,7 +539,7 @@ document.addEventListener("input", ({ target: t }) => {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  if (b.closest(".lab")) return;
+  if (b.closest(".lab, .report, #chain")) return;
   if (b.classList.contains("drawer")) {
     toggleDrawer();
     return;
@@ -647,4 +647,11 @@ async function plan() {
     paused: $("#paused").checked,
   });
   render();
+}
+
+if (publicOrigin) {
+  const canonical = document.createElement("link");
+  canonical.rel = "canonical";
+  canonical.href = new URL("/", publicOrigin).href;
+  document.head.append(canonical);
 }

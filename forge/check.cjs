@@ -8,6 +8,8 @@ const assert = require("node:assert/strict");
     for (const [width, height] of [
       [1891, 876],
       [390, 844],
+      [360, 800],
+      [1440, 900],
       [768, 1024],
       [320, 640],
       [3840, 2160],
@@ -16,7 +18,8 @@ const assert = require("node:assert/strict");
         viewport: { width, height },
         reducedMotion: "reduce",
       });
-      p.setDefaultTimeout(4000);
+      p.setDefaultTimeout(10000);
+      p.setDefaultNavigationTimeout(60000);
       const errors = [];
       p.on("pageerror", (e) => errors.push(e.message));
       p.on("console", (m) => {

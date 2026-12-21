@@ -104,7 +104,8 @@ export async function start(port = Number(process.env.PORT || 4181)) {
   const url = new URL(process.env.DATABASE_URL);
   url.search = "";
   // Session settings and migrations require a direct Neon endpoint.
-  if (url.hostname.endsWith(".neon.tech")) url.hostname=url.hostname.replace("-pooler.",".");
+  if (url.hostname.endsWith(".neon.tech"))
+    url.hostname = url.hostname.replace("-pooler.", ".");
   const db = new Pool({
     connectionString: url.href,
     ssl: ["127.0.0.1", "localhost"].includes(url.hostname)
@@ -116,6 +117,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
     statement_timeout: 10000,
   });
   await db.query(await readFile(new URL("./002.sql", import.meta.url), "utf8"));
+  await db.query(await readFile(new URL("./003.sql", import.meta.url), "utf8"));
   const runner = queue(db);
   const origin =
     process.env.SITE_ORIGIN || "https://asterforge-design-preview.onrender.com";
@@ -139,8 +141,20 @@ export async function start(port = Number(process.env.PORT || 4181)) {
     }
     try {
       const { pathname: path, searchParams } = new URL(req.url, "http://local");
-      if (path === "/health")
-        return send({ ready: true, model: false, sandbox: false });
+      if (path === "/health") {
+        try {
+          await db.query("select analysis from studio.jobs limit 0");
+          return send({
+            ready: true,
+            database: "ready",
+            model: false,
+            sandbox: false,
+            revision: process.env.RENDER_GIT_COMMIT || null,
+          });
+        } catch {
+          return send({ ready: false }, 503);
+        }
+      }
       if (req.headers.origin === origin) {
         res.setHeader("Access-Control-Allow-Origin", origin);
         res.setHeader(
@@ -315,7 +329,26 @@ export async function start(port = Number(process.env.PORT || 4181)) {
           );
         }
         requireValue(id(b.key));
-        limit("run" + owner, 10);
+        // A replay, even after losing the HTTP response, does not spend quota.
+        const quota = "run" + owner;
+        const seen = counts.get(quota) || new Set();
+        if (!seen.has(b.key)) {
+          if (seen.size >= 10) {
+            requireValue(
+              (
+                await rows("select 1 from jobs where owner=$1 and request=$2", [
+                  owner,
+                  b.key,
+                ])
+              ).length,
+              "Too many runs. Retry in a minute.",
+              429,
+            );
+          } else {
+            seen.add(b.key);
+            counts.set(quota, seen);
+          }
+        }
         if (b.previous) {
           requireValue(id(b.previous));
           await one(
@@ -338,14 +371,14 @@ export async function start(port = Number(process.env.PORT || 4181)) {
         return send(j);
       }
       const m =
-        /^\/runs\/([a-f0-9-]+)(?:\/(cancel|share|revoke|events|retry))?$/.exec(
+        /^\/runs\/([a-f0-9-]+)(?:\/(cancel|share|revoke|events|retry|analysis))?$/.exec(
           path,
         );
       if (!m || !id(m[1])) return notFound();
       const [, job, action] = m,
         params = [owner, job];
       const j = await one(
-        "select j.*,v.config->>'role' role from jobs j join versions v using(owner,agent,version) where j.owner=$1 and j.id=$2",
+        "select j.*,v.config as draft,v.config->>'role' role from jobs j join versions v using(owner,agent,version) where j.owner=$1 and j.id=$2",
         params,
       );
       if (!post && !action)
@@ -355,6 +388,13 @@ export async function start(port = Number(process.env.PORT || 4181)) {
           version: j.version,
           created: j.created,
           report: j.result,
+          analysis: j.analysis,
+          mission: {
+            role: j.role,
+            goal: j.draft.goal,
+            tone: j.draft.tone,
+            format: j.draft.format,
+          },
           share: j.share,
           preview: j.status === "completed" ? summary(j) : null,
         });
@@ -369,6 +409,21 @@ export async function start(port = Number(process.env.PORT || 4181)) {
         for (const ev of events)
           res.write("id: " + ev.seq + "\ndata: " + JSON.stringify(ev) + "\n\n");
         return res.end();
+      }
+      if (post && action === "analysis") {
+        requireValue(
+          j.status === "completed" &&
+            typeof b.text === "string" &&
+            b.text.trim() &&
+            Buffer.byteLength(b.text) <= 12000 &&
+            !b.text.includes("\0"),
+        );
+        return send(
+          await one(
+            "update jobs set analysis=$3 where owner=$1 and id=$2 returning id",
+            [...params, b.text],
+          ),
+        );
       }
       if (post && action === "cancel") {
         await db.query(
@@ -419,14 +474,22 @@ export async function start(port = Number(process.env.PORT || 4181)) {
     port: server.address().port,
     async close() {
       clearInterval(reset);
-      runner.stop();
-      server.close();
+      const closed = new Promise((resolve) => server.close(resolve));
+      await Promise.all([runner.stop(), closed]);
       await db.end();
     },
   };
 }
 if (import.meta.main)
-  start().catch((e) => {
-    console.error("Database startup failed",e.code || e.name);
-    process.exit(1);
-  });
+  start()
+    .then((app) => {
+      process.once("SIGTERM", () =>
+        app.close().catch(() => {
+          process.exitCode = 1;
+        }),
+      );
+    })
+    .catch((e) => {
+      console.error("Database startup failed", e.code || e.name);
+      process.exit(1);
+    });

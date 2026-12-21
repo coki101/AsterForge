@@ -559,6 +559,7 @@ export default defineConfig(({ command, mode }) => {
             exclude: [
               ...configDefaults.exclude,
               "tests",
+              "forge/**", // Standalone node:test suites run in forge/validate.sh.
               ...NODE_TEST_SUITES,
               ...FORK_TEST_SUITES,
               "__tests__/vite-config.test.ts",

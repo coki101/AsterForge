@@ -117,3 +117,32 @@ La interfaz publicada en 1fee65c y la API se probaron juntas con Chromium, usand
 - JavaScript independiente en QuickJS WASM con worker nuevo, memoria limitada a 12 MiB, interrupción a 1,4 segundos y terminación externa a los 4 segundos. Sin archivos, red ni Phantom. No ejecuta repositorios ni otros lenguajes.
 - Reproducción desde la raíz con Node 24, dependencias instaladas y Playwright disponible. Ejecutar sh forge/build.sh y servir forge/web/dist en 127.0.0.1 puerto 4411. Ejecutar node forge/lab-check.cjs http://127.0.0.1:4411/ con CHROME apuntando al ejecutable y LIVE_LOCAL=1 para incluir el modelo. Pruebas locales de aislamiento superadas, incluido bucle infinito en Chrome a 390 y 1440 px. Vite avisa del tamaño del paquete por el WASM integrado.
 - Phantom requiere una extensión configurada y aprobación del titular. Comprobar conexión, cambio de cuenta y desconexión sin firmar ni transferir fondos.
+
+## 04 · Validación integrada y revisión del 21 de diciembre de 2026
+
+Base del fork 307c27216752909bcd8d6e066a15d80288dc1c16. [Instalación, uso, respaldo y reversión](../forge/ENTREGA.md). La promoción sigue reservada al propietario. No se toca DNS. Los resultados siguientes corresponden al entorno local de validación, no a producción.
+
+| Función | Estado | Prueba | Evidencia | Bloqueo o alcance |
+|---|---|---|---|---|
+| Compilar y tipar | Correcto | npm run build, build:lib, lint y tsc -p forge | Node 24, tipo de importaciones .ts corregido, lint sin errores | 7 avisos de estilos de Canvas y paquete WASM superior a 500 kB |
+| Canvas original | Parcial | npm test -- --maxWorkers=2 y repeticiones por archivo | Fallos de espera en automatizaciones, navegación y configuración. El caso de apertura tras instalar el proveedor falla también sobre la base 307c272 sin cambios | No declarar verde la suite global. Reproducir con node_modules/.bin/vitest run __tests__/components/automations/recommended-automations.test.tsx -t 'opens the setup page once the provider' |
+| Tres especialidades | Correcto local | journey.cjs, una sesión nueva por especialidad | Plantilla, cambio de objetivo, alta, guardado, doble clic, eventos, informe, análisis guardado y descarga, nueva sesión e historial. Borradas las cuentas | Solo lectura de datos públicos. Comprobar manualmente exactitud de la respuesta generada |
+| OpenHands | Correcto local | LIVE_LOCAL=1 con SPECIALTY=0, 1 y 2 | SDK 1.73.1 y Qwen2.5 3B Instruct Q4_K_M real mediante llama.cpp local y adaptador compatible con /v1 en 11449 | Sin GPU ni servicio de modelo en Render. Para repetir con Ollama usar el asistente de Windows. Sin autorización de ejecución de shell |
+| Datos externos | Correcto local | LIVE_EVIDENCE=1 y service.test.mjs | GitHub 3 fuentes de proyecto, 2 de cambio y Solana Mainnet 1 fuente | Disponibilidad y cuotas externas |
+| Aislamiento y cuota | Correcto local | recovery.test.mjs y journey.cjs | Reinicio de API sobre PostgreSQL desechable, dos usuarios, 404 cruzado, cancelación, horario duplicado, diez trabajos y 429. Corte de la primera respuesta tras aceptar el POST, una fila por misión | El límite de un minuto vive en un único proceso. Sin prueba de suspensión prolongada |
+| Publicación | Correcto local | service.test.mjs | Nota privada fuera del JSON público, acceso revocado 404. Eventos privados por cursor, sin acceso de otro propietario | No existe canal público de eventos abierto que interrumpir |
+| Fallo de proveedor | Aislado | failure.test.mjs | HTTP 503 inducido sin filtrar el cuerpo de error | Doble, no caída de proveedor real |
+| Phantom y CA | Aislado | wallet.test.mjs | Ausencia, rechazo, cuenta distinta, desconexión, dirección ausente, inválida, válida, copia exacta y destino pump.fun | Sin extensión real ni CA oficial en este entorno. No se hicieron compras |
+| JavaScript | Correcto local | runtime.test.mjs y lab-check.cjs | Aislamiento, límite de memoria y tiempo, bucle infinito en Chromium a 390 y 1440 | QuickJS sin red, wallet, archivos ni instalación de paquetes |
+| Visual | Revisado | visual.cjs y check.cjs | 11 secciones y 360×800, 390×844, 768×1024, 1440×900, 3840×2160 sin desbordamiento horizontal en la prueba local. Además 320 px en navegación | Comparación de composición, no equivalencia píxel a píxel |
+| CI y publicación | Configuradas para revisión | validate.sh, build.sh y flujo de revisión | Compilación, contrato, migración, salud con consulta SQL y pruebas de navegador | Consultar la ejecución de GitHub Actions y el SHA de Render antes de promover. Sin restauración de datos reales |
+
+### Comparación visual
+
+Se conservan el fondo oscuro, los paneles claros y el acento menta propio de la marca. En la portada de 1891 px el margen es 78 px, panel en x894 y título a tres líneas frente a las cuatro del original. El editor es interactivo. Las plantillas, circuito y seis usos mantienen margen 78–79 px y dos líneas de título. La sección de herramientas muestra los nueve controles reales en una fila. El selector corresponde a las tres especialidades. La segunda superficie clara usa una estructura de informe en lugar de atribuir testimonios ajenos. Se ajustaron alineación de ese panel, altura de las tres columnas y cierre. El cubo, las preguntas desplegables y el pie mantienen su composición. No se incorporan marcas de clientes, cifras de terceros, widget de chat, capturas ni marcas de agua. Las capturas propias y métricas se entregan fuera del repositorio.
+
+### Fallos corregidos
+
+La repetición de una solicitud ya no consume otra plaza de la cuota en la misma ventana. El análisis se calcula a petición, permanece en la pestaña y solo se guarda tras confirmar. La columna de análisis es privada. Se corrigió la visibilidad prematura del botón de guardado y la reactivación de controles por el manejador global. La comprobación de salud falla con 503 si la base no está lista. El esquema inicial serializa sus migraciones mediante bloqueo transaccional y el cierre espera al trabajador antes de cerrar PostgreSQL. Se separan las pruebas de integración que comparten cola.
+
+En la regresión general Vitest intentaba cargar pruebas de node:test de Forge en jsdom. Se separó ese directorio en la configuración de Canvas. validate.sh ejecuta su conjunto propio con PostgreSQL. Se comprobó de nuevo el arranque en paralelo tras corregir el bloqueo y las cuatro pruebas de API pasaron. Las lecturas externas se ejecutaron también en serie para no compartir trabajos entre procesos de prueba.

@@ -41,8 +41,8 @@
   max-height: 24rem;
   overflow: auto;
 }
-.lab [hidden] {
-  display: none;
+[hidden] {
+  display: none !important;
 }
 * {
   box-sizing: border-box;
@@ -1014,5 +1014,25 @@ body:not(.wide) .bar {
   }
   body:not(.wide) #studio article {
     padding-bottom: 0.35rem;
+  }
+}
+
+.report [aria-live] {
+  white-space: pre-wrap;
+  margin-top: 1rem;
+}
+@media (min-width: 1101px) {
+  .light.dots.split {
+    align-items: start;
+    grid-template-columns: 42% 1fr;
+  }
+  .light.dots.split > div + div {
+    padding-top: 3.5vw;
+  }
+  .tracks article {
+    min-height: 31vw;
+  }
+  footer {
+    min-height: 100vh;
   }
 }

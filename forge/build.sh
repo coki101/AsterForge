@@ -1,7 +1,7 @@
 set -eu
 npm ci --prefix forge/isolate --ignore-scripts --no-audit --no-fund
 node --test forge/isolate/runtime.test.mjs
-node --test forge/contract.test.ts
+node --test forge/contract.test.ts forge/wallet.test.mjs
 node_modules/.bin/vite build forge/web
 cp LICENSE forge/web/dist/LICENSE.txt
 for lib in react react-dom scheduler lucide-react; do

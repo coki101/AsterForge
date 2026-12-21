@@ -4,6 +4,7 @@ export const due = `((date_trunc('day',now() at time zone zone)+hour*interval '1
  case when extract(hour from now() at time zone zone)>=hour then interval '1 day' else interval '0 day' end) at time zone zone)`;
 export function queue(db) {
   const active = new Map();
+  const pending = new Set();
   let busy = false,
     ticks = 0;
   const cancel = (id) => active.get(id)?.abort();
@@ -75,20 +76,30 @@ export function queue(db) {
         rows: [job],
       } = await db.query(`update jobs set status='running',started=now()
  where id=(select id from jobs where status='queued' order by created limit 1 for update skip locked) returning *`);
-      if (job)
-        execute(job).catch(() => console.error("Job persistence failed"));
+      if (job) {
+        const task = execute(job).catch(() =>
+          console.error("Job persistence failed"),
+        );
+        pending.add(task);
+        task.finally(() => pending.delete(task));
+      }
     } catch {
       console.error("Queue unavailable");
     } finally {
       busy = false;
     }
   }
-  const timer = setInterval(tick, 1000);
+  let ticking;
+  const timer = setInterval(() => {
+    if (!busy) ticking = tick();
+  }, 1000);
   return {
     cancel,
-    stop() {
+    async stop() {
       clearInterval(timer);
+      await ticking;
       for (const id of active.keys()) cancel(id);
+      await Promise.all(pending);
     },
   };
 }

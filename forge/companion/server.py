@@ -10,7 +10,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-SITE = "https://asterforge-design-preview.onrender.com"
+SITE = os.environ.get("SITE_ORIGIN", "https://asterforge-design-preview.onrender.com")
 ORIGINS = {SITE, "http://127.0.0.1:4411"}
 LOCK = threading.Lock()
 FIELDS = {"goal":1500, "tone":200, "memory":700, "role":32, "format":16}

@@ -1,3 +1,4 @@
+import { addAnalysis } from "./analysis.js";
 import { endpoint, links } from "./config.ts";
 const $ = (q) => document.querySelector(q);
 let token = "";
@@ -75,6 +76,7 @@ export function wallet() {
     try {
       const result = await api("/mint", null, "");
       if (
+        !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(links.mint) ||
         result.mint !== links.mint ||
         !Number.isFinite(result.at) ||
         Math.abs(Date.now() - result.at) > 90000
@@ -186,6 +188,7 @@ async function watch(host, id, selectPrior) {
           button("Download original diff", () => download("change.diff", diff)),
         );
       if (r.status === "completed") {
+        addAnalysis({ panel, controls, run: r, report, path, api, button });
         controls.append(
           button("Download report", () =>
             download("report.json", JSON.stringify(report, null, 2)),

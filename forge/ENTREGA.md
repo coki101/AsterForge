@@ -1,0 +1,51 @@
+# AsterForge · Guía de revisión
+
+Rama design-preview del fork coki101/AsterForge. [Web de revisión](https://asterforge-design-preview.onrender.com/) · [salud de la API](https://asterforge-evidence-api.onrender.com/health) · [comparación con main](https://github.com/coki101/AsterForge/compare/main...design-preview). No promover automáticamente.
+
+## Uso
+
+1. Elige Research a project, Review a code change o la plantilla de Solana. Personaliza la misión y selecciona el formato. Usa como objetivo un repositorio público (octocat/Hello-World), el enlace de un commit público con SHA completo o una dirección pública de Solana. Autoriza la lectura correspondiente. No introduzcas secretos.
+2. Pulsa Sign in to run y crea una cuenta con una contraseña única. No hay recuperación de contraseña. El borrador sin sesión puede permanecer en el dispositivo. Guarda la versión privada y pulsa Review & run. La lectura consulta el objetivo. Cancel interrumpe trabajos activos. En Runs puedes revisar eventos, fuentes y el informe. Para volver desde otro navegador inicia sesión y abre Runs.
+3. Para interpretar los resultados con la misión personalizada instala el [asistente local](companion/README.md). En el informe pulsa Analyze with local OpenHands. Se envían al equipo la misión, el tono, el formato, la especialidad y hasta 600 caracteres de evidencia pública. No se envían credenciales, el diff completo ni la memoria de otros agentes. Revisa las afirmaciones y contrasta las fuentes. Stop analysis cancela la petición. Download report incluye el último análisis visible. Save private analysis lo guarda únicamente si lo confirmas. Una nueva generación puede sustituir la anterior al guardarla.
+4. Preview sharing enseña los campos de la vista depurada. Confirma para publicar o usa Revoke link para retirarla. La vista pública es JSON estático bajo un identificador revocable. Los eventos son lotes SSE privados y requieren sesión de propietario en cada petición. La revocación no puede retirar copias ya descargadas.
+5. Phantom es opcional, solo lectura. CA y X se habilitan desde web/config.ts con valores verificados. El acceso BUY-IN requiere confirmación reciente del mint en Mainnet. La prueba de wallet usa un doble, sin compras. Para repetir con extensión, rechaza Connect Phantom, vuelve a conectar, cambia de cuenta y desconecta. No firmes transacciones.
+
+## Instalación reproducible
+
+Usa Node 24, npm 11, Python 3 y PostgreSQL local desechable. Desde la raíz en Bash usa una base vacía llamada forge_test con permisos de creación de esquema. Adapta DATABASE_URL en el entorno si el usuario local exige contraseña. El ejemplo supone autenticación local ya configurada.
+
+```sh
+HUSKY=0 npm ci --no-audit --no-fund
+set -a
+. ./forge/example.env
+set +a
+node_modules/.bin/playwright install chromium
+sh forge/validate.sh
+LIVE_EVIDENCE=1 node --test forge/private/service.test.mjs
+npm run build
+npm run build:lib
+npm run lint
+npm test -- --maxWorkers=2
+```
+
+Para iniciar, conserva las mismas variables en cada terminal. Ejecuta los tres comandos de servidor y pruebas en consolas separadas tras compilar.
+
+```sh
+sh forge/build.sh
+node forge/private/service.mjs
+python3 -m http.server 4411 -b 127.0.0.1 -d forge/web/dist
+node forge/journey.cjs http://127.0.0.1:4411/
+LIVE_LOCAL=1 node forge/journey.cjs http://127.0.0.1:4411/
+node forge/visual.cjs http://127.0.0.1:4411/ ../capturas
+```
+
+CHROME puede apuntar al ejecutable de Chromium. journey crea cuentas temporales y solicita su eliminación al terminar. SPECIALTY=0, 1 o 2 selecciona una sola especialidad. En local corta la respuesta inicial tras el alta real del trabajo y comprueba la recuperación sin duplicados. Para la revisión HTTPS sustituye la URL y deja SITE_ORIGIN del asistente con el valor de revisión. Si se usa otra máquina, ejecuta el asistente en el equipo del navegador.
+
+## Operación y reversión
+
+- El sitio estático compila con HUSKY=0 npm ci --no-audit --no-fund && sh forge/build.sh y publica forge/web/dist. VITE_API_ORIGIN controla el origen de API y la CSP al compilar. VITE_SITE_ORIGIN fija la URL canónica. La configuración pública predeterminada está en web/.env.production. La marca y los SVG editables se mantienen en web/config.ts y web/*.svg. No subir capturas ni archivos privados.
+- API con Node 24, npm ci --prefix forge/private --ignore-scripts y node forge/private/service.mjs. Configurar DATABASE_URL directa con TLS fuera de local, SITE_ORIGIN exacto sin barra final y PORT del alojamiento. RENDER_GIT_COMMIT identifica la revisión. /health consulta la tabla y devuelve 503 ante pérdida de base. Los campos model y sandbox describen exclusivamente el servidor. La cola vive con la API, admite dos tareas en paralelo y recupera trabajos interrumpidos marcándolos fallidos. Los horarios pueden retrasarse con la suspensión del plan gratuito. Las cuotas en memoria se reinician con el proceso.
+- El arranque aplica private/002.sql y 003.sql de forma idempotente. 001.sql pertenece al prototipo anterior, no al servicio de revisión. La migración nueva añade una columna opcional. No requiere Docker anidado. QuickJS WebAssembly solo ejecuta JavaScript aislado en el navegador. La ejecución de proyectos externos está bloqueada.
+- Antes de una promoción usa un destino privado cifrado y credenciales por PGSERVICE. Ejecuta umask 077 y pg_dump --format=custom --schema=studio --file=studio.dump con el servicio de origen seleccionado. Comprueba pg_restore --list studio.dump y ensaya PGSERVICE=restore_test pg_restore --no-owner --exit-on-error --single-transaction --dbname=forge_restore studio.dump en una base vacía aislada. Verifica recuentos, inicio de sesión e historial. No guardar volcados en Git. No se ha restaurado la base remota.
+- Para revertir, despliega el commit anterior de ambos servicios desde su historial de Render y verifica /health y una sesión. Conserva la columna adicional, compatible con el código anterior. Si hay corrupción, restaura en otra base, revisa diferencias y conmuta DATABASE_URL únicamente tras aprobación. No sobrescribas datos recientes.
+- Dominio futuro solo con nombre y autorización. Confirmar destino estable separado de la revisión. Exportar registros actuales, añadir dominio en Render y aplicar exclusivamente los valores DNS que muestre. Conservar MX, TXT y otros servicios. Validar DNS, TLS, redirección raíz/www, canónica, CSP, SITE_ORIGIN, asistente local y rutas directas. Hoy se usa Bearer en memoria, sin cookies de sesión, callbacks OAuth ni firma de Phantom. Revisarlos si se incorporan. Para volver atrás, restaurar orígenes, URL y registros anteriores y retirar únicamente el dominio añadido.

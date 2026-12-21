@@ -102,12 +102,20 @@ test("private versions, idempotency, events and owner checks", async (t) => {
       if (role === "Developer")
         assert.ok(r.report.diff && r.report.priorSources.length);
       if (role === "Solana Analyst") assert.equal(r.report.mint, true);
+      const note = { text: "private note " + randomUUID() };
+      await call("/runs/" + run.id + "/analysis", note, v, 404);
+      await call("/runs/" + run.id + "/analysis", note, u);
+      assert.equal(
+        (await call("/runs/" + run.id, null, u)).analysis,
+        note.text,
+      );
       const link = await call(
         "/runs/" + run.id + "/share",
         { confirm: true },
         u,
       );
       assert.deepEqual(await call("/public/" + link.share), r.preview);
+      assert.ok(!JSON.stringify(r.preview).includes(note.text));
       await call("/runs/" + run.id + "/revoke", {}, u);
       await call("/public/" + link.share, null, u, 404);
       console.log(role, "OK", r.report.sources.length);

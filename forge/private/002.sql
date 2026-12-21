@@ -1,4 +1,5 @@
 BEGIN;
+SELECT pg_advisory_xact_lock(818119, 2);
 CREATE SCHEMA IF NOT EXISTS studio;
 SET LOCAL search_path=studio;
 CREATE TABLE IF NOT EXISTS accounts(id uuid primary key default gen_random_uuid(),name text unique not null,salt text not null,verifier text not null);
