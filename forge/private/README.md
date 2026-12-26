@@ -1,35 +1,51 @@
 # Forge Private Service
 
-## Active path
+## Servicio activo
 
-The Studio frontend in `forge/web/` uses the public API origin in `forge/web/config.ts`. The maintained PostgreSQL service entry point is `service.mjs`.
+La interfaz Studio en `forge/web/` utiliza la API de PostgreSQL `service.mjs`.
 
-The service:
+El servicio:
 
-- connects through `DATABASE_URL`;
-- applies the `002.sql` migration in the `studio` schema;
-- owns accounts, memberships, sessions, versioned agent configurations, jobs, events, schedules and audit records;
-- uses `queue.mjs` to process scheduled/manual jobs;
-- uses `evidence.mjs` for bounded, fixed-scope public evidence collection;
-- binds to loopback locally and uses the platform-provided `PORT`/Render binding when `RENDER` is set.
+- se conecta mediante `DATABASE_URL`;
+- exige `SITE_ORIGIN` exacto antes de abrir PostgreSQL o aplicar la migración;
+- aplica `002.sql` en el esquema `studio`;
+- gestiona cuentas, miembros, sesiones, versiones de agentes, trabajos, eventos, horarios y auditoría;
+- usa `queue.mjs` para procesar misiones y tareas programadas;
+- usa `evidence.mjs` para consultas públicas de alcance acotado;
+- escucha en loopback en local y usa `PORT` cuando se habilita explícitamente un entorno de plataforma.
 
-Required runtime configuration is documented in `.env.example`. Use a disposable PostgreSQL database for local tests. Do not point test runs at a production Neon database.
+## Configuración y arranque local
 
-## Removed legacy API
-
-The former `api.ts`, `api.test.ts` and `001.sql` were an earlier, reduced API generation on a separate default-schema model (`forge_users`, `forge_agents`, `forge_runs`). The browser client does not call that API; the active Studio service uses `service.mjs` and the separate `studio` schema in `002.sql`. The old API only had consumers in its own test file and returned HTTP 503 for actual run creation. It was removed to avoid keeping two conflicting PostgreSQL APIs and schemas active in the source tree.
-
-## OpenHands adapter
-
-`engine.ts` is deliberately retained. It wraps the typed OpenHands TypeScript client and validates operator-supplied Agent Server configuration. It is not currently wired into `service.mjs`; its integration must be designed explicitly rather than assumed active.
-
-## Reproducible checks
-
-From the repository root:
+Desde la raíz:
 
 ```bash
-npm ci --prefix forge/private
-node --test forge/private/service.test.mjs
+cp forge/private/.env.example forge/private/.env
 ```
 
-The service tests require a disposable local PostgreSQL instance and a `DATABASE_URL` targeting it. The tests are not executed by this cleanup branch creation.
+Configura `DATABASE_URL` con una base PostgreSQL desechable y conserva `SITE_ORIGIN=http://127.0.0.1:4411`. No conectes pruebas ni desarrollo a la base Neon de producción.
+
+Arranca el servicio:
+
+```bash
+node --env-file=forge/private/.env forge/private/service.mjs
+```
+
+El health check local es `http://127.0.0.1:4181/health`. La base necesita tener disponible el permiso para crear el esquema `studio` y sus objetos.
+
+## API antigua retirada
+
+La generación anterior `api.ts`, `api.test.ts` y `001.sql` usaba el esquema por defecto (`forge_users`, `forge_agents`, `forge_runs`). El navegador no la consumía y la creación de misiones devolvía 503. Se eliminó para evitar dos APIs y dos esquemas incompatibles en el árbol activo.
+
+## Adaptador OpenHands
+
+`engine.ts` se conserva como adaptador al cliente TypeScript de OpenHands. Valida la configuración del Agent Server, pero **todavía no está conectado a `service.mjs`**. No debe anunciarse como motor del Studio hasta diseñar y probar esa integración.
+
+## Pruebas
+
+Con una base PostgreSQL local/desechable configurada en `forge/private/.env`:
+
+```bash
+node --env-file=forge/private/.env --test forge/private/service.test.mjs
+```
+
+Las pruebas no se han ejecutado durante la creación de esta rama de limpieza.
