@@ -53,7 +53,7 @@ export default function ReactorScene({phase,quality,motion,visible,onLost}:Props
  const [scale,setScale]=useState(1);
  const q=qualitySettings[quality];
  // Demand rendering, fixed frame budget; lower resolution after sustained slow rendering.
- return <Canvas frameloop="demand" dpr={Math.max(.5,Math.min(window.devicePixelRatio||1,q.dpr)*scale)} camera={{position:[3.3,1.9,6.6],fov:38,near:.1,far:50}} gl={{antialias:quality==='High'||quality==='Ultra',alpha:true,powerPreference:quality==='Low'?'low-power':'default'}} performance={{min:.5,debounce:200}} onCreated={({gl})=>{gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.35}}>
+ return <Canvas frameloop="demand" dpr={Math.max(.5,Math.min(window.devicePixelRatio||1,q.dpr)*scale)} camera={{position:[3.3,1.9,6.6],fov:quality==="High"||quality==="Ultra"?43:38,near:.1,far:50}} gl={{antialias:quality==='High'||quality==='Ultra',alpha:true,powerPreference:quality==='Low'?'low-power':'default'}} performance={{min:.5,debounce:200}} onCreated={({gl})=>{gl.toneMapping=THREE.ACESFilmicToneMapping;gl.toneMappingExposure=1.35}}>
  <Environment/><Clock motion={motion} visible={visible} fps={q.fps}/><SceneEvents onLost={onLost}/>
  <Adaptive active={visible&&motion} onScale={setScale} target={q.fps}/>
  <ambientLight intensity={.68}/><directionalLight position={[4,7,5]} intensity={3.1} color="#e2fff7"/><directionalLight position={[-5,1,-2]} intensity={2.15} color="#29bd9a"/><pointLight position={[0,0,2.7]} color={colors[phase]} intensity={(phase==='offline'||phase==='unavailable')?.2:3}/>

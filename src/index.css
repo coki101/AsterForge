@@ -33,7 +33,7 @@ h1,h2,h3,p{overflow-wrap:anywhere}
 .af-error{margin:12px 0;color:#ff8c8c;border-left:3px solid var(--af-error);background:#311918;padding:10px 12px;border-radius:4px;font-size:13px;overflow-wrap:anywhere}
 .af-shell{display:flex;width:100%;height:100dvh;background:radial-gradient(ellipse at 60% 0%,#172b221c,transparent 58%),var(--af-bg);overflow:hidden}
 .af-main{flex:1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
-.af-sidebar{width:246px;flex-shrink:0;display:flex;flex-direction:column;background:#0a120e;border-right:1px solid #263a30;position:relative;z-index:5;transition:width .22s}
+.af-sidebar{width:246px;flex-shrink:0;display:flex;flex-direction:column;background:#0a120e;border-right:1px solid #263a30;position:relative;z-index:5}
 .af-sidebar.collapsed{width:72px}
 .af-brand{display:flex;align-items:center;gap:11px;padding:18px 15px;min-height:78px;border-bottom:1px solid #25372e;flex-shrink:0}
 .af-brand img{flex:none}
@@ -220,3 +220,26 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
 .phase-unavailable i{background:#80978b}
 @media(min-width:1001px){.grid-network .network-nodes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:1400px){.hero-scene .reactor-stage{background:radial-gradient(ellipse at 50% 45%,#29433790,transparent 65%),linear-gradient(160deg,#091410,#050807 75%)}}
+/* At native 4K, maintain readable proportions without stretching long text lines. */
+@media(min-width:2200px){
+ .af-home{max-width:min(94vw,3100px)}
+ .af-page{max-width:min(94vw,2560px)}
+ .home-hero{padding:clamp(55px,3.8vw,130px);gap:clamp(40px,3vw,110px)}
+ .hero-copy h1{font-size:clamp(92px,4.7vw,162px)}
+ .hero-copy h2{font-size:clamp(65px,3.55vw,116px)}
+ .hero-intro{font-size:clamp(19px,1vw,30px);max-width:860px}
+ .brand-eyebrow{font-size:clamp(14px,.65vw,20px)}
+ .hero-actions button{min-height:60px;font-size:18px;padding:14px 26px}
+ .hero-trust,.scene-caption small{font-size:15px}
+ .scene-caption strong{font-size:14px}
+ .hero-scene .reactor-stage .reactor-geometry{height:clamp(620px,25vw,980px)}
+ .hero-auth{padding:24px;min-height:110px}
+ .home-shell .af-sidebar{height:86px}
+ .home-hero{min-height:calc(100dvh - 86px)}
+ .home-shell .af-brand img{width:53px;height:53px}
+ .home-shell .af-brand-word strong{font-size:20px}
+ .home-shell .af-brand-word small{font-size:10px}
+ .home-shell .af-sidebar nav button span{font-size:14px}
+ .home-shell .af-sidebar nav button{padding:13px 15px}
+ .home-shell .sidebar-footer .status-pill{font-size:13px}
+}

@@ -1,0 +1,34 @@
+{
+  "Home": {
+    "passes": 20,
+    "violations": []
+  },
+  "Command Center": {
+    "passes": 21,
+    "violations": []
+  },
+  "Neural Chat": {
+    "passes": 21,
+    "violations": []
+  },
+  "Agent Builder": {
+    "passes": 21,
+    "violations": []
+  },
+  "AI Flows": {
+    "passes": 20,
+    "violations": []
+  },
+  "Infrastructure": {
+    "passes": 20,
+    "violations": []
+  },
+  "Library": {
+    "passes": 21,
+    "violations": []
+  },
+  "Configuration": {
+    "passes": 23,
+    "violations": []
+  }
+}
