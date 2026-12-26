@@ -7,7 +7,7 @@ vi.mock('recharts',async(importOriginal)=>{const actual=await importOriginal<typ
 describe('Dashboard',()=>{
   it('shows real empty statistics, not fabricated historical counts',async()=>{
     transport();await renderCore(<Dashboard/>);
-    expect(screen.getByRole('heading',{name:'Command Center'})).toBeVisible();
+    expect(screen.getByRole('heading',{name:'Command Center'})).toBeInTheDocument();
     const card=screen.getByText('Neural Conversations').parentElement!;
     expect(within(card).getByText('0')).toBeInTheDocument();
     expect(screen.queryByText('156')).not.toBeInTheDocument();

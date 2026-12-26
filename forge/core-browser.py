@@ -18,8 +18,8 @@ with sync_playwright() as p:
     expect(page.get_by_role("heading",name="Command Center")).to_be_visible(timeout=15000)
     page.get_by_role("button",name="Agent Builder").click()
     expect(page.get_by_role("heading",name="Agent Builder")).to_be_visible()
-    page.get_by_label("Name",exact=True).fill("QA agent")
-    page.get_by_label("Instructions").fill("Explain a test case.")
+    page.get_by_label("name",exact=True).fill("QA agent")
+    page.get_by_label("instructions",exact=True).fill("Explain a test case.")
     page.get_by_role("button",name="Save agent").click()
     expect(page.get_by_role("heading",name="QA agent",exact=True)).to_be_visible()
     page.reload()
@@ -36,11 +36,17 @@ with sync_playwright() as p:
     page.get_by_role("button",name="Library").click()
     expect(page.get_by_text("Explain how to test a function.",exact=True)).to_be_visible()
     expect(page.get_by_role("link",name="Download JSON")).to_be_visible()
+    for width,height in [(390,844),(3840,2160),(1440,900)]:
+        page.set_viewport_size({"width":width,"height":height})
+        page.reload()
+        expect(page.get_by_role("heading",name="Command Center")).to_be_visible(timeout=15000)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        assert page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth + 2"), width
     page.get_by_role("button",name="Configuration").click()
     page.get_by_role("button",name="Sign out").click()
     expect(page.get_by_role("heading",name="ASTERFORGE",exact=True)).to_be_visible()
     page.set_viewport_size({"width":390,"height":844})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors, errors
-    print("PASS: real browser account creation, agent creation, session reload, offline mission failure, Library and sign out")
+    print("PASS: real browser account creation, agent creation, session reload, offline mission failure, Library, three viewport widths and sign out")
     browser.close()

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 export type Profile = {id:string;name:string;role:string;model:string;instructions:string;memory:string;created:number};
 export type Run = {id:string;goal:string;agents:Profile[];status:'queued'|'running'|'completed'|'failed'|'cancelled';output:string;error:string;created:number;updated:number;parent:string|null;flow:string|null};
 export type Flow = {id:string;name:string;goal:string;agents:string[];interval:number;due:number;paused:boolean};
-export type Engine = {online:boolean;models:string[];loaded:{name:string;bytes:number;vramBytes:number}[];cpu:number;ramBytes:number;freeBytes:number;architecture:string;platform:string;suggested:string};
+export type Engine = {online:boolean;provider?:string;agentServerConfigured?:boolean;agentServerReady?:boolean;models:string[];loaded:{name:string;bytes:number;vramBytes:number}[];cpu:number;ramBytes:number;freeBytes:number;architecture:string;platform:string;gpus?:{name:string;vramBytes:number|null}[];suggested:string};
 export type SandboxResult={status:string;stdout:string;stderr:string;exitCode:number|null;durationMs:number};
 export type Data = {agents:Profile[];runs:Run[];flows:Flow[];sandbox?:{id:string;language:string;result:SandboxResult;created:number}[]};
 export type User = {id:string;name:string};

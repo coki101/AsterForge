@@ -12,7 +12,8 @@ import {
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import {useCore,busy} from '../aster/core';
-import Scene3D from '../components/Scene3D';
+import {lazy,Suspense} from 'react';
+const Scene3D=lazy(()=>import('../components/Scene3D'));
 import GlassCard from '../components/GlassCard';
 
 const container = {
@@ -68,7 +69,7 @@ export default function Dashboard() {
     >
       {/* 3D Background Scene */}
       <div className="absolute inset-0 -z-10 opacity-30">
-        <Scene3D />
+        <Suspense fallback={null}><Scene3D /></Suspense>
       </div>
 
       {/* Header */}

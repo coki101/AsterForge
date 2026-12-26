@@ -1,8 +1,22 @@
 import { availableParallelism, totalmem, freemem, arch, platform } from 'node:os';
+import {spawnSync} from 'node:child_process';
 const endpoint = 'http://127.0.0.1:11434';
 const MAX_TEXT = 48_000;
 export const supportedModels = ['qwen2.5:0.5b','qwen2.5:1.5b','qwen2.5:3b','qwen2.5-coder:3b','qwen2.5-coder:7b'];
-export const hardware = () => ({ platform: platform(), architecture: arch(), cpu: availableParallelism(), ramBytes: totalmem(), freeBytes: freemem(), suggested: totalmem() >= 16*1024**3 ? 'qwen2.5-coder:7b' : totalmem() >= 8*1024**3 ? 'qwen2.5:3b' : 'qwen2.5:0.5b' });
+let gpuCache={at:0,devices:[]};
+function gpuDevices(){
+  if(Date.now()-gpuCache.at<60000)return gpuCache.devices;
+  const devices=[];
+  const result=spawnSync('nvidia-smi',['--query-gpu=name,memory.total','--format=csv,noheader,nounits'],{timeout:1000,encoding:'utf8',maxBuffer:65536,windowsHide:true});
+  if(result.status===0)for(const row of result.stdout.trim().split('\n')){const [name,mem]=row.split(',').map(s=>s.trim());if(name&&Number.isFinite(Number(mem))&&Number(mem)>0)devices.push({name,vramBytes:Number(mem)*1024**2})}
+  if(!devices.length&&platform()==='darwin'){
+    const report=spawnSync('system_profiler',['SPDisplaysDataType','-json'],{encoding:'utf8',timeout:2000,maxBuffer:65536});
+    if(report.status===0)try{for(const display of JSON.parse(report.stdout).SPDisplaysDataType??[]){const name=display.sppci_model??display._name;if(name){const raw=String(display.spdisplays_vram??display._spdisplays_vram??'');const match=raw.match(/([0-9.]+)\s*(GB|MB)/i);devices.push({name,vramBytes:match?Number(match[1])*1024**(match[2].toUpperCase()==='GB'?3:2):null})}}}catch{}
+  }
+  gpuCache={at:Date.now(),devices};return devices;
+}
+export const hardware = () => ({platform:platform(),architecture:arch(),cpu:availableParallelism(),ramBytes:totalmem(),freeBytes:freemem(),gpus:gpuDevices(),suggested:totalmem()>=16*1024**3?'qwen2.5-coder:7b':totalmem()>=8*1024**3?'qwen2.5:3b':'qwen2.5:0.5b'});
+
 export function ollama(base = endpoint, transport = fetch) {
   async function request(path, options = {}) {
     const response = await transport(base + path, { redirect: 'error', ...options });

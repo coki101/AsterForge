@@ -1,3 +1,5 @@
+
+> **ASTER CORE (local, no paid API):** follow the [ASTERFORGE CONNECT installation guide in Spanish](docs/ASTERFORGE-CONNECT.md) on the functional development branch. The original OpenHands Canvas can be recovered independently as described there.
 # 🚀 AsterForge - Agent Canvas Premium
 
 ## ✨ Experiencia Triple-A con Gráficos 3D y Animaciones de IA

@@ -1,15 +1,17 @@
 import http from 'node:http';
-import { mkdirSync, statSync, createReadStream, chmodSync } from 'node:fs';
+import { mkdirSync, statSync, createReadStream, chmodSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join, resolve, extname, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { createCore, Fault } from './core.mjs';
 import {executeSandbox} from './sandbox.mjs';
+import {publicConfig} from './public-config.mjs';
+import {engineFor} from './openhands.mjs';
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.ico':'image/x-icon'};
 const cookie = (token, age) => 'aster_session='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+age;
 const session = req => (req.headers.cookie??'').match(/(?:^|; )aster_session=([a-f0-9]{64})(?:;|$)/)?.[1];
 export function createServer(core,{port=4190,dist=resolve('dist')}={}){
-  const limit=new Map();
+  const limit=new Map(), getPublicConfig=publicConfig();
   const server=http.createServer(async(req,res)=>{
     const headers={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'"};
     const reply=(status,data,extra={})=>{res.writeHead(status,{...headers,'Content-Type':'application/json; charset=utf-8',...extra});res.end(JSON.stringify(data))};
@@ -29,18 +31,23 @@ export function createServer(core,{port=4190,dist=resolve('dist')}={}){
         if(!info.isFile())throw new Fault(404,'Not found');
         res.writeHead(200,{...headers,'Content-Type':types[extname(target)],'Content-Length':info.size});createReadStream(target).pipe(res);return;
       }
+      if(req.method==='GET'&&path==='/core/public-config')return reply(200,await getPublicConfig());
       if(req.method==='GET'&&path==='/core/health')return reply(200,{ready:true});
-      if(req.method==='POST'&&['/core/register','/core/login'].includes(path)){
+      if(req.method==='POST'&&['/core/register','/core/login','/core/wallet/challenge','/core/wallet/login'].includes(path)){
         const key=req.socket.remoteAddress, stamp=Date.now();const previous=limit.get(key)??[];const recent=previous.filter(t=>stamp-t<60000);if(recent.length>=10)throw new Fault(429,'Too many attempts');limit.set(key,[...recent,stamp]);
-        const data=await body(), {token,user}=core.account(data.name,data.password,path.endsWith('/register'));
+        const data=await body();
+        if(path==='/core/wallet/challenge')return reply(200,core.walletChallenge(data.address,'login',host));
+        const {token,user}=path==='/core/wallet/login'?core.walletVerify(data,'login',host):core.account(data.name,data.password,path.endsWith('/register'));
         return reply(200,user,{'Set-Cookie':cookie(token,604800)});
       }
       const token=session(req), user=core.auth(token), owner=user.id;
       if(req.method==='GET'){
         if(path==='/core/me')return reply(200,user);
-        if(path==='/core/dashboard')return reply(200,{agents:core.agents(owner),runs:core.runs(owner),flows:core.flows(owner),sandbox:core.sandboxRecords(owner)});
+        if(path==='/core/wallet')return reply(200,{address:core.walletAddress(owner)});
+        if(path==='/core/audit')return reply(200,core.audit(owner));
+        if(path==='/core/dashboard')return reply(200,{agents:core.agents(owner),runs:core.summaries(owner),flows:core.flows(owner),sandbox:core.sandboxRecords(owner)});
         if(path==='/core/status')return reply(200,await core.status());
-        if(path==='/core/export')return reply(200,{user,agents:core.agents(owner),runs:core.runs(owner),flows:core.flows(owner),sandbox:core.sandboxRecords(owner)},{'Content-Disposition':'attachment; filename="asterforge-export.json"'});
+        if(path==='/core/export')return reply(200,{user,...core.exportData(owner)},{'Content-Disposition':'attachment; filename="asterforge-export.json"'});
         const match=path.match(/^\/core\/runs\/([a-f0-9-]+)(?:\/(events|download))?$/);
         if(match){
           const [,id,kind]=match,r=core.getRun(owner,id);
@@ -56,6 +63,9 @@ export function createServer(core,{port=4190,dist=resolve('dist')}={}){
       }
       if(req.method==='POST'){
         const data=await body();
+        if(path==='/core/wallet/link-challenge')return reply(200,core.walletChallenge(data.address,'link',host,owner));
+        if(path==='/core/wallet/link')return reply(200,core.walletVerify(data,'link',host,owner));
+        if(path==='/core/wallet/unlink'){core.unlinkWallet(owner);return reply(200,{ok:true})}
         if(path==='/core/logout'){core.logout(token);return reply(200,{ok:true},{'Set-Cookie':cookie('',0)})}
         if(path==='/core/account/delete'){if(data.confirm!==user.name)throw new Fault(400,'Confirm username');core.deleteAccount(owner);return reply(200,{ok:true},{'Set-Cookie':cookie('',0)})}
         if(path==='/core/sandbox'){const result=await executeSandbox(data);core.auth(token);return reply(200,{id:core.recordSandbox(owner,data.language,result),result})}
@@ -67,6 +77,7 @@ export function createServer(core,{port=4190,dist=resolve('dist')}={}){
           const [,resource,id,action]=match;
           if(resource==='agents'&&action==='update')return reply(200,core.saveAgent(owner,data,id));
           if(resource==='agents'&&action==='delete'){core.deleteAgent(owner,id);return reply(200,{ok:true})}
+          if(resource==='runs'&&action==='delete'){core.deleteRun(owner,id);return reply(200,{ok:true})}
           if(resource==='runs'&&action==='cancel'){core.cancel(owner,id);return reply(200,{ok:true})}
           if(resource==='runs'&&action==='retry')return reply(201,{id:core.retry(owner,id)});
           if(resource==='flows'&&['delete','pause','resume','run'].includes(action))return reply(200,{id:core.modifyFlow(owner,id,action)??id});
@@ -81,9 +92,13 @@ export function createServer(core,{port=4190,dist=resolve('dist')}={}){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const state=resolve(process.env.ASTER_STATE_DIR??join(homedir(),'.asterforge'));
   mkdirSync(state,{recursive:true,mode:0o700});if(process.platform!=='win32')chmodSync(state,0o700);
-  const core=createCore(join(state,'core.sqlite'));
+  const lock=join(state,'core.lock');
+  try{writeFileSync(lock,String(process.pid),{flag:'wx',mode:0o600})}catch{console.error('Core state already in use. Stop the other instance; remove a stale core.lock only after confirming it has stopped.');process.exit(1)}
+  process.once('exit',()=>{try{unlinkSync(lock)}catch{}});
+  const core=createCore(join(state,'core.sqlite'),engineFor());
   const server=createServer(core,{dist:resolve(fileURLToPath(new URL('../../../dist/',import.meta.url)))});
   server.listen(4190,'127.0.0.1',()=>console.log('ASTER CORE: http://127.0.0.1:4190'));
+  server.on('error',error=>{console.error('Core listen failed:',error.message);process.exit(1)});
   const stop=async()=>{server.closeAllConnections();server.close();await core.close();process.exit(0)};
   process.once('SIGINT',stop);process.once('SIGTERM',stop);
 }
