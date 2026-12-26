@@ -123,19 +123,18 @@ AsterForge ha sido completamente transformado en una experiencia **premium de ni
 
 ---
 
-## 📊 Estadísticas del Build
+## Build local
 
-```
-✓ 2919 módulos transformados
-✓ Build completado en 16.55s
+El directorio `dist/` es salida generada por Vite y no se mantiene versionado.
+Para generar los archivos estáticos desde el código fuente:
 
-Output:
-- dist/index.html                     0.91 kB
-- dist/assets/index-Bn5JWOS2.css     50.49 kB (CSS premium con efectos)
-- dist/assets/index-C2abM_yN.js   1,565.86 kB (JS con Three.js y efectos 3D)
+```bash
+npm ci
+npm run build
 ```
 
-**Nota**: El bundle es más grande (1.5MB) debido a Three.js y los efectos 3D, lo cual es esperado para una aplicación premium con gráficos en tiempo real.
+El resultado depende de las dependencias instaladas y del entorno de compilación.
+No se documentan tamaños, hashes ni tiempos históricos como si fueran métricas actuales.
 
 ---
 
