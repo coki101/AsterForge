@@ -90,3 +90,14 @@ npm run build:lib
 Después se debe verificar el flujo de arranque local de Canvas y contrastar el build independiente de Studio en `forge/`. Deben registrarse los resultados reales, sin reemplazarlos por evidencias históricas.
 
 La fase siguiente de recuperación será seleccionar qué capacidades AsterForge de `forge/` y de `asterforge-production-final` se integran en Canvas, manteniendo un solo frontend operativo y definiendo un contrato de persistencia PostgreSQL antes de conectar Neon.
+
+
+## 5. Segunda capa: depuración del backend Forge
+
+La inspección de la interfaz confirma que `forge/web/config.ts` apunta al endpoint del Studio y `forge/web/remote.js` usa el contrato de `service.mjs`. Este servicio carga `002.sql` en el esquema `studio`, usa `queue.mjs` y `evidence.mjs` y expone cuentas, versiones, misiones, eventos, horarios y auditoría.
+
+Se retiraron `forge/private/api.ts`, `forge/private/api.test.ts` y `forge/private/001.sql`: eran una primera API reducida (puerto local 4180) con tablas distintas en el esquema por defecto (`forge_users`, `forge_agents`, `forge_runs`). El único consumidor de la API era su test; el navegador y el servicio Studio actual no la importan. Además, su propia prueba documentaba que crear runs terminaba en HTTP 503. Mantener ambas APIs daba dos contratos y dos modelos Postgres para el mismo producto.
+
+Se conserva `forge/private/engine.ts`: es un adaptador tipado al OpenHands Agent Server, aunque no está conectado al servicio Postgres actual. No se afirma que la integración de OpenHands esté activa en el Studio hasta diseñar y probar esa conexión.
+
+Se actualizó `forge/private/.env.example` para reflejar las variables del servicio activo y se añadió `forge/private/README.md` con los límites de los componentes. Los valores secretos no se han añadido.

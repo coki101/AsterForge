@@ -130,3 +130,8 @@ En la rama de recuperación profunda se restauran exactamente desde el commit up
 Se mantienen intactos src de OpenHands/Canvas, vite.config.ts, React Router, tests upstream, workflows y todo forge/ (Studio, API/PostgreSQL, isolate, companion y pruebas). Las ramas de variantes funcional/AAA/producción y design-preview no se eliminan: son fuentes para recuperar funcionalidades.
 
 Esta es una depuración en una rama nueva, no una fusión a main. Neon y Render no se han tocado. No se han ejecutado npm ci, lint, tests ni builds desde este entorno; son puertas obligatorias antes del merge. Véase docs/limpieza-profunda.md.
+
+
+### Depuración adicional de Forge Private
+
+Se confirmó que el Studio usa `forge/private/service.mjs`, `002.sql` (esquema `studio`), `queue.mjs` y `evidence.mjs`; su frontend obtiene el origen API de `forge/web/config.ts`. Se retiró la generación anterior `api.ts` + `api.test.ts` + `001.sql`: no tenía consumidores fuera de su propio test, utilizaba otro esquema y devolvía 503 al crear ejecuciones. Se mantiene `engine.ts` como adaptador OpenHands recuperable, sin afirmar que esté cableado al servicio activo. Se documentó la frontera en `forge/private/README.md` y se corrigió `.env.example`. Sin cambios a Neon ni a Render.
