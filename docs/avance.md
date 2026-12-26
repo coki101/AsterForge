@@ -117,3 +117,16 @@ La interfaz publicada en 1fee65c y la API se probaron juntas con Chromium, usand
 - JavaScript independiente en QuickJS WASM con worker nuevo, memoria limitada a 12 MiB, interrupción a 1,4 segundos y terminación externa a los 4 segundos. Sin archivos, red ni Phantom. No ejecuta repositorios ni otros lenguajes.
 - Reproducción desde la raíz con Node 24, dependencias instaladas y Playwright disponible. Ejecutar sh forge/build.sh y servir forge/web/dist en 127.0.0.1 puerto 4411. Ejecutar node forge/lab-check.cjs http://127.0.0.1:4411/ con CHROME apuntando al ejecutable y LIVE_LOCAL=1 para incluir el modelo. Pruebas locales de aislamiento superadas, incluido bucle infinito en Chrome a 390 y 1440 px. Vite avisa del tamaño del paquete por el WASM integrado.
 - Phantom requiere una extensión configurada y aprobación del titular. Comprobar conexión, cambio de cuenta y desconexión sin firmar ni transferir fondos.
+
+
+---
+
+## Prompt 1 — depuración profunda de la base (26 de diciembre de 2026)
+
+Se identifica que la capa inicial de AsterForge había reemplazado la configuración raíz de OpenHands Agent Canvas por una SPA Vite independiente con páginas demo/mock. El manifiesto raíz había perdido dependencias y scripts de Canvas, el lockfile se redujo de 734.029 a 165.827 bytes, y TypeScript dejó de incluir los tipos/rutas generados de React Router. El historial desde el commit upstream `eac4f8fd320e716a046b2b8fd8404c81e3239603` hasta main suma 22 commits y 81 archivos cambiados.
+
+En la rama de recuperación profunda se restauran exactamente desde el commit upstream el package.json, package-lock.json, tsconfig.json y src/index.css; se elimina la entrada duplicada de la SPA mock (index.html, vite.config.js, src/main.tsx, src/App.tsx, sus cinco páginas, mockData, tests y componentes exclusivos), además del bundle dist y el instalador destructivo incompleto. Se recupera el README upstream con marca AsterForge y se documenta el estado real.
+
+Se mantienen intactos src de OpenHands/Canvas, vite.config.ts, React Router, tests upstream, workflows y todo forge/ (Studio, API/PostgreSQL, isolate, companion y pruebas). Las ramas de variantes funcional/AAA/producción y design-preview no se eliminan: son fuentes para recuperar funcionalidades.
+
+Esta es una depuración en una rama nueva, no una fusión a main. Neon y Render no se han tocado. No se han ejecutado npm ci, lint, tests ni builds desde este entorno; son puertas obligatorias antes del merge. Véase docs/limpieza-profunda.md.
