@@ -117,3 +117,55 @@ La interfaz publicada en 1fee65c y la API se probaron juntas con Chromium, usand
 - JavaScript independiente en QuickJS WASM con worker nuevo, memoria limitada a 12 MiB, interrupción a 1,4 segundos y terminación externa a los 4 segundos. Sin archivos, red ni Phantom. No ejecuta repositorios ni otros lenguajes.
 - Reproducción desde la raíz con Node 24, dependencias instaladas y Playwright disponible. Ejecutar sh forge/build.sh y servir forge/web/dist en 127.0.0.1 puerto 4411. Ejecutar node forge/lab-check.cjs http://127.0.0.1:4411/ con CHROME apuntando al ejecutable y LIVE_LOCAL=1 para incluir el modelo. Pruebas locales de aislamiento superadas, incluido bucle infinito en Chrome a 390 y 1440 px. Vite avisa del tamaño del paquete por el WASM integrado.
 - Phantom requiere una extensión configurada y aprobación del titular. Comprobar conexión, cambio de cuenta y desconexión sin firmar ni transferir fondos.
+
+
+---
+
+## Prompt 1 de 3 — auditoría real de recuperación (26 de diciembre de 2026)
+
+### Referencias comprobadas
+
+- `main`: `507f62dedd116610853e29292ba43bb6a1182573`.
+- `design-preview`: `8949786d773f4cc8ba7c611a3699727fbced5f06`.
+- `asterforge-functional-final`: `15cc5b1533e308934c85c822776f30d6edfa3867`.
+- `asterforge-aaa-final`: `12367f5cb5643bfb29a0a2fb2997cc0c886b9bff`.
+- `asterforge-production-final`: `74694135e591d4f365339b7a0347a592fc1f9ff6`.
+
+Se compararon los cinco árboles completos. Las tres ramas funcional/AAA/producción son avances lineales de main; `design-preview` está divergida y contiene una SPA independiente en `forge/web`. No se eliminó ni se movió ninguna rama.
+
+### Recuperación
+
+Se creó `recovery/pre-cleanup-2026-12-26` y se volvió a consultar su referencia. SHA verificado: `507f62dedd116610853e29292ba43bb6a1182573`, idéntico al `main` auditado. No había etiquetas Git previas. La integración GitHub disponible no expone creación de etiquetas, por lo que la recuperación comprobada es una rama y no una etiqueta.
+
+### Hallazgos principales
+
+- `main` conserva la base OpenHands/Canvas en `src/routes`, `src/api`, `src/components`, `src/root.tsx`, además de una SPA AsterForge cuya entrada es `src/main.tsx` y `src/App.tsx`.
+- Conviven `vite.config.js` y `vite.config.ts`; la primera configuración es la SPA AsterForge y la segunda configura React Router/Canvas.
+- `asterforge-production-final` es la rama AsterForge más completa inspeccionada: tiene las ocho secciones requeridas, pero su nuevo Core utiliza SQLite en `~/.asterforge/core.sqlite`.
+- `forge/private/api.ts` utiliza PostgreSQL con un esquema reducido distinto; la documentación registra además un servicio de evidencia Neon separado. No se conectó ni modificó Neon.
+- El adaptador OpenHands del nuevo Core está limitado a texto y configura `tools: []`; no reemplaza todas las capacidades upstream.
+- QuickJS existe; el uso real de Docker y la extensión Phantom no se consideran verificados por la documentación de la rama.
+- `main` rastrea `dist/`; la rama de producción lo elimina. La raíz de `main` y la rama de producción no contienen `render.yaml` ni `Dockerfile` en la raíz.
+- La rama `design-preview` contiene `forge/web/.env.production` con dos variables de origen `VITE_*`; no son secretos de servidor. Esto no sustituye un escaneo completo del historial.
+- Se revisaron manifiestos y configuraciones de raíz, API privada y runtime aislado. No se ha reejecutado `npm audit` ni auditoría Python.
+
+### Acciones realizadas en esta revisión
+
+- Verificación de permisos de administración/escritura del repositorio.
+- Inventario de ramas, SHA y árboles recursivos; comparación entre variantes.
+- Creación y verificación de la rama de recuperación.
+- Creación de la rama `phase1/architecture-audit-2026-12-26`.
+- Documentación de la arquitectura observada en `docs/arquitectura.md`.
+- Documentación del mapeo de migración propuesto en `docs/migracion.md`.
+
+### Pruebas ejecutadas en esta revisión
+
+- Consulta de metadatos/ramas y árboles GitHub: **correcta**.
+- Lectura de archivos de arquitectura/manifiestos y comparación de referencias: **correcta**.
+- Verificación de recuperación por coincidencia exacta de SHA: **correcta**.
+- Instalación desde clon limpio, build, typecheck, suites unitarias, backend, rutas, streaming, Neon, Docker y Phantom: **no ejecutadas** desde esta sesión. El conector permite leer/escribir GitHub pero no ejecutar comandos del proyecto en un runner local; no se utilizaron GitHub Actions.
+- Escaneo integral de secretos y auditoría actual de vulnerabilidades: **pendientes**. Los recuentos en documentación anterior se consideran históricos y no como resultados nuevos.
+
+### Estado de la fase
+
+**NO COMPLETADA. No integrar en main todavía.** No se ha modificado el código de la aplicación ni la base de datos. El bloqueo principal es decidir y validar la migración del Core SQLite al contrato PostgreSQL/Neon sin mezclar esquemas, además de unificar el frontend sin perder Canvas. Las verificaciones de instalación, build y tests deben ejecutarse sobre el candidato antes de integrar.
