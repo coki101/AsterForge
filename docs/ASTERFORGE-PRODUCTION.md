@@ -54,3 +54,16 @@ En un host con Chromium/Playwright y un núcleo local desechable iniciado, ejecu
 No hacer merge en main, etiqueta definitiva ni despliegue mientras los requisitos obligatorios sigan pendientes. El Render público existente utiliza design-preview y el API de evidencia también. Se comprobó su configuración y el esquema de Neon sin modificar datos; el nuevo núcleo utiliza SQLite y no debe conectarse a esas tablas arbitrariamente. Render Free no proporciona un host permanente de inferencia local. Preservar el servicio actual, no abrir Ollama ni Agent Server y no activar facturación. No usar Actions.
 
 Bloqueos: dependencias históricas Canvas (4 altas y 13 moderadas); audit de OpenHands Python (9 avisos reportados entre orjson y pillow, sin fix_version comunicado); integración Neon del nuevo núcleo; ejecución Docker real; Phantom extensión real; validación física de GPU y dispositivos; instalador gráfico multiplataforma, herramientas autónomas con permisos por agente y DAG arbitrario. La validación no certifica seguridad absoluta ni fotorrealismo AAA.
+
+### Ampliación: parche de recuperación Canvas
+Se ejecutó `npm audit fix --ignore-scripts --no-fund` en la copia de trabajo aislada de Canvas, sin `--force`. De 17 avisos (4 altos) pasó a 14 (1 alto, 13 moderados); `npm run build`, `npm run build:lib` y cuatro archivos de regresión (38 pruebas) pasaron. El aviso restante alto se sitúa en tar (dependencia de electron-builder/node-gyp). No forzar una actualización mayor no validada de la cadena de empaquetado. El parche reproducible modifica exclusivamente el lockfile de la revisión histórica; **no** el lockfile de la aplicación actual. Desde el worktree de Canvas recién recuperado y limpio:
+```sh
+git apply --check --unidiff-zero ../AsterForge/forge/companion/patches/canvas-8949786-security.patch
+git apply --unidiff-zero ../AsterForge/forge/companion/patches/canvas-8949786-security.patch
+npm ci --ignore-scripts
+npm run make-i18n
+npm run build
+npm run build:lib
+npm audit
+```
+Ajustar el path al clon original. No publicar la aplicación de escritorio hasta completar auditoría y empaquetado; el estado NO GO no cambia.

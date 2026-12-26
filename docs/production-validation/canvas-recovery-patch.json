@@ -1,0 +1,28 @@
+{
+  "base": "8949786d773f4cc8ba7c611a3699727fbced5f06",
+  "method": "npm audit fix --ignore-scripts --no-fund (no --force)",
+  "before": {
+    "high": 4,
+    "moderate": 13,
+    "total": 17
+  },
+  "after": {
+    "info": 0,
+    "low": 0,
+    "moderate": 13,
+    "high": 1,
+    "critical": 0,
+    "total": 14
+  },
+  "remaining_high": [
+    "tar"
+  ],
+  "build": "passed",
+  "build_lib": "passed",
+  "focused_tests": {
+    "files": 4,
+    "passed": 38,
+    "failed": 0
+  },
+  "note": "Desktop package creation and full upstream test suite not validated; no forced major update."
+}
