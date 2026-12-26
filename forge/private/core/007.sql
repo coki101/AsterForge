@@ -1,0 +1,6 @@
+BEGIN;
+ALTER TABLE events ADD COLUMN agentId TEXT;
+ALTER TABLE events ADD COLUMN phase TEXT;
+ALTER TABLE events ADD COLUMN state TEXT;
+PRAGMA user_version=7;
+COMMIT;

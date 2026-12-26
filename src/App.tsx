@@ -1,20 +1,21 @@
-import {useState} from 'react';
+import {useState,lazy,Suspense} from 'react';
 import Layout from './components/Layout';
-import Dashboard from './pages/Dashboard';
-import Conversations from './pages/Conversations';
-import Automations from './pages/Automations';
-import Backends from './pages/Backends';
-import Settings from './pages/Settings';
-import Agents from './pages/Agents';
-import Library from './pages/Library';
+const Dashboard=lazy(()=>import('./pages/Dashboard'));
+const Conversations=lazy(()=>import('./pages/Conversations'));
+const Automations=lazy(()=>import('./pages/Automations'));
+const Backends=lazy(()=>import('./pages/Backends'));
+const Settings=lazy(()=>import('./pages/Settings'));
+const Agents=lazy(()=>import('./pages/Agents'));
+const Library=lazy(()=>import('./pages/Library'));
 import Home from './aster/Home';
+import {GraphicsProvider} from './aster/visual/Graphics';
 import {CoreProvider,useCore} from './aster/core';
 function Workspace(){
   const [currentPage,setCurrentPage]=useState('dashboard');
   const {user}=useCore();
   const page=user?currentPage:'home';
   const content=()=>{switch(page){
-    case 'dashboard':return <Dashboard/>;
+    case 'dashboard':return <Dashboard navigate={setCurrentPage}/>;
     case 'conversations':return <Conversations/>;
     case 'automations':return <Automations/>;
     case 'backends':return <Backends/>;
@@ -23,6 +24,6 @@ function Workspace(){
     case 'library':return <Library/>;
     default:return <Home navigate={setCurrentPage}/>;
   }};
-  return <Layout currentPage={page} onNavigate={setCurrentPage}>{content()}</Layout>;
+  return <Layout currentPage={page} onNavigate={setCurrentPage}><Suspense fallback={<div className="af-page" role="status">Loading workspace…</div>}>{content()}</Suspense></Layout>;
 }
-export default function App(){return <CoreProvider><Workspace/></CoreProvider>}
+export default function App(){return <GraphicsProvider><CoreProvider><Workspace/></CoreProvider></GraphicsProvider>}

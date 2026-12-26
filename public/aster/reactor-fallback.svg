@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 560" fill="none">
+<defs><radialGradient id="g"><stop stop-color="#385b4d"/><stop offset=".7" stop-color="#142921"/><stop offset="1" stop-color="#050807"/></radialGradient><linearGradient id="m" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#b8c5c0"/><stop offset=".25" stop-color="#364a42"/><stop offset=".48" stop-color="#7c8e86"/><stop offset=".8" stop-color="#14231d"/><stop offset="1" stop-color="#61776e"/></linearGradient><radialGradient id="s" cx=".35" cy=".2"><stop stop-color="#83958f"/><stop offset=".45" stop-color="#263b32"/><stop offset="1" stop-color="#09130f"/></radialGradient></defs>
+<ellipse cx="320" cy="287" rx="270" ry="250" fill="url(#g)" opacity=".55"/>
+<path d="M92 427 320 470 548 427M70 460l250 53 250-53M320 425v93" stroke="#30473c"/>
+<ellipse cx="320" cy="440" rx="155" ry="31" fill="#15241d" stroke="#84968d" stroke-width="2"/><path d="M165 440v17c8 33 300 33 310 0v-17" fill="url(#m)" stroke="#384c42"/><ellipse cx="320" cy="440" rx="120" ry="18" stroke="#6b8176" stroke-width="4"/>
+<ellipse cx="320" cy="262" rx="238" ry="105" transform="rotate(-27 320 262)" stroke="url(#m)" stroke-width="18" stroke-dasharray="54 6"/>
+<ellipse cx="320" cy="262" rx="222" ry="97" transform="rotate(58 320 262)" stroke="url(#m)" stroke-width="14" stroke-dasharray="38 5"/>
+<circle cx="320" cy="262" r="127" fill="url(#s)" stroke="#81948b" stroke-width="3"/><circle cx="320" cy="262" r="109" stroke="#465b50" stroke-width="6" stroke-dasharray="38 9"/>
+<path d="m320 164 82 48 0 99-82 48-82-48v-99Z" fill="#101d17" stroke="url(#m)" stroke-width="10"/>
+<path d="m320 202 49 90-26 0-23-44-23 44h-26Z" fill="url(#m)" stroke="#9fb4a7"/><path d="m288 273 32-9 32 9-6 10-26-7-26 7Z" fill="#79958a"/>
+<path d="M111 300c70 75 330 75 418 0" stroke="#0a120e" stroke-width="24"/><path d="M111 300c70 75 330 75 418 0" stroke="url(#m)" stroke-width="16" stroke-dasharray="56 5"/><path d="M115 304c70 70 325 70 410 0" stroke="#83958d" stroke-width="2"/>
+<path d="M89 223h42m379 0h42M320 55v30M320 388v30" stroke="#82968a" stroke-dasharray="5 6" opacity=".8"/>
+</svg>

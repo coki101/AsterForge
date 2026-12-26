@@ -7,7 +7,7 @@ import { createCore, Fault } from './core.mjs';
 import {executeSandbox} from './sandbox.mjs';
 import {publicConfig} from './public-config.mjs';
 import {engineFor} from './openhands.mjs';
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.ico':'image/x-icon'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2','.ico':'image/x-icon','.glb':'model/gltf-binary','.webp':'image/webp'};
 const cookie = (token, age) => 'aster_session='+token+'; Path=/; HttpOnly; SameSite=Strict; Max-Age='+age;
 const session = req => (req.headers.cookie??'').match(/(?:^|; )aster_session=([a-f0-9]{64})(?:;|$)/)?.[1];
 export function createServer(core,{port=4190,dist=resolve('dist')}={}){
@@ -45,7 +45,7 @@ export function createServer(core,{port=4190,dist=resolve('dist')}={}){
         if(path==='/core/me')return reply(200,user);
         if(path==='/core/wallet')return reply(200,{address:core.walletAddress(owner)});
         if(path==='/core/audit')return reply(200,core.audit(owner));
-        if(path==='/core/dashboard')return reply(200,{agents:core.agents(owner),runs:core.summaries(owner),flows:core.flows(owner),sandbox:core.sandboxRecords(owner)});
+        if(path==='/core/dashboard')return reply(200,{agents:core.agents(owner),runs:core.summaries(owner),flows:core.flows(owner),sandbox:core.sandboxRecords(owner),events:core.visualEvents(owner)});
         if(path==='/core/status')return reply(200,await core.status());
         if(path==='/core/export')return reply(200,{user,...core.exportData(owner)},{'Content-Disposition':'attachment; filename="asterforge-export.json"'});
         const match=path.match(/^\/core\/runs\/([a-f0-9-]+)(?:\/(events|download))?$/);

@@ -4,7 +4,8 @@ export type Run = {id:string;goal:string;agents:Profile[];status:'queued'|'runni
 export type Flow = {id:string;name:string;goal:string;agents:string[];interval:number;due:number;paused:boolean};
 export type Engine = {online:boolean;provider?:string;agentServerConfigured?:boolean;agentServerReady?:boolean;models:string[];loaded:{name:string;bytes:number;vramBytes:number}[];cpu:number;ramBytes:number;freeBytes:number;architecture:string;platform:string;gpus?:{name:string;vramBytes:number|null}[];suggested:string};
 export type SandboxResult={status:string;stdout:string;stderr:string;exitCode:number|null;durationMs:number};
-export type Data = {agents:Profile[];runs:Run[];flows:Flow[];sandbox?:{id:string;language:string;result:SandboxResult;created:number}[]};
+import type {CoreActivity} from './visual/state';
+export type Data = {events?:Record<string,CoreActivity[]>;agents:Profile[];runs:Run[];flows:Flow[];sandbox?:{id:string;language:string;result:SandboxResult;created:number}[]};
 export type User = {id:string;name:string};
 export async function api<T>(path:string, data?:unknown):Promise<T>{
   const response=await fetch('/core'+path,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),credentials:'same-origin',cache:'no-store'});
@@ -25,6 +26,6 @@ export function CoreProvider({children}:{children:ReactNode}){
   return <Context.Provider value={{user,data,engine,error,refresh,setUser}}>{children}</Context.Provider>;
 }
 export const busy=(r:Run)=>r.status==='queued'||r.status==='running';
-export const inputClass='w-full rounded-xl bg-white/[0.04] border border-white/10 px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-400';
-export const buttonClass='px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-sm font-medium';
-export const secondaryClass='px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 hover:bg-white/10 disabled:opacity-40 text-white/80 text-sm';
+export const inputClass='af-input w-full rounded-xl bg-white/[0.04] border border-white/10 px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-400';
+export const buttonClass='af-primary';
+export const secondaryClass='af-secondary';

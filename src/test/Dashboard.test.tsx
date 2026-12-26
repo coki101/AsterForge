@@ -11,6 +11,6 @@ describe('Dashboard',()=>{
     const card=screen.getByText('Neural Conversations').parentElement!;
     expect(within(card).getByText('0')).toBeInTheDocument();
     expect(screen.queryByText('156')).not.toBeInTheDocument();
-    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(within(screen.getByText('Success Rate').parentElement!).getByText('—')).toBeInTheDocument();
   });
 });
