@@ -101,3 +101,15 @@ Se retiraron `forge/private/api.ts`, `forge/private/api.test.ts` y `forge/privat
 Se conserva `forge/private/engine.ts`: es un adaptador tipado al OpenHands Agent Server, aunque no está conectado al servicio Postgres actual. No se afirma que la integración de OpenHands esté activa en el Studio hasta diseñar y probar esa conexión.
 
 Se actualizó `forge/private/.env.example` para reflejar las variables del servicio activo y se añadió `forge/private/README.md` con los límites de los componentes. Los valores secretos no se han añadido.
+
+
+## 6. Eliminación de destinos de despliegue obsoletos
+
+- `forge/web/config.ts` ya no apunta por defecto a `asterforge-evidence-api.onrender.com`; utiliza `VITE_API_ORIGIN` y, si está vacío, el mismo origen.
+- `forge/web/index.html` ya no concede conectividad CSP al antiguo endpoint de Render. La política local permite el servicio Studio en loopback (`4181`) y el companion local (`4189`).
+- `forge/companion/server.py` ya no autoriza el dominio antiguo de Render. El origen se configura mediante `ASTER_SITE_ORIGIN`; el valor predeterminado es `http://127.0.0.1:4411`.
+- `forge/private/service.mjs` ya no asume un frontend de Render. Exige `SITE_ORIGIN` explícito, valida el formato/origen y solo admite HTTP en loopback o HTTPS.
+- `forge/companion/README.md` describe el arranque local y ya no enlaza el sitio antiguo.
+- Se añade `forge/web/.env.example` con el endpoint API local.
+
+No se ha cambiado ningún servicio Render ni se han borrado datos. Los enlaces históricos en `docs/avance.md` se conservan como registro, no como configuración operativa.

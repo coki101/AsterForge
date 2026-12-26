@@ -135,3 +135,8 @@ Esta es una depuración en una rama nueva, no una fusión a main. Neon y Render 
 ### Depuración adicional de Forge Private
 
 Se confirmó que el Studio usa `forge/private/service.mjs`, `002.sql` (esquema `studio`), `queue.mjs` y `evidence.mjs`; su frontend obtiene el origen API de `forge/web/config.ts`. Se retiró la generación anterior `api.ts` + `api.test.ts` + `001.sql`: no tenía consumidores fuera de su propio test, utilizaba otro esquema y devolvía 503 al crear ejecuciones. Se mantiene `engine.ts` como adaptador OpenHands recuperable, sin afirmar que esté cableado al servicio activo. Se documentó la frontera en `forge/private/README.md` y se corrigió `.env.example`. Sin cambios a Neon ni a Render.
+
+
+### Configuración local por defecto, sin dependencia de Render
+
+Se han retirado del código activo los destinos Render históricos: el endpoint API del frontend ahora se configura con `VITE_API_ORIGIN`, la CSP local admite loopback para Studio (4181) y companion (4189), el companion solo autoriza por defecto `http://127.0.0.1:4411`, y el backend exige `SITE_ORIGIN` explícito y seguro. Se añadió `forge/web/.env.example` y se actualizó la guía del companion para ejecutar Studio local. Las referencias Render antiguas permanecen solo como historial en la documentación.
