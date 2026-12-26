@@ -113,3 +113,45 @@ Se actualizó `forge/private/.env.example` para reflejar las variables del servi
 - Se añade `forge/web/.env.example` con el endpoint API local.
 
 No se ha cambiado ningún servicio Render ni se han borrado datos. Los enlaces históricos en `docs/avance.md` se conservan como registro, no como configuración operativa.
+
+
+## 7. Arranque local de la base recuperada
+
+### Canvas upstream
+
+Desde la raíz, con Node.js 24 o superior:
+
+```bash
+npm ci
+npm run dev
+```
+
+Para compilar la aplicación y la biblioteca, los comandos vuelven a ser los scripts originales del manifiesto:
+`npm run build` y `npm run build:lib`.
+
+### AsterForge Studio separado
+
+El Studio aún no se ha integrado en el router de Canvas. Su frontend, API y companion se ejecutan como procesos locales diferenciados.
+
+1. Copiar `forge/web/.env.example` a `.env.local` en la raíz. Ese archivo está ignorado por Git. Su valor local público es `VITE_API_ORIGIN=http://127.0.0.1:4181`.
+2. Copiar `forge/private/.env.example` a `forge/private/.env`; configurar `DATABASE_URL` con una base PostgreSQL local/desechable. Mantener `SITE_ORIGIN=http://127.0.0.1:4411`.
+3. Arrancar la API desde la raíz con `node --env-file=forge/private/.env forge/private/service.mjs`.
+4. Instalar la dependencia aislada, compilar y probar el frontend con `sh forge/build.sh`, y servirlo en loopback con `python -m http.server 4411 -b 127.0.0.1 -d forge/web/dist`.
+5. Si se desea generación local, configurar `ASTER_SITE_ORIGIN=http://127.0.0.1:4411` en la terminal y ejecutar el companion según `forge/companion/README.md`.
+
+Los valores `VITE_*` se compilan en archivos públicos y no pueden contener credenciales. `DATABASE_URL`, `SITE_ORIGIN` y las claves de Agent Server pertenecen únicamente al entorno del servidor. No conectar esta guía de desarrollo a Neon de producción.
+
+El backend valida `SITE_ORIGIN` antes de abrir PostgreSQL y aplicar `002.sql`. En local solo admite HTTP de loopback; fuera de local exige HTTPS exacto. Los puertos de Ollama y companion se mantienen en loopback.
+
+## 8. Estado de validación tras la depuración
+
+Se comprobó por GitHub que:
+
+- el manifiesto y el lockfile raíz conservan el nombre y la versión `@openhands/agent-canvas@1.57.0`, Node `>=24`, lockfile v3 y 58 dependencias directas coincidentes;
+- el árbol mantiene `vite.config.ts`, `react-router.config.ts`, `src/root.tsx`, `src/routes`, `src/api`, componentes, tipos de Agent Server, pruebas upstream y workflows;
+- no contiene los entrypoints y páginas de la SPA mock retirada, `dist/` ni `INSTALL-ASTERFORGE-COMPLETO.sh`;
+- `forge/private/api.ts`, `api.test.ts` y `001.sql` ya no coexisten con el servicio Postgres Studio activo;
+- el servicio Studio, la migración `002.sql`, queue, evidence, QuickJS, el adaptador OpenHands y el companion siguen presentes;
+- el código operativo de Studio/companion ya no contiene enlaces a Render ni a la rama `design-preview`.
+
+No se ejecutaron instalación, lint, test, build, base PostgreSQL ni navegador desde esta sesión. El resultado es una base depurada estáticamente, no una versión validada en ejecución. Esas pruebas son requisito antes de integrar en `main`.
