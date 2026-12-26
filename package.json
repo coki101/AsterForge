@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest",
-    "test:run": "vitest run"
+    "dev": "vite --config vite.config.js",
+    "build": "vite build --config vite.config.js",
+    "typecheck": "tsc -p tsconfig.asterforge.json --noEmit",
+    "test": "vitest --config vitest.asterforge.config.ts",
+    "test:run": "vitest run --config vitest.asterforge.config.ts",
+    "start": "node forge/private/core/server.mjs",
+    "test:core": "node --test forge/private/core/*.test.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",

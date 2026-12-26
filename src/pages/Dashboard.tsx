@@ -11,7 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
-import { dashboardStats, conversations, automations, agents } from '../data/mockData';
+import {useCore,busy} from '../aster/core';
 import Scene3D from '../components/Scene3D';
 import GlassCard from '../components/GlassCard';
 
@@ -34,11 +34,25 @@ const item = {
 };
 
 export default function Dashboard() {
+  const {data,engine,error}=useCore();
+  const activeIds=new Set(data.runs.filter(busy).flatMap(r=>r.agents.map(a=>a.id)));
+  const agents=data.agents.map(a=>({...a,status:activeIds.has(a.id)?'active':'idle',lastActive:activeIds.has(a.id)?'Queued or running':'Idle'}));
+  const conversations=data.runs.map(r=>({id:r.id,title:r.goal,status:r.status,agent:r.agents[0]}));
+  const automations=data.flows.map(f=>({...f,status:f.paused?'paused':'active',runs:data.runs.filter(r=>r.flow===f.id).length,successRate:(()=>{const finished=data.runs.filter(r=>r.flow===f.id&&!busy(r));return finished.length?Math.round(finished.filter(r=>r.status==='completed').length/finished.length*100):0})()}));
+  const finished=data.runs.filter(r=>!busy(r));
+  const modelCounts=new Map<string,number>();
+  for(const r of finished)if(r.status==='completed')for(const a of r.agents)modelCounts.set(a.model,(modelCounts.get(a.model)??0)+1);
+  const total=[...modelCounts.values()].reduce((a,b)=>a+b,0);
+  const dashboardStats={totalConversations:data.runs.length,activeAgents:activeIds.size,automationsRun:data.runs.filter(r=>r.flow).length,successRate:finished.length?Math.round(finished.filter(r=>r.status==='completed').length/finished.length*100):null,
+    conversationsHistory:Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const date=d.toISOString().slice(0,10);return {date,count:data.runs.filter(r=>new Date(r.created).toISOString().slice(0,10)===date).length}}),
+    agentUsage:[...modelCounts].map(([name,value],i)=>({name,value:Math.round(value/total*100),color:['#6366f1','#d97706','#10b981','#3b82f6'][i%4]}))
+  };
+
   const stats = [
-    { label: 'Neural Conversations', value: dashboardStats.totalConversations, icon: Brain, change: '+12%', color: 'from-indigo-500 to-purple-600', glow: 'rgba(99,102,241,0.3)' },
-    { label: 'Active Agents', value: dashboardStats.activeAgents, icon: Bot, change: '+2', color: 'from-emerald-500 to-cyan-600', glow: 'rgba(52,211,153,0.3)' },
-    { label: 'AI Automations', value: dashboardStats.automationsRun, icon: Zap, change: '+8', color: 'from-amber-500 to-orange-600', glow: 'rgba(251,146,60,0.3)' },
-    { label: 'Success Rate', value: `${dashboardStats.successRate}%`, icon: TrendingUp, change: '+3%', color: 'from-rose-500 to-pink-600', glow: 'rgba(244,63,94,0.3)' },
+    { label: 'Neural Conversations', value: dashboardStats.totalConversations, icon: Brain, change: 'Recorded', color: 'from-indigo-500 to-purple-600', glow: 'rgba(99,102,241,0.3)' },
+    { label: 'Active Agents', value: dashboardStats.activeAgents, icon: Bot, change: 'Current', color: 'from-emerald-500 to-cyan-600', glow: 'rgba(52,211,153,0.3)' },
+    { label: 'AI Automations', value: dashboardStats.automationsRun, icon: Zap, change: 'Recorded', color: 'from-amber-500 to-orange-600', glow: 'rgba(251,146,60,0.3)' },
+    { label: 'Success Rate', value: dashboardStats.successRate===null?'—':`${dashboardStats.successRate}%`, icon: TrendingUp, change: 'Finished', color: 'from-rose-500 to-pink-600', glow: 'rgba(244,63,94,0.3)' },
   ];
 
   const activeAgents = agents.filter(a => a.status === 'active');
@@ -50,7 +64,7 @@ export default function Dashboard() {
       variants={container}
       initial="hidden"
       animate="show"
-      className="relative p-8 max-w-7xl mx-auto"
+      className="relative p-4 md:p-8 max-w-7xl mx-auto"
     >
       {/* 3D Background Scene */}
       <div className="absolute inset-0 -z-10 opacity-30">
@@ -72,11 +86,12 @@ export default function Dashboard() {
         </div>
         <p className="text-white/40 text-sm mt-2 flex items-center gap-2">
           <Cpu className="w-4 h-4 text-indigo-400" />
-          <span>AI-powered engineering team at your command</span>
+          <span>{engine?.online?'Local engine connected':'Local engine offline'} · private workspace</span>
         </p>
       </motion.div>
 
       {/* Stats Grid */}
+      {error&&<p role="alert" className="text-rose-300 mb-4">{error}</p>}
       <motion.div variants={item} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
         {stats.map((stat, i) => (
           <motion.div
@@ -103,7 +118,7 @@ export default function Dashboard() {
                   <div className="flex items-center gap-1 mt-3">
                     <ArrowUpRight className="w-3 h-3 text-emerald-400" />
                     <span className="text-xs text-emerald-400 font-semibold">{stat.change}</span>
-                    <span className="text-xs text-white/30 ml-1">this week</span>
+                    <span className="text-xs text-white/30 ml-1">· local</span>
                   </div>
                 </div>
                 <motion.div 
@@ -271,7 +286,7 @@ export default function Dashboard() {
                   <p className="text-[10px] text-white/30">{conv.agent.name}</p>
                 </div>
                 <span className={`text-[10px] px-2 py-1 rounded-full font-medium ${
-                  conv.status === 'active' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
+                  ['queued','running'].includes(conv.status) ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
                   conv.status === 'completed' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
                   'bg-amber-500/10 text-amber-400 border border-amber-500/20'
                 }`}>

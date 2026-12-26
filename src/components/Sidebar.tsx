@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import {useCore,busy} from '../aster/core';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
   Flame,
   Hexagon,
   Sparkles,
+  Home, Bot, Folder,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -19,6 +21,9 @@ interface SidebarProps {
 }
 
 const navItems = [
+  { id: 'home', label: 'Home', icon: Home },
+  { id: 'agents', label: 'Agent Builder', icon: Bot },
+  { id: 'library', label: 'Library', icon: Folder },
   { id: 'dashboard', label: 'Command Center', icon: LayoutDashboard },
   { id: 'conversations', label: 'Neural Chat', icon: MessageSquare },
   { id: 'automations', label: 'AI Flows', icon: Zap },
@@ -27,13 +32,14 @@ const navItems = [
 ];
 
 export default function Sidebar({ currentPage, onNavigate }: SidebarProps) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(()=>window.innerWidth<750);
+  const {engine,data,user}=useCore();
 
   return (
     <motion.aside
       animate={{ width: collapsed ? 76 : 280 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="relative flex flex-col h-full overflow-hidden"
+      className="relative flex flex-col h-full shrink-0 overflow-hidden"
       style={{
         background: 'linear-gradient(180deg, rgba(15,15,25,0.95) 0%, rgba(10,10,20,0.98) 100%)',
         backdropFilter: 'blur(20px)',
@@ -78,7 +84,7 @@ export default function Sidebar({ currentPage, onNavigate }: SidebarProps) {
                 AsterForge
               </span>
               <span className="text-[10px] text-indigo-400/60 font-medium tracking-wider uppercase">
-                Agent Canvas
+                Intelligence Factory
               </span>
             </motion.div>
           )}
@@ -86,15 +92,17 @@ export default function Sidebar({ currentPage, onNavigate }: SidebarProps) {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 py-6 px-3 space-y-1.5">
+      <nav className="flex-1 py-6 px-3 space-y-1.5 overflow-y-auto">
         {navItems.map((item, index) => {
           const isActive = currentPage === item.id;
           return (
             <motion.button
               key={item.id}
+              aria-label={item.label}
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.1, duration: 0.4 }}
+              disabled={!user&&item.id!=='home'}
               onClick={() => onNavigate(item.id)}
               className={`
                 relative w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium
@@ -169,11 +177,11 @@ export default function Sidebar({ currentPage, onNavigate }: SidebarProps) {
               <motion.div
                 animate={{ scale: [1, 1.3, 1] }}
                 transition={{ duration: 2, repeat: Infinity }}
-                className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]"
+                className={"w-2 h-2 rounded-full "+(engine?.online?"bg-emerald-400":"bg-amber-400")}
               />
-              <span className="text-[10px] text-emerald-400/80 font-medium">System Online</span>
+              <span className="text-[10px] text-emerald-400/80 font-medium">{engine?.online?'Engine online':'Engine offline'}</span>
             </div>
-            <p className="text-[10px] text-white/30 mt-1">3 agents active</p>
+            <p className="text-[10px] text-white/30 mt-1">{new Set(data.runs.filter(busy).flatMap(r=>r.agents.map(a=>a.id))).size} agents in queue</p>
           </motion.div>
         )}
       </AnimatePresence>

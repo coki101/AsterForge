@@ -1,0 +1,5 @@
+{
+  "extends":"./tsconfig.json",
+  "include":["src/main.tsx","src/App.tsx","src/aster/**/*.tsx","src/pages/**/*.tsx","src/components/Layout.tsx","src/components/Sidebar.tsx","src/components/GlassCard.tsx","src/components/Scene3D.tsx","src/components/ParticleField.tsx","src/components/AuroraBackground.tsx"],
+  "exclude":["node_modules","dist"]
+}

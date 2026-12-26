@@ -1,4 +1,4 @@
-import { Agent, Conversation, Automation, Backend, LLMProfile, DashboardStats } from '../types';
+import { Agent, Conversation, Automation, Backend, LLMProfile, DashboardStats } from '../../types';
 
 export const agents: Agent[] = [
   {

@@ -1,47 +1,15 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import {screen} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import {describe,it,expect} from 'vitest';
 import Conversations from '../pages/Conversations';
-
-describe('Conversations', () => {
-  it('renders conversations page', () => {
-    render(<Conversations />);
-    expect(screen.getByText('Conversations')).toBeInTheDocument();
-  });
-
-  it('displays conversation list', () => {
-    render(<Conversations />);
-    
-    expect(screen.getByText('Fix authentication bug in login flow')).toBeInTheDocument();
-    expect(screen.getByText('Implement dark mode toggle')).toBeInTheDocument();
-    expect(screen.getByText('Update API documentation')).toBeInTheDocument();
-  });
-
-  it('shows search input', () => {
-    render(<Conversations />);
-    expect(screen.getByPlaceholderText('Search conversations...')).toBeInTheDocument();
-  });
-
-  it('filters conversations by search query', async () => {
-    const user = userEvent.setup();
-    render(<Conversations />);
-    
-    const searchInput = screen.getByPlaceholderText('Search conversations...');
-    await user.type(searchInput, 'authentication');
-    
-    expect(screen.getByText('Fix authentication bug in login flow')).toBeInTheDocument();
-    expect(screen.queryByText('Update API documentation')).not.toBeInTheDocument();
-  });
-
-  it('shows new conversation button', () => {
-    render(<Conversations />);
-    expect(screen.getByText('+')).toBeInTheDocument();
-  });
-
-  it('displays conversation status badges', () => {
-    render(<Conversations />);
-    
-    expect(screen.getAllByText('active').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('completed').length).toBeGreaterThan(0);
+import {renderCore,transport} from './harness';
+describe('Neural chat',()=>{
+  it('requires agent and text, displays backend failure rather than fake answer',async()=>{
+    transport({handle:path=>path==='/core/runs'?Response.json({error:'Queue limit reached'},{status:429}):undefined});await renderCore(<Conversations/>);
+    const button=screen.getByRole('button',{name:'Start mission'});
+    expect(button).toBeDisabled();
+    await userEvent.click(await screen.findByLabelText('QA Analyst · qwen2.5:3b'));
+    await userEvent.type(screen.getByPlaceholderText('Describe your mission...'),'Review tests');
+    await userEvent.click(button);expect(await screen.findByRole('alert')).toHaveTextContent('Queue limit reached');
   });
 });
