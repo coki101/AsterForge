@@ -243,3 +243,12 @@ html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *:
  .home-shell .af-sidebar nav button{padding:13px 15px}
  .home-shell .sidebar-footer .status-pill{font-size:13px}
 }
+/* Original offline-rendered model imagery avoids a canvas per agent. */
+.agent-module-image{display:inline-flex;align-items:center;justify-content:center;flex:none;overflow:hidden;border-radius:8px;background:radial-gradient(ellipse at 50% 62%,#233d2c 0%,#101e17 70%);border:1px solid #345044}
+.agent-module-image img{width:100%;height:100%;object-fit:contain;filter:contrast(1.05);display:block}
+.module-inspector{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;margin:6px 0 12px}
+.module-inspector-preview,.module-inspector-scene{height:184px;width:100%;max-width:100%;display:grid;place-items:center;background:radial-gradient(ellipse at 48% 58%,#1c3226,#0b1711 72%);border:1px solid #345044;border-radius:8px;overflow:hidden}
+.module-inspector-preview .agent-module-image{background:none;border:0}
+.module-inspector-scene canvas{touch-action:none}
+.module-inspector .af-secondary:disabled{opacity:.7;cursor:not-allowed}
+@media(max-width:390px){.agent-preview{flex-wrap:wrap}.specialty-tile{padding:9px;gap:7px}.specialty-tile .agent-module-image{width:40px!important;height:40px!important}.network-node .agent-module-image{width:35px!important;height:35px!important}}

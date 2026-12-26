@@ -43,16 +43,17 @@ export function ollama(base = endpoint, transport = fetch) {
     } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
   }
   return {
+    supportsStructuredArtifacts:true,
     async status() {
       const result = hardware();
       try {
         const data = await (await request('/api/tags', {signal: AbortSignal.timeout(2500)})).json();
         const ps = await request('/api/ps', {signal: AbortSignal.timeout(2500)}).then(r=>r.json()).catch(() => ({models:[]}));
-        return {...result, online:true, models:(data.models ?? []).map(m=>m.name), loaded:(ps.models ?? []).map(m=>({name:m.name, bytes:m.size, vramBytes:m.size_vram}))};
+        return {...result, online:true, models:(data.models ?? []).filter(m=>typeof m.name==='string'&&Number(m.size)>0&&!m.remote_host&&!m.remote_model&&!/(:|-)cloud(?:$|:)/i.test(m.name)).map(m=>m.name), loaded:(ps.models ?? []).map(m=>({name:m.name, bytes:m.size, vramBytes:m.size_vram}))};
       } catch { return {...result, online:false, models:[], loaded:[]}; }
     },
-    async generate(model, messages, signal, onToken) {
-      const response = await request('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, signal, body: JSON.stringify({model, messages, stream:true, options:{num_ctx:4096,num_predict:1024,temperature:0.2}, keep_alive:'2m'})});
+    async generate(model, messages, signal, onToken, format) {
+      const response = await request('/api/chat', {method:'POST', headers:{'Content-Type':'application/json'}, signal, body: JSON.stringify({model, messages, stream:true, ...(format?{format}:{}), options:{num_ctx:4096,num_predict:1024,temperature:0.2}, keep_alive:'2m'})});
       let output = '', finished = false;
       for await (const part of lines(response)) {
         signal.throwIfAborted();

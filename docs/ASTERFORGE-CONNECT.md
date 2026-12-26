@@ -8,7 +8,7 @@ Node.js 24 LTS (incluye SQLite), npm, Git y [Ollama](https://ollama.com/download
 
 ### Windows (PowerShell)
 ```powershell
-git clone -b asterforge-functional-final https://github.com/coki101/AsterForge.git
+git clone -b asterforge-production-final https://github.com/coki101/AsterForge.git
 cd AsterForge
 node forge/companion/connect.mjs check
 node forge/companion/connect.mjs install
@@ -16,7 +16,7 @@ node forge/companion/connect.mjs start
 ```
 ### macOS / Linux (Terminal)
 ```sh
-git clone -b asterforge-functional-final https://github.com/coki101/AsterForge.git
+git clone -b asterforge-production-final https://github.com/coki101/AsterForge.git
 cd AsterForge
 sh forge/companion/connect.sh check
 sh forge/companion/connect.sh install
@@ -35,7 +35,7 @@ El instalador ofrece comandos de comprobación, instalación del frontend y desc
 1. Crear cuenta privada. Hay diez perfiles especializados preconfigurados; son plantillas de instrucciones, no elementos activos inventados.
 2. En Infrastructure verificar estado, modelos instalados, CPU y RAM; la VRAM mostrada es la reportada por Ollama para modelos cargados, no capacidad total.
 3. En Agent Builder seleccionar un modelo realmente instalado, configurar instrucciones y memoria manual, guardar.
-4. En Neural Chat elegir entre uno y cinco agentes en orden. Cada uno recibe el objetivo y la salida previa acotada. Las conversaciones se pueden continuar; se conservan las versiones de los perfiles dentro de la misión. El motor genera texto, no ejecuta herramientas autónomamente. Dos trabajos concurrentes como máximo, 10 en cola por cuenta, contexto 4096, salida 1024 tokens/paso, máximo cinco minutos de ejecución por misión. Eventos SSE y resultados se guardan en SQLite. Stop cancela la petición Ollama y la misión; reintento explícito crea una nueva ejecución. El worker marca ejecuciones interrumpidas como fallidas al reiniciar.
+4. En Neural Chat elegir entre uno y diez agentes en orden. Cada uno recibe el objetivo y la salida previa acotada. Las conversaciones se pueden continuar; se conservan las versiones de los perfiles dentro de la misión. El motor genera texto, no ejecuta herramientas autónomamente. Dos trabajos concurrentes como máximo, 10 en cola por cuenta, contexto 4096, salida 1024 tokens/paso, máximo cinco minutos de ejecución por misión. Eventos SSE y resultados se guardan en SQLite. Stop cancela la petición Ollama y la misión; reintento explícito crea una nueva ejecución. El worker marca ejecuciones interrumpidas como fallidas al reiniciar.
 5. AI Flows ejecuta misiones programadas mientras el equipo está encendido. Pausa, ejecución manual y borrado. Library descarga resultados y permite ejecutar código separado y aprobado.
 6. Configuration exporta datos, revoca sesión y elimina cuenta. Phantom solo conexión/desconexión hasta tener validación específica.
 
@@ -79,3 +79,10 @@ Las pruebas del núcleo usan dobles de transporte explícitos para verificar pro
 - Si Core se detiene abruptamente y queda `core.lock`, confirmar primero que no hay otro proceso utilizando el estado; solo entonces eliminar ese archivo y reiniciar. No borrar `core.sqlite`.
 
 La auditoría npm de la raíz, después de actualizar a Vite 6.4.6, Drei 9.122.0, UUID 11.1.1, fijar dependencias y aplicar overrides acotados de source-map-js/semver, devolvió **0 avisos**. Se retiró react-router-dom del paquete nuevo porque no se usa en ninguna entrada operativa; las dependencias de Canvas se recuperan con su propio lock. Esto no sustituye una auditoría de aplicación, sistema operativo o imágenes de Docker.
+
+## Candidato de validación final
+Ver [guía de seguridad y administración](ASTERFORGE-PRODUCTION.md). CONNECT instala también el runtime QuickJS local. En Library, QuickJS ejecuta expresiones y JavaScript puro aislado, sin consola del host, módulos, red ni acceso a disco; devuelve el valor de la última expresión. Revisa y aprueba el texto antes de ejecutar. Si se selecciona Developer y Ollama directo, Neural Chat permite solicitar un borrador de archivo estructurado; Library muestra contenido y hash y permite descargarlo. Una misión completada con Test Engineer permite ejecutar un borrador JavaScript aprobado, sin atribuir esa ejecución al modelo.
+
+El modo local sigue siendo el predeterminado. Para un equipo propio autorizado, `ASTER_MODE=self-hosted` y `ASTER_PUBLIC_ORIGIN=https://<dominio-propio>` requieren un proxy TLS gestionado por el operador que preserve Host. El núcleo sigue escuchando exclusivamente en loopback. Registro y sandbox se deshabilitan en ese modo por defecto (sandbox siempre); no es un despliegue validado. No conectar Ollama ni Agent Server directamente a Internet.
+
+OpenHands: el adaptador autenticado se ha probado con Agent Server 1.73.1 y Ollama local, contexto 16384, sin herramientas. Las vulnerabilidades de dependencias Python detectadas en la auditoría impiden certificarlo para producción. Revisar la guía de seguridad antes de habilitarlo. El núcleo directo de Ollama no necesita esas dependencias.

@@ -1,0 +1,24 @@
+{
+  "model": "qwen2.5:1.5b",
+  "hardware": {
+    "cpu": 9,
+    "ramBytes": 10451402752,
+    "gpus": []
+  },
+  "persistence": true,
+  "cancellation": "cancelled",
+  "rssBytes": 77549568,
+  "individual": [],
+  "mission": {
+    "status": "completed",
+    "durationMs": 140793
+  },
+  "generations": 8,
+  "artifacts": [
+    {
+      "path": "sum.js",
+      "bytes": 159,
+      "sha256": "4ea9cc6cc5c1d52c4995d7c8adce4d935258c0fb6c3485907617dd52b4232815"
+    }
+  ]
+}

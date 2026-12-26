@@ -134,3 +134,11 @@ When reproducing release E2E locally, unset `OH_AGENT_SERVER_LOCAL_PATH` and
 versions rather than developer checkouts. Confirm the package versions in the
 runtime log. On a running Canvas host, use isolated backend/automation/ingress
 ports and a dedicated state directory; never stop the host stack to free ports.
+
+
+## Independent AsterForge application (production candidate)
+
+- Preserve the original upstream Canvas and the separate evidence API; do not overwrite their contracts. The new UI is `src/aster` plus `src/pages`, its independent private API is `forge/private/core`, and the CLI is `forge/companion/connect.mjs`.
+- Use Node 24, exact lockfiles, `npm run typecheck`, `npm run test:run`, `npm run test:core`, `npm run build` and the browser tests documented in `docs/ASTERFORGE-PRODUCTION.md`. Original Canvas requires the separate recovery worktree.
+- Never put model or Agent Server endpoints on the Internet, claim a public static page has inference, expose private data, execute model text automatically, or run GitHub Actions for this delivery.
+- Keep production release gates and evidence in `docs/avance.md`; no merge or deployment while a mandatory gate is unverified.

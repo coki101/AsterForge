@@ -9,3 +9,9 @@ test('sandbox requires explicit approval and an immutable allowlisted image',asy
   for(const flag of ['--pull=never','--network=none','--read-only','--cap-drop=ALL','--memory=128m','--pids-limit=32','--user=10000:10000'])assert.ok(spec.args.includes(flag));
   assert.ok(!spec.args.includes('-v'));assert.ok(!spec.args.includes('--privileged'));assert.deepEqual(spec.args.slice(-4),[digest,'-I','-B','-']);
 });
+test('QuickJS fallback performs actual JavaScript tests in a fresh bounded WASM runtime',async()=>{
+ const good=await executeSandbox({confirm:true,language:'quickjs',code:'if(2+2!==4)throw Error("wrong");[typeof process,typeof fetch,typeof require,typeof phantom].join(",")'});
+ assert.equal(good.status,'passed');assert.equal(good.stdout,'undefined,undefined,undefined,undefined');
+ const bad=await executeSandbox({confirm:true,language:'quickjs',code:'throw Error("assertion failed")'});assert.equal(bad.status,'failed');assert.match(bad.stderr,/assertion failed/);
+ const loop=await executeSandbox({confirm:true,language:'quickjs',code:'for(;;){}'});assert.equal(loop.status,'limited');
+});

@@ -1,0 +1,15 @@
+[
+  {
+    "provider": "OpenHands Agent Server + Ollama",
+    "online": true,
+    "agentServerReady": true,
+    "models": [
+      "qwen2.5:1.5b",
+      "qwen2.5:0.5b"
+    ]
+  },
+  {
+    "durationMs": 37729,
+    "output": "The answer is 5."
+  }
+]

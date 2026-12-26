@@ -1,0 +1,69 @@
+{
+  "model": "qwen2.5:1.5b",
+  "hardware": {
+    "cpu": 9,
+    "ramBytes": 10451402752,
+    "gpus": []
+  },
+  "persistence": true,
+  "cancellation": "cancelled",
+  "rssBytes": 80064512,
+  "individual": [
+    {
+      "role": "ASTER CORE",
+      "status": "completed",
+      "durationMs": 4842
+    },
+    {
+      "role": "DEVELOPER",
+      "status": "completed",
+      "durationMs": 1966
+    },
+    {
+      "role": "RESEARCHER",
+      "status": "completed",
+      "durationMs": 2117
+    },
+    {
+      "role": "SECURITY",
+      "status": "completed",
+      "durationMs": 1967
+    },
+    {
+      "role": "DATA ANALYST",
+      "status": "completed",
+      "durationMs": 2121
+    },
+    {
+      "role": "SOLANA ANALYST",
+      "status": "completed",
+      "durationMs": 2121
+    },
+    {
+      "role": "DESIGNER",
+      "status": "completed",
+      "durationMs": 2272
+    },
+    {
+      "role": "AUTOMATION",
+      "status": "completed",
+      "durationMs": 2431
+    },
+    {
+      "role": "TEST ENGINEER",
+      "status": "completed",
+      "durationMs": 2424
+    },
+    {
+      "role": "DOCUMENTATION",
+      "status": "completed",
+      "durationMs": 1977
+    }
+  ],
+  "mission": {
+    "status": "completed",
+    "durationMs": 168315
+  },
+  "generations": 18,
+  "artifacts": []
+}

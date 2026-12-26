@@ -1,0 +1,348 @@
+{
+  "responsive": [
+    {
+      "width": 320,
+      "page": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "chat",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "agents",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "flows",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "infrastructure",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "library",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "settings",
+      "overflow": false
+    },
+    {
+      "width": 320,
+      "page": "home",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "page": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "page": "chat",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "page": "agents",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "page": "flows",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "page": "infrastructure",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "page": "library",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "page": "settings",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "page": "home",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "chat",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "agents",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "flows",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "infrastructure",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "library",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "settings",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "page": "home",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "page": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "page": "chat",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "page": "agents",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "page": "flows",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "page": "infrastructure",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "page": "library",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "page": "settings",
+      "overflow": false
+    },
+    {
+      "width": 1024,
+      "page": "home",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "page": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "page": "chat",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "page": "agents",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "page": "flows",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "page": "infrastructure",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "page": "library",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "page": "settings",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "page": "home",
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "page": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "page": "chat",
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "page": "agents",
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "page": "flows",
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "page": "infrastructure",
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "page": "library",
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "page": "settings",
+      "overflow": false
+    },
+    {
+      "width": 1920,
+      "page": "home",
+      "overflow": false
+    },
+    {
+      "width": 2560,
+      "page": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 2560,
+      "page": "chat",
+      "overflow": false
+    },
+    {
+      "width": 2560,
+      "page": "agents",
+      "overflow": false
+    },
+    {
+      "width": 2560,
+      "page": "flows",
+      "overflow": false
+    },
+    {
+      "width": 2560,
+      "page": "infrastructure",
+      "overflow": false
+    },
+    {
+      "width": 2560,
+      "page": "library",
+      "overflow": false
+    },
+    {
+      "width": 2560,
+      "page": "settings",
+      "overflow": false
+    },
+    {
+      "width": 2560,
+      "page": "home",
+      "overflow": false
+    },
+    {
+      "width": 3840,
+      "page": "dashboard",
+      "overflow": false
+    },
+    {
+      "width": 3840,
+      "page": "chat",
+      "overflow": false
+    },
+    {
+      "width": 3840,
+      "page": "agents",
+      "overflow": false
+    },
+    {
+      "width": 3840,
+      "page": "flows",
+      "overflow": false
+    },
+    {
+      "width": 3840,
+      "page": "infrastructure",
+      "overflow": false
+    },
+    {
+      "width": 3840,
+      "page": "library",
+      "overflow": false
+    },
+    {
+      "width": 3840,
+      "page": "settings",
+      "overflow": false
+    },
+    {
+      "width": 3840,
+      "page": "home",
+      "overflow": false
+    }
+  ],
+  "loadMs": 49.5,
+  "domContentLoadedMs": 49.5,
+  "raf": {
+    "frames": 116,
+    "durationMs": 2011.699999999997,
+    "fps": 57.66267336083918
+  },
+  "scene": {
+    "frames": 6,
+    "time": 56345.80000000005,
+    "drawCalls": 34,
+    "triangles": 9332,
+    "geometries": 33,
+    "textures": 1,
+    "sampleMs": 2044.7000000001863,
+    "fps": 1.9562772044796966,
+    "dragFrames": 18,
+    "dragDurationMs": 789.8000000000466
+  },
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "pageErrors": [],
+  "assetErrors": [],
+  "canvasUnmount": true,
+  "fallback": true
+}

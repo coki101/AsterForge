@@ -22,7 +22,7 @@ export function engineFor(env=process.env,local=ollama()){
     async generate(model,messages,signal,onToken){
       const {Agent,Conversation,RemoteWorkspace}=await import('@openhands/typescript-client');
       // Deliberately text-only. Tool execution needs a separately provisioned per-user sandbox.
-      const agent=new Agent({kind:'Agent',llm:{model:'openai/'+model,base_url:'http://127.0.0.1:11434/v1',api_key:'local',temperature:0.2,max_output_tokens:1024,max_input_tokens:4096},tools:[],agent_context:{skills:[],load_project_skills:false,system_message_suffix:messages.filter(m=>m.role==='system').map(m=>m.content).join('\n').slice(0,6000)}});
+      const agent=new Agent({kind:'Agent',llm:{model:'openai/'+model,base_url:'http://127.0.0.1:11434/v1',api_key:'local',temperature:0.2,max_output_tokens:1024,max_input_tokens:16384},tools:[],agent_context:{skills:[],load_project_skills:false,system_message_suffix:messages.filter(m=>m.role==='system').map(m=>m.content).join('\n').slice(0,6000)}});
       const workspace=new RemoteWorkspace({host:config.host,apiKey:config.apiKey,workingDir:config.workingDir});
       const conversation=new Conversation(agent,workspace,{maxIterations:3,stuckDetection:true});
       let started=false;

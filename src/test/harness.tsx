@@ -8,6 +8,7 @@ export function transport({signed=true,handle,records=initial}: {signed?:boolean
   const fetcher=vi.fn(async (url:string,opts?:RequestInit)=>{
     const data=opts?.body?JSON.parse(String(opts.body)):undefined;
     const custom=handle?.(url,data);if(custom)return custom;
+    if(url==='/core/health')return Response.json({ready:true,mode:'local',registration:true,sandbox:true});
     if(url==='/core/me')return signed?Response.json({id:'owner',name:'alice'}):Response.json({error:'Sign in required'},{status:401});
     if(url==='/core/dashboard')return Response.json(records);
     if(url==='/core/status')return Response.json({online:false,models:[],loaded:[],cpu:4,ramBytes:8000,freeBytes:4000,platform:'linux',architecture:'x64',suggested:'qwen2.5:3b'});

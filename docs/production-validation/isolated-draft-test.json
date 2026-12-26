@@ -1,0 +1,19 @@
+{
+  "path": "sum.js",
+  "sha256": "4ea9cc6cc5c1d52c4995d7c8adce4d935258c0fb6c3485907617dd52b4232815",
+  "original": {
+    "status": "failed",
+    "stdout": "",
+    "stderr": "'console' is not defined",
+    "exitCode": 1,
+    "durationMs": 306
+  },
+  "withHarness": {
+    "status": "passed",
+    "stdout": "PASS: 3 independent assertions",
+    "stderr": "",
+    "exitCode": 0,
+    "durationMs": 111
+  },
+  "notes": "Original file not modified; harness supplies VM-local console and three independent assertions. No claims that the language model executed tests."
+}

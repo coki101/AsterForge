@@ -1,5 +1,11 @@
+# ASTERFORGE — THE AUTONOMOUS INTELLIGENCE FACTORY
 
-> **ASTER CORE (local, no paid API):** follow the [ASTERFORGE CONNECT installation guide in Spanish](docs/ASTERFORGE-CONNECT.md) on the functional development branch. The original OpenHands Canvas can be recovered independently as described there.
+**One mission. Multiple minds.**
+
+Candidate for local validation (not a production release). Start with [installation and operation in Spanish](docs/ASTERFORGE-CONNECT.md), [security, architecture, backup and release gates](docs/ASTERFORGE-PRODUCTION.md), [graphics guide](docs/ASTERFORGE-GRAPHICS.md) and [development record](docs/avance.md). The default engine is local Ollama; authenticated OpenHands Agent Server is opt-in. The public static website is not a remote inference service. No paid API is required.
+
+---
+
 # 🚀 AsterForge - Agent Canvas Premium
 
 ## ✨ Experiencia Triple-A con Gráficos 3D y Animaciones de IA

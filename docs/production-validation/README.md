@@ -1,0 +1,9 @@
+# Evidencia reproducible de validación del candidato
+Los JSON contienen resúmenes de mediciones y auditorías reales del 26/12/2026, sin identificadores privados, datos de cuentas, claves ni historial íntegro de los modelos. Las capturas se entregan por separado y no se publican en GitHub. Consulte [la guía de producción](../ASTERFORGE-PRODUCTION.md).
+
+- Node 24, instalación limpia npm, TypeScript, build Vite, 10 pruebas de interfaz, 18 pruebas del núcleo, 2 pruebas del aislante existente: correctos. La compilación advierte chunks de Three y charts >500 KB y dependencias obsoletas; no se presenta como optimización completa.
+- Navegador real Chromium: alta, agente persistente, sesión al recargar, error offline, Library, QuickJS con aprobación, eliminación de registro de ejecución y sign out; 3 viewports. Capturas y validación de 8 pantallas por 8 anchos.
+- Ollama oficial 0.40.26, CPU 9, RAM 10.45 GB, sin GPU física. Qwen2.5 0.5B y 1.5B. En el primer recorrido 10/10 perfiles y misión coordinada completados; sin archivo JSON válido. En el segundo, un borrador real sum.js persistió y su hash se comprobó. El código original usa console y QuickJS sin host console lo rechazó. Tres aserciones independientes pasaron al proporcionar un harness local dentro de la VM, sin modificar el borrador. Esto no equivale a una misión totalmente autónoma que ejecuta sus propias pruebas.
+- OpenHands Agent Server 1.73.1 + SDK TypeScript + Ollama 0.5B: readiness y respuesta real a 2+3. Sin herramientas y sin certificación.
+- Los 57.66 FPS del navegador son cadencia rAF de la página offline; escena en demanda deliberadamente pasiva. Al arrastrar: 18 frames/789.8 ms (~22.8 FPS software). No certifica 60 FPS WebGL ni VRAM en bytes.
+- No se ejecutó Docker real, Phantom real ni se migró a Neon. Canvas y Python tienen avisos sin resolver. El candidato queda separado de main y no se despliega en producción.

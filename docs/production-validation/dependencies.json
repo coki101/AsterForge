@@ -1,0 +1,84 @@
+{
+  "root": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "private": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "isolate": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "canvas": {
+    "info": 0,
+    "low": 0,
+    "moderate": 13,
+    "high": 4,
+    "critical": 0,
+    "total": 17
+  },
+  "openhands_python": [
+    {
+      "name": "orjson",
+      "version": "3.13.0",
+      "vulnerabilities": [
+        {
+          "id": "PYSEC-2026-4404",
+          "fix_versions": []
+        },
+        {
+          "id": "PYSEC-2026-4405",
+          "fix_versions": []
+        },
+        {
+          "id": "PYSEC-2026-4403",
+          "fix_versions": []
+        },
+        {
+          "id": "PYSEC-2026-4406",
+          "fix_versions": []
+        },
+        {
+          "id": "PYSEC-2026-4406",
+          "fix_versions": []
+        },
+        {
+          "id": "PYSEC-2026-4403",
+          "fix_versions": []
+        },
+        {
+          "id": "PYSEC-2026-4404",
+          "fix_versions": []
+        },
+        {
+          "id": "PYSEC-2026-4405",
+          "fix_versions": []
+        }
+      ]
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "vulnerabilities": [
+        {
+          "id": "CVE-2026-137940",
+          "fix_versions": []
+        }
+      ]
+    }
+  ]
+}

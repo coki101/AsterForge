@@ -1,0 +1,4 @@
+BEGIN;
+ALTER TABLE runs ADD COLUMN artifactMode INTEGER NOT NULL DEFAULT 0 CHECK(artifactMode IN (0,1));
+PRAGMA user_version=10;
+COMMIT;
