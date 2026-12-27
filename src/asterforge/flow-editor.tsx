@@ -1,3 +1,4 @@
+import { createExecution, updateExecution, recordExecutionEvent, useExecutions, type ExecutionRecord } from "./execution-history";
 import { flowTools, isFlowTool } from "./flow-tools";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePersistentState } from "./use-persistent-state";
@@ -39,6 +40,9 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
     "asterforge:graph:" + workflowId,
     { nodes: [], edges: [] },
   );
+  const [history]=useExecutions();
+  const [dragGraph,setDragGraph]=useState<Graph|null>(null);
+  const visualGraph=dragGraph??graph;
   const [selected, setSelected] = useState("");
   const [from, setFrom] = useState("");
   const [branch, setBranch] = useState<Edge["branch"]>();
@@ -127,7 +131,9 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
     );
     const outputs = new Map<string, string>();
     const decisions = new Map<string, Edge["branch"]>();
+    let record:ExecutionRecord|undefined;
     try {
+      record=await createExecution("workflow",workflowId,workflowId,input);
       for (const n of validation.order) {
         if (c.signal.aborted) break;
         const inbound = graph.edges.filter((e) => e.to === n.id);
@@ -141,6 +147,7 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
             ...p,
             [n.id]: { status: "Skipped", output: "No selected input branch." },
           }));
+          await recordExecutionEvent(record.id,{node:n.id,status:"Skipped",at:new Date().toISOString()}).catch(()=>setNote("Could not save an execution event."));
           continue;
         }
         const start = Date.now();
@@ -177,6 +184,7 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
               );
               session = created.id;
               backendId = created.backendId;
+              await recordExecutionEvent(record.id,{node:n.id,status:"Session started",at:new Date().toISOString(),session,backendId}).catch(()=>setNote("Could not save the native session reference."));
               const currentSession = session,
                 currentBackend = backendId;
               setResults((p) => ({
@@ -241,6 +249,7 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
               throw new Error("Unsupported node.");
           }
           outputs.set(n.id, output);
+          await recordExecutionEvent(record.id,{node:n.id,status:"Completed",at:new Date().toISOString(),duration:Date.now()-start,session,backendId}).catch(()=>setNote("Could not save an execution event."));
           setResults((p) => ({
             ...p,
             [n.id]: {
@@ -252,6 +261,7 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
             },
           }));
         } catch (e) {
+          await recordExecutionEvent(record.id,{node:n.id,status:c.signal.aborted?"Cancelled":"Failed",at:new Date().toISOString(),duration:Date.now()-start}).catch(()=>{});
           setResults((p) => ({
             ...p,
             [n.id]: {
@@ -264,25 +274,27 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
           throw e;
         }
       }
+      await updateExecution(record.id,{status:c.signal.aborted?"Cancelled":"Completed",finishedAt:new Date().toISOString(),result:[...outputs.values()].at(-1)?.slice(0,64000)});
       setNote(
         c.signal.aborted
           ? "Workflow cancelled. Already launched agent sessions must be paused in Agent Canvas."
           : "Workflow completed using actual node outputs.",
       );
     } catch (e) {
+      if(record)await updateExecution(record.id,{status:c.signal.aborted?"Cancelled":"Failed",finishedAt:new Date().toISOString(),error:e instanceof Error?e.message:"Workflow failed."}).catch(()=>{});
       setNote(e instanceof Error ? e.message : "Workflow failed.");
     } finally {
       controller.current = null;
       setBusy(false);
     }
   }
-  const width = Math.max(1000, ...graph.nodes.map((n) => n.x + 220)),
-    height = Math.max(410, ...graph.nodes.map((n) => n.y + 150));
+  const width = Math.max(1000, ...visualGraph.nodes.map((n) => n.x + 220)),
+    height = Math.max(410, ...visualGraph.nodes.map((n) => n.y + 150));
   return (
-    <div id="flow-editor">
+    <div id="flow-editor"><details><summary>Saved workflow executions</summary>{history.filter(r=>r.kind==="workflow"&&r.resourceId===workflowId).map(r=><div key={r.id}><b>{r.startedAt} · {r.status} (last observed)</b>{r.result&&<pre>{r.result}</pre>}{r.error&&<p>{r.error}</p>}{r.events?.map((e,i)=><p key={i}>{e.node} · {e.status}{e.duration!==undefined?" · "+e.duration+" ms":""}</p>)}</div>)}</details>
       <AFPanel
         title="Visual workflow editor"
-        description="Browser-local graph. Connect an output port to an input port. Drag node headers; scroll to pan."
+        description="Persisted workspace graph. Connect an output port to an input port. Drag node headers; scroll to pan."
       >
         <div className="af-ws-stack">
           <div className="af-ws-actions af-ws-wrap">
@@ -355,8 +367,8 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
                 aria-hidden="true"
               >
                 {graph.edges.map((e) => {
-                  const a = graph.nodes.find((n) => n.id === e.from),
-                    b = graph.nodes.find((n) => n.id === e.to);
+                  const a = visualGraph.nodes.find((n) => n.id === e.from),
+                    b = visualGraph.nodes.find((n) => n.id === e.to);
                   if (!a || !b) return null;
                   return (
                     <path
@@ -366,7 +378,7 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
                   );
                 })}
               </svg>
-              {graph.nodes.map((n) => (
+              {visualGraph.nodes.map((n) => (
                 <div
                   key={n.id}
                   className={
@@ -409,7 +421,7 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
                     onPointerMove={(e) => {
                       const d = drag.current;
                       if (!d || d.id !== n.id) return;
-                      setGraph((g) => ({
+                      setDragGraph((previous) => {const g=previous??d.original;return ({
                         ...g,
                         nodes: g.nodes.map((item) =>
                           item.id === d.id
@@ -432,17 +444,20 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
                               }
                             : item,
                         ),
-                      }));
+                      });});
                     }}
                     onPointerUp={() => {
                       if (drag.current) {
                         const original = drag.current.original;
                         setUndo((p) => [...p.slice(-29), original]);
                         setRedo([]);
+                        if(dragGraph)setGraph(dragGraph);
+                        setDragGraph(null);
                         drag.current = null;
                       }
                     }}
                     onPointerCancel={() => {
+                      setDragGraph(null);
                       drag.current = null;
                     }}
                   >
@@ -621,8 +636,8 @@ export function FlowEditor({ workflowId }: { workflowId: string }) {
                     }
                   >
                     Disconnect {e.branch && e.branch + " · "}
-                    {graph.nodes.find((n) => n.id === e.from)?.name} →{" "}
-                    {graph.nodes.find((n) => n.id === e.to)?.name}
+                    {visualGraph.nodes.find((n) => n.id === e.from)?.name} →{" "}
+                    {visualGraph.nodes.find((n) => n.id === e.to)?.name}
                   </AFActionButton>
                 ))}
             </div>

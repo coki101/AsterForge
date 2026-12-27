@@ -13,7 +13,7 @@ const json = (res, status, value) => {
   });
   res.end(JSON.stringify(value));
 };
-function authorized(req, key) {
+export function authorized(req, key) {
   try {
     const host = new URL("http://" + req.headers.host);
     const origin = req.headers.origin;

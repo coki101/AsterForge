@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { MarkdownRenderer } from "#/components/features/markdown/markdown-renderer";
 import { usePersistentState } from "./use-persistent-state";
-import { initialConversations, type Conversation } from "./workspace-data";
+import { type Conversation } from "./workspace-data";
 import { useOllama } from "./use-ollama";
 import { generateChat, type ChatTurn, type GenerationOptions } from "./ollama";
 import { AsterForgeSymbol } from "./components";
@@ -19,12 +19,12 @@ import { AFActionButton, AFStatus, AFEmpty } from "./workspace-widgets";
 export function NeuralChatView() {
   const [conversations, setConversations] = usePersistentState(
     "asterforge:conversations",
-    initialConversations,
+    [] as Conversation[],
   );
   const [activeId, setActiveId] = useState("");
   const [composer, setComposer] = useState("");
   const [search, setSearch] = useState("");
-  const [model, setModel] = useState("");
+  const [model, setModel] = usePersistentState("asterforge:config:model","");
   const [options, setOptions] = useState<GenerationOptions>({
     temperature: 0.7,
     top_p: 0.9,
@@ -54,6 +54,8 @@ export function NeuralChatView() {
       title: "New conversation",
       demo: false,
       messages: [],
+      createdAt:new Date().toISOString(),
+      updatedAt:new Date().toISOString(),
     };
     setConversations((p) => [next, ...p]);
     setActiveId(next.id);
@@ -89,6 +91,8 @@ export function NeuralChatView() {
           c.id === id
             ? {
                 ...c,
+                model,
+                updatedAt:new Date().toISOString(),
                 title: c.messages.length ? c.title : text.slice(0, 55),
                 messages: [
                   ...c.messages,
@@ -96,13 +100,13 @@ export function NeuralChatView() {
                     id: turnId,
                     role: "user",
                     text,
-                    time: new Date().toLocaleTimeString(),
+                    time: new Date().toISOString(),
                   },
                   {
                     id: crypto.randomUUID(),
                     role: "assistant",
                     text: answer,
-                    time: new Date().toLocaleTimeString(),
+                    time: new Date().toISOString(),
                   },
                 ],
               }
@@ -157,7 +161,7 @@ export function NeuralChatView() {
                 <span>
                   <b>{c.title}</b>
                   <small>
-                    {c.demo ? "Example transcript" : "Browser-local history"}
+                    {c.demo ? "Example transcript" : "Saved history"}
                   </small>
                 </span>
               </button>
@@ -167,7 +171,7 @@ export function NeuralChatView() {
           <AFStatus tone={status === "Connected" ? "success" : "warning"}>
             {status}
           </AFStatus>
-          <small>Local browser history; not cloud-synced.</small>
+          <small>Storage status is shown in the workspace footer.</small>
         </div>
       </aside>
       <section className="af-ws-chat-main">
@@ -189,7 +193,7 @@ export function NeuralChatView() {
                     setConversations((p) =>
                       p.map((c) =>
                         c.id === active.id
-                          ? { ...c, title: title.trim().slice(0, 120) }
+                          ? { ...c, title: title.trim().slice(0, 120),updatedAt:new Date().toISOString() }
                           : c,
                       ),
                     );
@@ -200,7 +204,7 @@ export function NeuralChatView() {
               <AFActionButton
                 disabled={busy}
                 onClick={() => {
-                  if (window.confirm("Delete local conversation?"))
+                  if (window.confirm("Delete conversation and its messages?"))
                     setConversations((p) =>
                       p.filter((c) => c.id !== active.id),
                     );

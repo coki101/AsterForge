@@ -53,7 +53,7 @@ export const taskMonitor:TaskDemo[]=[
 ];
 
 export type ChatMessage={id:string;role:"user"|"assistant"|"draft";text:string;time:string};
-export type Conversation={id:string;title:string;demo:boolean;messages:ChatMessage[]};
+export type Conversation={id:string;title:string;demo:boolean;model?:string;createdAt?:string;updatedAt?:string;messages:ChatMessage[]};
 export const initialConversations:Conversation[]=[
  {id:"CHAT-DEMO-01",title:"Planning an AI workspace",demo:true,messages:[{id:"m1",role:"user",text:"What should I consider when planning an AI workspace?",time:"Example · 10:12"},{id:"m2",role:"assistant",text:"This is a demonstration transcript used to preview the message layout. Neural Chat is not connected to a model yet.",time:"Example · 10:12"}]},
  {id:"CHAT-DEMO-02",title:"Workflow architecture notes",demo:true,messages:[{id:"m3",role:"user",text:"How might a workflow be organised?",time:"Example · yesterday"},{id:"m4",role:"assistant",text:"This example illustrates a saved transcript only. No model generated this content during this session.",time:"Example · yesterday"}]},

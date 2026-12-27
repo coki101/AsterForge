@@ -30,6 +30,12 @@
 <hr>
 
 
+## AsterForge — workspace integrado (fase 5)
+
+La interfaz pública y el workspace de ocho módulos continúan sobre Agent Canvas. El gateway local opcional de PostgreSQL, el almacenamiento, los límites y la validación se describen en [arquitectura](docs/arquitectura-final.md), [API](docs/api.md), [base de datos](docs/base-de-datos.md), [seguridad](docs/seguridad.md), [entorno](docs/variables-de-entorno.md), [backup](docs/backup-y-recuperacion.md) y [despliegue](docs/despliegue.md). No se activa ni migra producción automáticamente.
+
+Antes de probar, usar Node 24, npm ci, configuración local y migración explícita de pruebas; abrir la aplicación con npm run dev. Para el CA público, `npm run set:ca -- DIRECCION_SOLANA` actualiza la configuración versionada; no aporta una dirección real si no se facilita.
+
 ## AsterForge project status
 
 This repository is being recovered as AsterForge while retaining the OpenHands Agent Canvas foundation, its MIT license, upstream routes, API adapters, tests, and runtime tooling.

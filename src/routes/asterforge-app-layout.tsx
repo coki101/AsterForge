@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from "react";
 import { NavLink, Outlet, useLocation, Link, useNavigate } from "react-router";
 import { Bell, BookOpen, Bot, BrainCircuit, Command, Home, Menu, Search, Server, Settings2, Workflow, X, ExternalLink } from "lucide-react";
+import { useStorageStatus } from "#/asterforge/use-persistent-state";
 import { useOllama } from "#/asterforge/use-ollama";
 import { AsterForgeBrand } from "#/asterforge/components";
 import "#/asterforge/asterforge.css";
@@ -12,6 +13,7 @@ const groups = [
 const titles = Object.fromEntries(groups.flatMap(g=>g.items.map(i=>[i.to,i.label])));
 export default function AsterForgeAppLayout() {
   const ollama=useOllama();
+  const storage=useStorageStatus();
   const [menuOpen,setMenuOpen]=useState(false);
   const [globalQuery,setGlobalQuery]=useState("");
   const navigate=useNavigate();
@@ -32,7 +34,7 @@ export default function AsterForgeAppLayout() {
     {menuOpen&&<button className="af-app-scrim" onClick={()=>setMenuOpen(false)} aria-label="Close navigation"/>}
     <div className="af-app-main"><header className="af-app-header"><button className="af-mobile-menu" onClick={()=>setMenuOpen(true)} aria-label="Open navigation"><Menu/></button><div className="af-app-breadcrumb"><span>ASTERFORGE</span><b>/</b>{current}</div><div className="af-app-header-actions"><label className="af-app-search"><Search size={15}/><input aria-label="Search workspace sections and press Enter" placeholder="Search workspace" value={globalQuery} onChange={e=>setGlobalQuery(e.target.value)} onKeyDown={runGlobalSearch}/><kbd>⌘ K</kbd></label><button className="af-app-icon-button" aria-label="Notifications unavailable" title="Notifications are not connected" disabled><Bell size={17}/></button><span className="af-app-system-status"><span className="af-live-dot"/> {ollama.status}</span><span className="af-app-avatar">AF</span></div></header>
       <div className="af-app-content"><Outlet/></div>
-      <footer className="af-app-footer"><span>ASTERFORGE WORKSPACE</span><span>LOCAL ENVIRONMENT · OLLAMA {ollama.status.toUpperCase()}</span></footer>
+      <footer className="af-app-footer"><span>ASTERFORGE WORKSPACE</span><span role="status">{storage} · OLLAMA {ollama.status.toUpperCase()}</span></footer>
     </div>
   </div>;
 }

@@ -1,3 +1,4 @@
+import { updateExecution } from "./execution-history";
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import { inspectAgentSession, pauseAgentSession } from "./agent-runtime";
@@ -6,9 +7,11 @@ import { AFActionButton, AFStatus } from "./workspace-widgets";
 export function SessionMonitor({
   id,
   backendId,
+  executionId,
 }: {
   id: string;
   backendId: string;
+  executionId?: string;
 }) {
   const [state, setState] = useState<Awaited<
     ReturnType<typeof inspectAgentSession>
@@ -17,6 +20,7 @@ export function SessionMonitor({
   const [pausing, setPausing] = useState(false);
   useEffect(() => {
     let stopped = false;
+    let lastStatus="";
     let timer: ReturnType<typeof setTimeout>;
     async function tick() {
       try {
@@ -24,6 +28,10 @@ export function SessionMonitor({
         if (!stopped) {
           setState(next);
           setError("");
+          if(executionId&&next.status!==lastStatus&&["finished","error","stuck"].includes(next.status)){
+            lastStatus=next.status;
+            void updateExecution(executionId,{status:next.status==="finished"?"Completed":"Failed",finishedAt:new Date().toISOString(),result:next.result?.slice(0,64000)??undefined}).catch(()=>setError("Execution update could not be saved."));
+          }
         }
       } catch (e) {
         if (!stopped)
@@ -39,7 +47,7 @@ export function SessionMonitor({
       stopped = true;
       clearTimeout(timer);
     };
-  }, [id, backendId]);
+  }, [id, backendId, executionId]);
   return (
     <div className="af-ws-stack">
       <AFStatus

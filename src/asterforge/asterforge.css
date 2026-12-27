@@ -431,3 +431,7 @@
 .af-flow-node button:focus-visible,.af-ws-chat-page button:focus-visible{outline:2px solid #a88aff;outline-offset:2px}
 .af-ws-chat-page select,.af-ws-chat-sidebar>input,.af-ws-chat-compose details input,#flow-editor select{background:#101328;border:1px solid var(--af-border);color:var(--af-text);border-radius:7px;padding:7px}
 .af-ws-chat-compose textarea{font-size:13px}.af-ws-conversation-list b,.af-ws-chat-main header h2{font-size:13px}.af-ws-conversation-list small{font-size:10px}
+.af-token-bar{display:grid;gap:8px;margin:18px 0;padding:13px;border:1px solid rgba(164,132,255,.25);border-radius:12px;background:rgba(16,12,30,.7);min-width:0}
+.af-token-bar>span{font-size:10px;letter-spacing:.13em;color:#ac9ce6}
+.af-token-bar code{overflow-wrap:anywhere;font-size:12px;color:#e5ddff}
+.af-token-bar small:empty{display:none}

@@ -16,6 +16,7 @@ import {
   AGENT_SERVER_UI_SCOPE_SELECTOR,
   transformAgentServerUISelector,
 } from "./src/styles/agent-server-ui-style-scope";
+import { createWorkspaceGateway } from "./scripts/asterforge-workspace.mjs";
 import { createOllamaGateway } from "./scripts/asterforge-ollama.mjs";
 import { resolveFeaturePolicy } from "./scripts/feature-policy.mjs";
 import { resolvePackageVersion } from "./scripts/resolve-package-version.mjs";
@@ -160,7 +161,8 @@ export default defineConfig(({ command, mode }) => {
     plugins: [
       { name: "asterforge-ollama-gateway", apply: "serve", configureServer(server) {
         const gateway = createOllamaGateway({ sessionApiKey: process.env.VITE_SESSION_API_KEY, basePath: server.config.base });
-        server.middlewares.use((req, res, next) => { if (!gateway(req, res)) next(); });
+        const workspace = createWorkspaceGateway({ sessionApiKey: process.env.VITE_SESSION_API_KEY, basePath: server.config.base });
+        server.middlewares.use((req, res, next) => { if (!workspace(req, res) && !gateway(req, res)) next(); });
       } },
       {
         name: "bundle-newsreader-license",

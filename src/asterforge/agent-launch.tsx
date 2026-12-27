@@ -1,3 +1,4 @@
+import { createExecution, updateExecution, useExecutions, type ExecutionRecord } from "./execution-history";
 import { useState, useRef } from "react";
 import { Link } from "react-router";
 import { useAgentProfiles } from "#/hooks/query/use-agent-profiles";
@@ -24,6 +25,8 @@ export function AgentLaunch({ agent }: { agent: AgentRecord }) {
     backendId: string;
   } | null>(null);
   const guard = useRef(false);
+  const [history]=useExecutions();
+  const [runId,setRunId]=useState("");
   async function run() {
     if (
       guard.current ||
@@ -36,6 +39,7 @@ export function AgentLaunch({ agent }: { agent: AgentRecord }) {
     setRunning(true);
     setNote("");
     setSession(null);
+    let record:ExecutionRecord|undefined;
     try {
       if (agent.demo)
         throw new Error("Duplicate and edit the example definition first.");
@@ -43,6 +47,8 @@ export function AgentLaunch({ agent }: { agent: AgentRecord }) {
         throw new Error(
           "Tool grants are not yet implemented. Remove planned tools before launching.",
         );
+      record=await createExecution("agent",agent.id,agent.name,task);
+      setRunId(record.id);
       const session = await launchAgent(
         profile,
         model,
@@ -55,8 +61,10 @@ export function AgentLaunch({ agent }: { agent: AgentRecord }) {
         task,
       );
       setSession(session);
-      setNote("Session created. Monitor live status and events below.");
+      try {await updateExecution(record.id,{status:"Session started",session:session.id,backendId:session.backendId});setNote("Session created. Monitor live status and events below.");}
+      catch {setNote("Session created, but recording it failed. Use the native session; do not retry automatically.");}
     } catch (e) {
+      if(record)await updateExecution(record.id,{status:"Failed",finishedAt:new Date().toISOString(),error:e instanceof Error?e.message:"Launch failed."}).catch(()=>{});
       setNote(e instanceof Error ? e.message : "Launch failed.");
     } finally {
       guard.current = false;
@@ -111,7 +119,8 @@ export function AgentLaunch({ agent }: { agent: AgentRecord }) {
         {running ? "Starting…" : "Start agent"}
       </AFActionButton>
       <p role="status">{note || ollama.error}</p>
-      {session && <SessionMonitor {...session} />}
+      {session && <SessionMonitor {...session} executionId={runId} />}
+      <details><summary>Saved execution history</summary>{history.filter(r=>r.kind==="agent"&&r.resourceId===agent.id).map(r=><div key={r.id}><p>{r.startedAt} · {r.status} (last observed)</p>{r.session&&r.backendId&&<button onClick={()=>{setSession({id:r.session!,backendId:r.backendId!});setRunId(r.id);}}>Inspect session</button>}</div>)}</details>
       <Link to="/agents">Configure a restricted native profile</Link>
     </div>
   );
