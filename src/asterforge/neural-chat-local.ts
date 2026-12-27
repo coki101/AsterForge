@@ -6,7 +6,9 @@ export type LocalChatTurn = {
 function isSpanish(text: string) {
   return (
     /[¿¡áéíóúñü]/i.test(text) ||
-    /\b(hola|buenas|gracias|quiero|necesito|puedes|ayuda|proyecto|como|qué|por qué|también|entonces|vale)\b/i.test(text)
+    /\\b(hola|buenas|gracias|quiero|necesito|puedes|ayuda|proyecto|como|qué|por qué|también|entonces|vale)\\b/i.test(
+      text,
+    )
   );
 }
 
@@ -49,7 +51,9 @@ export function createLocalChatReply(
       : "I'm the AsterForge conversation assistant. I can help structure ideas, plan work, review code and clarify decisions. What would you like to tackle first?";
   }
   if (
-    /^(y |y si|también|además|entonces|vale,|de acuerdo|and |also |what about|then |okay,)/i.test(withoutOpeningPunctuation) &&
+    /^(y |y si|también|además|entonces|vale,|de acuerdo|and |also |what about|then |okay,)/i.test(
+      withoutOpeningPunctuation,
+    ) &&
     previousUser
   ) {
     const topic = excerpt(previousUser.content, 90);
