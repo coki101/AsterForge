@@ -27,6 +27,288 @@ import {
 import { SessionList, useLiveSessions } from "./live-sessions";
 import { useOllama } from "./use-ollama";
 import type { AgentRecord, FlowRecord } from "./workspace-data";
+type LiveSession = NonNullable<ReturnType<typeof useLiveSessions>["data"]>[number];
+type OperationTone = "success" | "warning" | "danger" | "neutral";
+
+function isActiveSession(session: LiveSession) {
+  const status = (session.status ?? "").toLowerCase();
+  return status === "running" || status === "waiting_for_confirmation";
+}
+
+function toneForSession(status: string | null) : OperationTone {
+  const value = (status ?? "").toLowerCase();
+  if (value === "running" || value === "finished") return "success";
+  if (value === "waiting_for_confirmation" || value === "queued" || value === "paused") return "warning";
+  if (value === "error" || value === "stuck") return "danger";
+  return "neutral";
+}
+
+function toneForConnection(status: string): OperationTone {
+  if (/connected|available|postgresql/i.test(status)) return "success";
+  if (/error|unavailable|disconnected/i.test(status)) return "danger";
+  if (/browser.only|checking|connecting|saving|loading/i.test(status)) return "warning";
+  return "neutral";
+}
+
+function clockTime(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+type OperationEvent = {
+  id: string;
+  at: string;
+  title: string;
+  detail: string;
+  tone: OperationTone;
+};
+
+function buildOperationEvents(history: ExecutionRecord[]): OperationEvent[] {
+  return history.flatMap((record) => {
+    const lifecycle: OperationEvent[] = [
+      {
+        id: record.id + ":started",
+        at: record.startedAt,
+        title: "Execution started",
+        detail: record.name + " · " + record.kind,
+        tone: "neutral",
+      },
+    ];
+    const recorded = (record.events ?? []).map((event, index): OperationEvent => {
+      const status = event.status.toLowerCase();
+      const tone: OperationTone = /fail|error/.test(status)
+        ? "danger"
+        : /complete|finish|success/.test(status)
+          ? "success"
+          : /wait|queue|approv/.test(status)
+            ? "warning"
+            : "neutral";
+      return {
+        id: record.id + ":event:" + index,
+        at: event.at,
+        title: event.node + " · " + event.status,
+        detail: record.name + " · " + record.kind,
+        tone,
+      };
+    });
+    if (record.finishedAt) {
+      lifecycle.push({
+        id: record.id + ":finished",
+        at: record.finishedAt,
+        title: "Execution " + record.status.toLowerCase(),
+        detail: record.name + " · " + record.kind,
+        tone: record.status === "Completed"
+          ? "success"
+          : record.status === "Failed"
+            ? "danger"
+            : "warning",
+      });
+    }
+    return [...lifecycle, ...recorded];
+  })
+    .filter((event) => Number.isFinite(Date.parse(event.at)))
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
+    .slice(0, 10);
+}
+
+function HealthItem({
+  label,
+  value,
+  detail,
+  tone,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  tone: OperationTone;
+}) {
+  return (
+    <div className="af-ops-health-item">
+      <span className={"af-ops-dot af-ops-dot--" + tone} aria-hidden="true" />
+      <div>
+        <span className="af-ops-health-label">{label}</span>
+        <strong>{value}</strong>
+        <small>{detail}</small>
+      </div>
+    </div>
+  );
+}
+
+function OperationsPanel({
+  sessions,
+  sessionsAvailable,
+  sessionsLoading,
+  sessionsError,
+  ollamaStatus,
+  modelCount,
+  defaultModel,
+  storage,
+  activeSessions,
+  events,
+}: {
+  sessions: LiveSession[];
+  sessionsAvailable: boolean;
+  sessionsLoading: boolean;
+  sessionsError: boolean;
+  ollamaStatus: string;
+  modelCount: number | null;
+  defaultModel: string | null;
+  storage: string;
+  activeSessions: LiveSession[];
+  events: OperationEvent[];
+}) {
+  const serverStatus = !sessionsAvailable
+    ? "Local backend required"
+    : sessionsError
+      ? "Unavailable"
+      : sessionsLoading
+        ? "Checking"
+        : "Connected";
+  const workspaceStatus = storage.startsWith("PostgreSQL")
+    ? "Connected"
+    : storage.startsWith("Browser-only")
+      ? "Browser storage"
+      : storage.startsWith("Storage error")
+        ? "Error"
+        : storage.startsWith("Saving")
+          ? "Saving"
+          : "Checking";
+  const liveReady = sessionsAvailable && !sessionsError && !sessionsLoading;
+
+  return (
+    <section className="af-ops" aria-label="AsterForge operations center">
+      <div className="af-ops-heading">
+        <div>
+          <p className="af-ops-eyebrow">ASTERFORGE · COMMAND CENTER</p>
+          <h2>Live operations</h2>
+          <p className="af-ops-subtitle">
+            Runtime telemetry, active sessions and execution events.
+          </p>
+        </div>
+        <div className={"af-ops-live" + (liveReady ? " is-live" : "")} role="status">
+          <span aria-hidden="true" />
+          {liveReady ? "LIVE TELEMETRY" : sessionsError ? "RUNTIME OFFLINE" : "CONNECTING"}
+        </div>
+      </div>
+
+      <div className="af-ops-health">
+        <HealthItem
+          label="AGENT SERVER"
+          value={serverStatus}
+          detail={sessionsAvailable ? "Session endpoint" : "Select a local runtime"}
+          tone={toneForConnection(serverStatus)}
+        />
+        <HealthItem
+          label="OLLAMA"
+          value={ollamaStatus}
+          detail={modelCount === null ? "Model catalogue unavailable" : modelCount + " installed models"}
+          tone={toneForConnection(ollamaStatus)}
+        />
+        <HealthItem
+          label="WORKSPACE"
+          value={workspaceStatus}
+          detail={storage}
+          tone={toneForConnection(workspaceStatus)}
+        />
+        <HealthItem
+          label="DEFAULT MODEL"
+          value={defaultModel ?? "Not selected"}
+          detail={defaultModel ? "Ollama default" : "Choose a model in settings"}
+          tone={defaultModel ? "success" : "neutral"}
+        />
+      </div>
+
+      <div className="af-ops-content">
+        <section className="af-ops-panel">
+          <div className="af-ops-panel-heading">
+            <div>
+              <span className="af-ops-section-label">RUNTIME</span>
+              <h3>Active sessions</h3>
+            </div>
+            <span className="af-ops-count">{activeSessions.length.toString().padStart(2, "0")}</span>
+          </div>
+          {!sessionsAvailable ? (
+            <div className="af-ops-empty">
+              <Server aria-hidden="true" />
+              <strong>Connect a local Agent Server</strong>
+              <span>Live sessions appear here when a local runtime is selected.</span>
+              <Link to="/app/configuration">Open configuration <ArrowUpRight size={14} /></Link>
+            </div>
+          ) : sessionsLoading && sessions.length === 0 ? (
+            <div className="af-ops-empty"><Activity aria-hidden="true" /><strong>Connecting to runtime</strong><span>Checking the latest session state.</span></div>
+          ) : sessionsError ? (
+            <div className="af-ops-empty"><Server aria-hidden="true" /><strong>Runtime unavailable</strong><span>Session telemetry could not be retrieved.</span></div>
+          ) : activeSessions.length ? (
+            <div className="af-ops-session-list">
+              {activeSessions.slice(0, 5).map((session) => (
+                <Link
+                  className="af-ops-session"
+                  key={session.id}
+                  to={"/conversations/" + session.id}
+                >
+                  <span className="af-ops-session-icon"><Bot size={19} aria-hidden="true" /></span>
+                  <span className="af-ops-session-copy">
+                    <strong>{session.title || "Untitled session"}</strong>
+                    <small>{session.id.slice(0, 12)} · Updated {clockTime(session.updated)}</small>
+                  </span>
+                  <span className={"af-ops-session-status af-ops-session-status--" + toneForSession(session.status)}>
+                    <i aria-hidden="true" />
+                    {(session.status ?? "Unknown").replaceAll("_", " ")}
+                  </span>
+                  <ArrowUpRight className="af-ops-session-arrow" size={15} aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="af-ops-empty">
+              <Bot aria-hidden="true" />
+              <strong>No active sessions</strong>
+              <span>Start an agent to see its live runtime state here.</span>
+              <Link to="/app/agent-builder?create">Create an agent <ArrowUpRight size={14} /></Link>
+            </div>
+          )}
+          {sessions.length > 0 && (
+            <p className="af-ops-footnote">Monitoring the latest {sessions.length} sessions · refreshes every 5 seconds.</p>
+          )}
+        </section>
+
+        <section className="af-ops-panel">
+          <div className="af-ops-panel-heading">
+            <div>
+              <span className="af-ops-section-label">EVENT STREAM</span>
+              <h3>Recent activity</h3>
+            </div>
+            <span className="af-ops-stream-mark"><Activity size={14} aria-hidden="true" /> RECORDED</span>
+          </div>
+          {events.length ? (
+            <div className="af-ops-event-list" aria-live="polite">
+              {events.map((event) => (
+                <div className="af-ops-event" key={event.id}>
+                  <span className={"af-ops-event-marker af-ops-event-marker--" + event.tone} aria-hidden="true" />
+                  <time dateTime={event.at}>{clockTime(event.at)}</time>
+                  <div>
+                    <strong>{event.title}</strong>
+                    <small>{event.detail}</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="af-ops-empty af-ops-empty--compact">
+              <Activity aria-hidden="true" />
+              <strong>No execution events recorded</strong>
+              <span>Agent and workflow events will appear here as they occur.</span>
+            </div>
+          )}
+          <p className="af-ops-footnote">Events are taken from the saved execution history.</p>
+        </section>
+      </div>
+    </section>
+  );
+}
+
 
 const timeFormat = { hour: "2-digit", minute: "2-digit" } as const;
 const dayFormat = { month: "short", day: "numeric" } as const;
@@ -322,18 +604,20 @@ export function HomeView() {
       : "Loading workspace…";
   const live =
     sessions.available && sessions.isSuccess ? sessions.data : undefined;
+  const activeSessions = (live ?? []).filter(isActiveSession);
+  const operationEvents = useMemo(() => buildOperationEvents(history), [history]);
   const working = history.filter(
     (r) =>
       r.kind === "agent" &&
       r.backendId === sessions.backendId &&
-      live?.some((s) => s.id === r.session && s.status === "running"),
+      live?.some((s) => s.id === r.session && isActiveSession(s)),
   );
   const cards = [
     {
-      title: "Active agents",
+      title: "Active sessions",
       icon: Bot,
-      value: live ? new Set(working.map((r) => r.resourceId)).size : null,
-      info: live ? "In latest 20 sessions" : "Runtime unavailable",
+      value: live ? activeSessions.length : null,
+      info: live ? "Running or awaiting approval" : "Runtime unavailable",
     },
     {
       title: "Total executions",
@@ -401,6 +685,18 @@ export function HomeView() {
           </Link>
         </div>
       </header>
+      <OperationsPanel
+        sessions={live ?? []}
+        sessionsAvailable={sessions.available}
+        sessionsLoading={sessions.isLoading}
+        sessionsError={sessions.isError}
+        ollamaStatus={ollama.status}
+        modelCount={ollama.data?.models.length ?? null}
+        defaultModel={ollama.data?.defaultModel ?? null}
+        storage={storage}
+        activeSessions={activeSessions}
+        events={operationEvents}
+      />
       <div className="kpis">
         {cards.map(({ icon: Icon, ...c }, i) => {
           const change =
