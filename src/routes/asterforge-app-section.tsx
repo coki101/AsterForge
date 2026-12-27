@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Activity, Bot, BrainCircuit, CheckCircle2, Command, Cpu, Database, FolderOpen, Layers3, MessageSquarePlus, Plus, Server, Settings2, Sparkles, Workflow, Zap, BookOpen, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Activity, Bot, BrainCircuit, Command, Cpu, MessageSquarePlus, Server, Settings2, Workflow, BookOpen, ShieldCheck } from "lucide-react";
 import { Link, useLocation } from "react-router";
 import { AsterForgeSymbol } from "#/asterforge/components";
 

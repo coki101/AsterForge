@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Bot, Boxes, BrainCircuit, Command, Cpu, Database, GitBranch, Layers3, Network, Play, Server, Workflow, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bot, Boxes, BrainCircuit, Command, Cpu, Database, Network, Play, Server, Workflow, Zap } from "lucide-react";
 import { Link } from "react-router";
 import { AsterForgeBrand, AsterForgeSymbol } from "#/asterforge/components";
 import "./asterforge.css";
@@ -55,7 +55,7 @@ export default function AsterForgePublic() {
     <div className="af-ambient af-ambient--one"/><div className="af-ambient af-ambient--two"/>
     <header className="af-public-header"><div className="af-public-header__inner"><Link to="/" aria-label="AsterForge home"><AsterForgeBrand/></Link>
       <nav aria-label="Main navigation"><a href="#platform">Platform</a><a href="#capabilities">Features</a><a href="#infrastructure">Infrastructure</a><a href="#footer">Documentation</a></nav>
-      <div className="af-public-header__actions"><Link className="af-public-signin" to="/app/home">Sign in</Link><Link className="af-button af-button--primary af-button--sm" to="/app/home">Get started <ArrowUpRight size={14}/></Link></div>
+      <div className="af-public-header__actions"><Link className="af-public-signin" to="/app/home">Workspace</Link><Link className="af-button af-button--primary af-button--sm" to="/app/home">Get started <ArrowUpRight size={14}/></Link></div>
     </div></header>
     <section className="af-container af-public-hero" id="platform"><div className="af-public-hero__copy"><p className="af-kicker"><span className="af-kicker__line"/> THE UNIFIED AI WORKSPACE</p><h1>BUILD.<br/>ORCHESTRATE.<br/><span>INTELLIGENCE.</span></h1><p className="af-hero__lead">One unified environment to create AI agents, orchestrate workflows and control your AI infrastructure.</p><div className="af-hero__actions"><Link className="af-button af-button--primary af-button--lg" to="/app/home">Explore AsterForge <ArrowRight size={16}/></Link><a className="af-button af-button--secondary af-button--lg" href="#capabilities">Discover the platform <Play size={14}/></a></div><div className="af-public-proof"><span><Boxes/> ONE WORKSPACE</span><span><Network/> CONNECTED TOOLS</span><span><Zap/> BUILT TO EXTEND</span></div></div><ProductVisual/></section>
     <section className="af-public-strip"><div className="af-container"><span>ONE ENVIRONMENT.</span><b>Many possibilities.</b><small>Designed to bring your AI work together.</small></div></section>
