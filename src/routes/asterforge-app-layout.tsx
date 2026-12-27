@@ -17,6 +17,7 @@ export default function AsterForgeAppLayout() {
   const runGlobalSearch=(event:KeyboardEvent<HTMLInputElement>)=>{
     if(event.key!=="Enter")return;
     const query=globalQuery.trim().toLowerCase();
+    if(!query)return;
     const match=groups.flatMap(group=>group.items).find(item=>item.label.toLowerCase().includes(query));
     if(match){navigate(match.to);setGlobalQuery("");}
   };
