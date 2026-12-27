@@ -643,4 +643,10 @@ export const copyText = {
   eventsFromSavedExecutionHistory:
     "Events are taken from the saved execution history.",
   executionStarted: "Execution started",
+  localResponsesReady: "Local responses ready",
+  localResponseComplete:
+    "Local response ready · connect Ollama for model-generated replies.",
+  ollamaConnected: "Ollama connected",
+  neuralChatEmptyDescription:
+    "Send a message to start. AsterForge can keep the conversation going locally, and will use Ollama when a model is connected.",
 } as const;
