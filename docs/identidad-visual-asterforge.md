@@ -22,6 +22,8 @@ La página de demostración es una vista de referencia independiente de la naveg
 
 El símbolo es una estrella de cuatro puntas con un núcleo interior. Se usa como identificador, no como decoración repetitiva.
 
+**Estado del icono nativo de escritorio:** `public/asterforge-app-icon.svg` está disponible como máster vectorial. Los ficheros binarios que usa el empaquetado Electron (`electron/build-resources/icon.png`, `icon.ico` e `icon.icns`) todavía conservan el icono anterior y deben regenerarse/sustituirse antes de publicar instaladores AsterForge. El nombre del producto y los textos de ventana/errores de Electron sí se han actualizado.
+
 ## Paleta y tokens
 
 Los tokens viven bajo el selector raíz `.af-theme` en `src/asterforge/asterforge.css`. Se mantienen namespaced para no alterar por accidente los estilos del frontend anfitrión.
