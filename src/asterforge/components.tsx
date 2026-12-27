@@ -153,7 +153,7 @@ export function AFMetricCard({
     <div className="af-metric-card" style={style}>
       <div className="af-metric-card__top">
         <span>{label}</span>
-        <span className="af-metric-card__icon">{icon}</span>
+        <span className="af-metric-card__icon af-icon-well af-icon-well--metric" data-af-icon="true" aria-hidden="true">{icon}</span>
       </div>
       <div className="af-metric-card__value-row">
         <strong>{value}</strong>
@@ -211,7 +211,7 @@ export function AFIconTile({
 }) {
   return (
     <span className={cx("af-icon-tile", active && "af-icon-tile--active")}>
-      <span>{icon}</span>
+      <span className="af-icon-well af-icon-well--tile" data-af-icon="true" aria-hidden="true">{icon}</span>
       <small>{label}</small>
     </span>
   );
@@ -230,7 +230,7 @@ export function AFEmptyState({
 }) {
   return (
     <div className="af-empty-state">
-      <span className="af-empty-state__icon" aria-hidden="true">
+      <span className="af-empty-state__icon af-icon-well af-icon-well--empty" data-af-icon="true" aria-hidden="true">
         {icon}
       </span>
       <h3>{title}</h3>
