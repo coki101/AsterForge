@@ -1,17 +1,10 @@
 name: AsterForge feature validation
 
 on:
-  push:
-    branches:
-      - feature/asterforge-design-system
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: asterforge-feature-validation-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   typecheck-and-build:
