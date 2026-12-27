@@ -144,3 +144,41 @@ export function AFSectionHeader({
 export function AFIconTile({ icon, label, active = false }: { icon: ReactNode; label: string; active?: boolean }) {
   return <span className={cx("af-icon-tile", active && "af-icon-tile--active")}><span>{icon}</span><small>{label}</small></span>;
 }
+
+export function AFEmptyState({
+  icon,
+  title,
+  description,
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="af-empty-state">
+      <span className="af-empty-state__icon" aria-hidden="true">{icon}</span>
+      <h3>{title}</h3>
+      <p>{description}</p>
+      {action && <div className="af-empty-state__action">{action}</div>}
+    </div>
+  );
+}
+
+export function AFFeedback({
+  tone = "info",
+  title,
+  children,
+}: {
+  tone?: "success" | "info" | "warning" | "danger";
+  title?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={"af-feedback af-feedback--" + tone} role={tone === "danger" ? "alert" : "status"}>
+      {title && <strong>{title}</strong>}
+      <span>{children}</span>
+    </div>
+  );
+}

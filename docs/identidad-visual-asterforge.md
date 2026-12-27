@@ -61,9 +61,12 @@ El módulo `src/asterforge/components.tsx` exporta:
 - `AFButton`: variantes primary, secondary, ghost y danger; tamaños sm, md y lg; iconos, loading, disabled y atributos nativos.
 - `AFCard`: contenedor de superficie reutilizable.
 - `AFStatusPill`: estados success, info, warning, danger, neutral y violet, con pulso opcional.
+- `AFEmptyState` y `AFFeedback`: estados vacíos y mensajes semánticos de feedback.
 - `AFMetricCard`: métrica, cambio, icono y sparkline decorativo opcional.
 - `AFSectionHeader`: encabezado de sección con kicker, título, descripción y acción.
 - `AFIconTile`: primitiva compacta de icono y etiqueta.
+- `AFEmptyState`: estado vacío con icono, explicación y acción opcional.
+- `AFFeedback`: mensajes semánticos success, info, warning y danger, con roles accesibles `status` y `alert`.
 
 Ejemplo de uso:
 

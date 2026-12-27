@@ -288,3 +288,21 @@
 @media (prefers-reduced-motion: reduce) {
   .af-theme *, .af-theme *::before, .af-theme *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.af-state-showcase { margin-top: 14px; }
+.af-state-showcase__grid { align-items: stretch; display: grid; gap: 14px; grid-template-columns: 1fr 1fr; }
+.af-empty-state { align-items: center; background: rgba(7,9,20,.48); border: 1px dashed rgba(159,151,218,.25); border-radius: 13px; display: flex; flex-direction: column; justify-content: center; min-height: 220px; padding: 22px; text-align: center; }
+.af-empty-state__icon { align-items: center; background: rgba(139,92,246,.13); border: 1px solid rgba(164,135,255,.2); border-radius: 13px; color: #b79aff; display: inline-flex; height: 48px; justify-content: center; margin-bottom: 12px; width: 48px; }
+.af-empty-state h3 { color: #e8e5fb; font-family: var(--af-font-display); font-size: 15px; font-weight: 560; letter-spacing: -.025em; margin: 0; }
+.af-empty-state p { color: #8289a7; font-size: 10px; line-height: 1.7; margin: 7px 0 14px; max-width: 290px; }
+.af-empty-state__action { display: flex; justify-content: center; }
+.af-state-showcase__feedback { align-content: center; display: grid; gap: 12px; }
+.af-feedback { border: 1px solid; border-radius: 10px; display: flex; flex-direction: column; gap: 4px; padding: 13px 15px; }
+.af-feedback strong { font-size: 10px; font-weight: 650; }
+.af-feedback span { font-size: 9px; line-height: 1.65; }
+.af-feedback--success { background: rgba(53,212,154,.07); border-color: rgba(53,212,154,.2); color: #8be5c2; }
+.af-feedback--info { background: rgba(72,160,255,.07); border-color: rgba(72,160,255,.2); color: #9dcaff; }
+.af-feedback--warning { background: rgba(245,184,75,.07); border-color: rgba(245,184,75,.2); color: #f3cf86; }
+.af-feedback--danger { background: rgba(255,106,139,.07); border-color: rgba(255,106,139,.22); color: #ff9aaf; }
+@media (max-width: 760px) { .af-state-showcase__grid { grid-template-columns: 1fr; } }
+

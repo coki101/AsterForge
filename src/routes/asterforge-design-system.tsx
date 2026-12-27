@@ -7,7 +7,7 @@ import {
   Sparkles, Workflow, Zap,
 } from "lucide-react";
 import {
-  AFButton, AFCard, AFMetricCard, AFSectionHeader, AFStatusPill,
+  AFButton, AFCard, AFEmptyState, AFFeedback, AFMetricCard, AFSectionHeader, AFStatusPill,
   AsterForgeBrand, AsterForgeSymbol,
 } from "#/asterforge/components";
 import "./asterforge.css";
@@ -134,7 +134,7 @@ export default function AsterForgeDesignSystemPage() {
         </section>
 
         <section className="af-container af-components" id="components">
-          <AFSectionHeader eyebrow="02 / COMPONENT LIBRARY" title="Primitives that feel at home." description="A reusable component layer for the web experience and desktop workspace." action={<span className="af-component-count"><Layers3 size={15} /> CORE COMPONENTS / 06</span>} />
+          <AFSectionHeader eyebrow="02 / COMPONENT LIBRARY" title="Primitives that feel at home." description="A reusable component layer for the web experience and desktop workspace." action={<span className="af-component-count"><Layers3 size={15} /> CORE PRIMITIVES / 10</span>} />
           <div className="af-components-grid">
             <AFCard className="af-components-card"><div className="af-card-heading"><div><span className="af-card-index">01</span><div><h3>Buttons & actions</h3><p>Clear hierarchy, consistent feedback.</p></div></div></div><div className="af-button-stack">
               <div><AFButton leadingIcon={<Sparkles size={16} />} trailingIcon={<ArrowRight size={15} />} onClick={() => setNotice("Primary action acknowledged.")}>Primary action</AFButton><span>PRIMARY / EMPHASISED</span></div>
@@ -146,6 +146,22 @@ export default function AsterForgeDesignSystemPage() {
             <AFCard className="af-components-card"><div className="af-card-heading"><div><span className="af-card-index">03</span><div><h3>Form controls</h3><p>Readable, accessible and focused.</p></div></div></div><label className="af-field-label" htmlFor="af-model">Default model</label><div className="af-input-wrap"><Cpu size={16} /><select id="af-model" value={model} onChange={(event) => setModel(event.target.value)}><option>Aster-Reasoner</option><option>Aster-Coder</option><option>Local / Ollama</option></select><ChevronDown size={15} /></div><label className="af-field-label" htmlFor="af-description">Workspace description</label><input id="af-description" className="af-input" type="text" defaultValue="Research and synthesis workspace" /><div className="af-field-footnote"><ShieldCheck size={14} /> Changes are local to this visual preview.</div></AFCard>
             <AFCard className="af-components-card"><div className="af-card-heading"><div><span className="af-card-index">04</span><div><h3>Status & feedback</h3><p>State is always visible, never ambiguous.</p></div></div></div><div className="af-status-list"><div><AFStatusPill tone="success" pulse>Operational</AFStatusPill><small>Connected and ready</small></div><div><AFStatusPill tone="info">In progress</AFStatusPill><small>Agent is processing</small></div><div><AFStatusPill tone="warning">Needs attention</AFStatusPill><small>Action may be required</small></div><div><AFStatusPill tone="danger">Failed</AFStatusPill><small>Intervention required</small></div></div><div className="af-inline-notice" role="status"><Check size={14} /> {notice}</div></AFCard>
           </div>
+
+          <AFCard className="af-state-showcase">
+            <div className="af-card-heading"><div><span className="af-card-index">06</span><div><h3>Empty & error states</h3><p>Clear next steps when a workspace has no content or a request fails.</p></div></div></div>
+            <div className="af-state-showcase__grid">
+              <AFEmptyState
+                icon={<BookOpen size={22} />}
+                title="Your library starts here"
+                description="Saved prompts, files and resources will appear in this space."
+                action={<AFButton variant="secondary" size="sm" onClick={() => setNotice("Library empty state action selected.")}>Add a resource</AFButton>}
+              />
+              <div className="af-state-showcase__feedback">
+                <AFFeedback tone="danger" title="Connection interrupted">The model endpoint could not be reached. Check the connection and retry.</AFFeedback>
+                <AFFeedback tone="success" title="Configuration saved">Your local preview settings are ready to use.</AFFeedback>
+              </div>
+            </div>
+          </AFCard>
 
           <AFCard className="af-flow-card"><div className="af-flow-card__heading"><div><p className="af-eyebrow">05 / WORKFLOW PRIMITIVE</p><h3>From intent to outcome.</h3><p>Node, connection and execution states share a single visual grammar.</p></div><AFButton size="sm" leadingIcon={<Play size={14} />} onClick={() => setIsRunning((value) => !value)}>{isRunning ? "Pause preview" : "Run sample"}</AFButton></div>
             <div className={"af-flow-track " + (isRunning ? "af-flow-track--running" : "")}><div className="af-flow-node af-flow-node--start"><span><Sparkles size={16} /></span><b>Start</b><small>Trigger</small></div><div className="af-flow-connector"><i /></div><div className="af-flow-node"><span><Cpu size={16} /></span><b>Analyse</b><small>Reasoning</small></div><div className="af-flow-connector"><i /></div><div className="af-flow-node"><span><Database size={16} /></span><b>Process</b><small>Execution</small></div><div className="af-flow-connector"><i /></div><div className="af-flow-node af-flow-node--end"><span><CheckCircle2 size={16} /></span><b>Respond</b><small>Output</small></div></div>
