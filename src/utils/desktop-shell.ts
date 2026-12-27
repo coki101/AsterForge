@@ -6,10 +6,19 @@
  * electron/preload-main.cjs.
  */
 
+export interface DesktopSystemTelemetry {
+  collectedAt: string;
+  cpu: { percent: number | null; cores: number; loadAverage: number[] };
+  memory: { totalBytes: number; freeBytes: number; usedBytes: number; percent: number | null };
+  disk: { totalBytes: number; freeBytes: number; usedBytes: number } | null;
+  process: { rssBytes: number; heapUsedBytes: number; uptimeSeconds: number; cpuUserMicros: number; cpuSystemMicros: number };
+}
+
 interface DesktopShellBridge {
   platform?: string;
   isFullScreen?: () => boolean;
   onFullScreenChange?: (cb: (isFullScreen: boolean) => void) => () => void;
+  getSystemTelemetry?: () => Promise<DesktopSystemTelemetry>;
 }
 
 declare global {
@@ -48,4 +57,11 @@ export function subscribeDesktopFullScreen(
   cb: (isFullScreen: boolean) => void,
 ): () => void {
   return getDesktopShell()?.onFullScreenChange?.(cb) ?? (() => {});
+}
+
+/** Read host telemetry exposed by the Electron main process; null in a browser. */
+export async function readDesktopSystemTelemetry(): Promise<DesktopSystemTelemetry | null> {
+  const bridge = getDesktopShell();
+  if (!bridge?.getSystemTelemetry) return null;
+  return bridge.getSystemTelemetry();
 }

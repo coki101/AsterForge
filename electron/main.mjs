@@ -49,7 +49,8 @@ import {
   safeStorage,
   shell,
 } from "electron";
-import { chmodSync, existsSync } from "node:fs";
+import { chmodSync, existsSync, statfsSync } from "node:fs";
+import os from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -589,6 +590,60 @@ ipcMain.handle("boot-log:quit", (event) => {
 ipcMain.on("window:full-screen:get", (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   event.returnValue = win !== null && !win.isDestroyed() && win.isFullScreen();
+});
+
+
+let lastSystemCpuSample = null;
+function readSystemTelemetry() {
+  const cpus = os.cpus();
+  const totals = cpus.reduce((sum, cpu) => {
+    const times = cpu.times;
+    const total = times.user + times.nice + times.sys + times.idle + times.irq;
+    return { total: sum.total + total, idle: sum.idle + times.idle };
+  }, { total: 0, idle: 0 });
+  let cpuPercent = null;
+  if (lastSystemCpuSample) {
+    const totalDelta = totals.total - lastSystemCpuSample.total;
+    const idleDelta = totals.idle - lastSystemCpuSample.idle;
+    if (totalDelta > 0) cpuPercent = Math.max(0, Math.min(100, (1 - idleDelta / totalDelta) * 100));
+  }
+  lastSystemCpuSample = totals;
+
+  const totalMemory = os.totalmem();
+  const freeMemory = os.freemem();
+  let disk = null;
+  try {
+    const stats = statfsSync(projectRoot);
+    const blockSize = stats.bsize;
+    disk = {
+      totalBytes: stats.blocks * blockSize,
+      freeBytes: stats.bavail * blockSize,
+      usedBytes: (stats.blocks - stats.bfree) * blockSize,
+    };
+  } catch (error) {
+    console.warn("[desktop] Could not read disk telemetry:", error?.message ?? error);
+  }
+  const memory = process.memoryUsage();
+  const processCpu = process.cpuUsage();
+  return {
+    collectedAt: new Date().toISOString(),
+    cpu: { percent: cpuPercent, cores: cpus.length, loadAverage: os.loadavg() },
+    memory: { totalBytes: totalMemory, freeBytes: freeMemory, usedBytes: totalMemory - freeMemory, percent: totalMemory ? ((totalMemory - freeMemory) / totalMemory) * 100 : null },
+    disk,
+    process: { rssBytes: memory.rss, heapUsedBytes: memory.heapUsed, uptimeSeconds: process.uptime(), cpuUserMicros: processCpu.user, cpuSystemMicros: processCpu.system },
+  };
+}
+
+function isMainWindowEvent(event) {
+  return mainWin !== null &&
+    !mainWin.isDestroyed() &&
+    event.sender === mainWin.webContents &&
+    isLoopbackAppUrl(event.senderFrame?.url ?? "");
+}
+
+ipcMain.handle("asterforge:system-telemetry", (event) => {
+  if (!isMainWindowEvent(event)) throw new Error("System telemetry is available only to the AsterForge desktop window.");
+  return readSystemTelemetry();
 });
 
 // ── Backend stack ─────────────────────────────────────────────────────────────
