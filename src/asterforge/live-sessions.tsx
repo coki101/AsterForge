@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useActiveBackend } from "#/contexts/active-backend-context";
 import AgentServerConversationService from "#/api/conversation-service/agent-server-conversation-service.api";
 import { AFPanel, AFStatus } from "./workspace-widgets";
-export function LiveSessions() {
+export function useLiveSessions() {
   const active = useActiveBackend();
   const query = useQuery({
     queryKey: [
@@ -29,12 +29,32 @@ export function LiveSessions() {
     retry: false,
     meta: { disableToast: true },
   });
+  return {
+    data: query.data,
+    isLoading: query.isLoading,
+    isError: query.isError,
+    isSuccess: query.isSuccess,
+    backendId: active.backend.id,
+    available: active.backend.kind === "local" && !!active.backend.host,
+  };
+}
+export function LiveSessions() {
+  const query = useLiveSessions();
+  return <SessionList query={query} />;
+}
+export function SessionList({
+  query,
+}: {
+  query: ReturnType<typeof useLiveSessions>;
+}) {
   return (
     <AFPanel
       title="Live OpenHands sessions"
       description="Latest 20 sessions from the selected local Agent Server."
     >
-      {query.isLoading ? (
+      {!query.available ? (
+        <p>Connect a local Agent Server to inspect sessions.</p>
+      ) : query.isLoading ? (
         <p>Checking server…</p>
       ) : query.isError ? (
         <p role="alert">Agent Server not available.</p>

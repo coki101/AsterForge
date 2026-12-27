@@ -23,7 +23,15 @@ export function AsterForgeSymbol({
   className?: string;
 }) {
   return (
-    <img src="/asterforge/visuals/mark.webp" alt="" aria-hidden="true" className={className} width={size} height={size} draggable={false} />
+    <img
+      src="/asterforge/studio/mark.svg"
+      alt=""
+      aria-hidden="true"
+      className={className}
+      width={size}
+      height={size}
+      draggable={false}
+    />
   );
 }
 
@@ -37,9 +45,20 @@ export function AsterForgeBrand({
   className?: string;
 }) {
   return (
-    <span className={cx("af-brand", "af-brand--" + tone, compact && "af-brand--compact", className)}>
+    <span
+      className={cx(
+        "af-brand",
+        "af-brand--" + tone,
+        compact && "af-brand--compact",
+        className,
+      )}
+    >
       <AsterForgeSymbol size={compact ? 30 : 34} className="af-brand__symbol" />
-      {!compact && <span className="af-brand__wordmark">Aster<span>Forge</span></span>}
+      {!compact && (
+        <span className="af-brand__wordmark">
+          Aster<span>Forge</span>
+        </span>
+      )}
     </span>
   );
 }
@@ -59,19 +78,34 @@ export function AFButton({
   return (
     <button
       type={type}
-      className={cx("af-button", "af-button--" + variant, "af-button--" + size, className)}
+      className={cx(
+        "af-button",
+        "af-button--" + variant,
+        "af-button--" + size,
+        className,
+      )}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? <span className="af-button__spinner" aria-hidden="true" /> : leadingIcon}
+      {loading ? (
+        <span className="af-button__spinner" aria-hidden="true" />
+      ) : (
+        leadingIcon
+      )}
       <span>{children}</span>
       {!loading && trailingIcon}
     </button>
   );
 }
 
-export function AFCard({ className, children }: { className?: string; children: ReactNode }) {
+export function AFCard({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) {
   return <section className={cx("af-card", className)}>{children}</section>;
 }
 
@@ -86,7 +120,10 @@ export function AFStatusPill({
 }) {
   return (
     <span className={cx("af-status", "af-status--" + tone)}>
-      <span className={cx("af-status__dot", pulse && "af-status__dot--pulse")} aria-hidden="true" />
+      <span
+        className={cx("af-status__dot", pulse && "af-status__dot--pulse")}
+        aria-hidden="true"
+      />
       {children}
     </span>
   );
@@ -107,12 +144,29 @@ export function AFMetricCard({
   accent?: "violet" | "blue" | "green" | "amber";
   chart?: boolean;
 }) {
-  const style = { "--af-metric-accent": "var(--af-" + accent + ")" } as CSSProperties;
+  const style = {
+    "--af-metric-accent": "var(--af-" + accent + ")",
+  } as CSSProperties;
   return (
     <div className="af-metric-card" style={style}>
-      <div className="af-metric-card__top"><span>{label}</span><span className="af-metric-card__icon">{icon}</span></div>
-      <div className="af-metric-card__value-row"><strong>{value}</strong>{delta && <span className="af-metric-card__delta">{delta}</span>}</div>
-      {chart && <svg className="af-sparkline" viewBox="0 0 180 34" preserveAspectRatio="none" aria-hidden="true"><path d="M1 27 C18 26 20 21 34 23 S55 30 68 20 S88 25 103 15 S126 20 139 11 S162 15 179 3" /></svg>}
+      <div className="af-metric-card__top">
+        <span>{label}</span>
+        <span className="af-metric-card__icon">{icon}</span>
+      </div>
+      <div className="af-metric-card__value-row">
+        <strong>{value}</strong>
+        {delta && <span className="af-metric-card__delta">{delta}</span>}
+      </div>
+      {chart && (
+        <svg
+          className="af-sparkline"
+          viewBox="0 0 180 34"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M1 27 C18 26 20 21 34 23 S55 30 68 20 S88 25 103 15 S126 20 139 11 S162 15 179 3" />
+        </svg>
+      )}
     </div>
   );
 }
@@ -132,14 +186,33 @@ export function AFSectionHeader({
 }) {
   return (
     <div className={cx("af-section-heading", className)}>
-      <div><p className="af-eyebrow">{eyebrow}</p><h2>{title}</h2>{description && <p className="af-section-heading__description">{description}</p>}</div>
+      <div>
+        <p className="af-eyebrow">{eyebrow}</p>
+        <h2>{title}</h2>
+        {description && (
+          <p className="af-section-heading__description">{description}</p>
+        )}
+      </div>
       {action && <div className="af-section-heading__action">{action}</div>}
     </div>
   );
 }
 
-export function AFIconTile({ icon, label, active = false }: { icon: ReactNode; label: string; active?: boolean }) {
-  return <span className={cx("af-icon-tile", active && "af-icon-tile--active")}><span>{icon}</span><small>{label}</small></span>;
+export function AFIconTile({
+  icon,
+  label,
+  active = false,
+}: {
+  icon: ReactNode;
+  label: string;
+  active?: boolean;
+}) {
+  return (
+    <span className={cx("af-icon-tile", active && "af-icon-tile--active")}>
+      <span>{icon}</span>
+      <small>{label}</small>
+    </span>
+  );
 }
 
 export function AFEmptyState({
@@ -155,7 +228,9 @@ export function AFEmptyState({
 }) {
   return (
     <div className="af-empty-state">
-      <span className="af-empty-state__icon" aria-hidden="true">{icon}</span>
+      <span className="af-empty-state__icon" aria-hidden="true">
+        {icon}
+      </span>
       <h3>{title}</h3>
       <p>{description}</p>
       {action && <div className="af-empty-state__action">{action}</div>}
@@ -173,7 +248,10 @@ export function AFFeedback({
   children: ReactNode;
 }) {
   return (
-    <div className={"af-feedback af-feedback--" + tone} role={tone === "danger" ? "alert" : "status"}>
+    <div
+      className={"af-feedback af-feedback--" + tone}
+      role={tone === "danger" ? "alert" : "status"}
+    >
       {title && <strong>{title}</strong>}
       <span>{children}</span>
     </div>
