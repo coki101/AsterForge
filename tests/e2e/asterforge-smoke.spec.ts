@@ -8,8 +8,12 @@ test("AsterForge dashboard renders runtime telemetry [asterforge-smoke]", async 
 
   await page.goto("/app/home");
   await expect(page.getByRole("heading", { name: "Live operations" })).toBeVisible();
-  await expect(page.getByText("AGENT SERVER")).toBeVisible();
-  await expect(page.getByText("WORKSPACE", { exact: true })).toBeVisible();
+  await expect(
+    page.locator(".af-ops-health-label").filter({ hasText: "AGENT SERVER" }),
+  ).toBeVisible();
+  await expect(
+    page.locator(".af-ops-health-label").filter({ hasText: "WORKSPACE" }),
+  ).toBeVisible();
 
   await test.info().attach("asterforge-dashboard", {
     body: await page.screenshot({ fullPage: true }),
