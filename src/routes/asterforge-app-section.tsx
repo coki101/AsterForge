@@ -44,7 +44,7 @@ function HomeView(){
 }
 
 function CommandCenterView(){
- const [tab,setTab]=useState<"Agents"|"Tasks">("Agents"),[query,setQuery]=useState(""),[status,setStatus]=useState("All"),[sort,setSort]=useState("Name A–Z"),[selected,setSelected]=useState<AgentDemo|typeof taskMonitor[number]|null>(null),[period,setPeriod]=useState("7 days");
+ const [tab,setTab]=useState<"Agents"|"Tasks">("Agents"),[query,setQuery]=useState(""),[status,setStatus]=useState("All"),[sort,setSort]=useState("Name A–Z"),[selected,setSelected]=useState<AgentDemo|TaskDemo|null>(null),[period,setPeriod]=useState("7 days");
  const filteredAgents=useMemo(()=>agentMonitor.filter(a=>(status==="All"||a.status===status)&&((a.name+" "+a.id+" "+a.kind).toLowerCase().includes(query.toLowerCase()))).sort((a,b)=>sort==="Name Z–A"?b.name.localeCompare(a.name):a.name.localeCompare(b.name)),[query,status,sort]);
  const filteredTasks=useMemo(()=>taskMonitor.filter(t=>(status==="All"||t.status===status)&&((t.name+" "+t.id+" "+t.agent).toLowerCase().includes(query.toLowerCase()))),[query,status]);
  return <div className="af-ws-stack"><AFPageTitle eyebrow="OPERATIONS / COMMAND CENTER" title="Command Center" description="Inspect the shape of your workspace and review operational records." actions={<AFDemoTag>DEMO MONITORING DATA</AFDemoTag>}/>
