@@ -602,6 +602,7 @@ export const copyText = {
   featureRange: "01 — 06",
   commandCenterEyebrow: "ASTERFORGE · COMMAND CENTER",
   localRuntimeRequired: "LOCAL RUNTIME REQUIRED",
+  openConfigurationAction: "Open configuration",
   liveOperations: "Live operations",
   runtimeTelemetryActiveSessionsAndExecutionEvents:
     "Runtime telemetry, active sessions and execution events.",
