@@ -213,7 +213,7 @@ function OperationsPanel({
           tone={toneForConnection(workspaceStatus)}
         />
         <HealthItem
-          label={copyText.defaultModel}
+          label={copyText.defaultModelLabel}
           value={defaultModel ?? "Not selected"}
           detail={defaultModel ? copyText.ollamaDefault : copyText.chooseModelInSettings}
           tone={defaultModel ? "success" : "neutral"}
