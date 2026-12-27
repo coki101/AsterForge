@@ -643,6 +643,7 @@ export const copyText = {
   eventsFromSavedExecutionHistory:
     "Events are taken from the saved execution history.",
   executionStarted: "Execution started",
+  generationComplete: "Generation complete.",
   localResponsesReady: "Local responses ready",
   localResponseComplete:
     "Local response ready · connect Ollama for model-generated replies.",
