@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { NavLink, Outlet, useLocation, Link, useNavigate } from "react-router";
 import { Bell, BookOpen, Bot, BrainCircuit, Command, Home, Menu, Search, Server, Settings2, Workflow, X, ExternalLink } from "lucide-react";
 import { AsterForgeBrand } from "#/asterforge/components";
@@ -14,7 +14,7 @@ export default function AsterForgeAppLayout() {
   const [globalQuery,setGlobalQuery]=useState("");
   const navigate=useNavigate();
   const location=useLocation();
-  const runGlobalSearch=(event:React.KeyboardEvent<HTMLInputElement>)=>{
+  const runGlobalSearch=(event:KeyboardEvent<HTMLInputElement>)=>{
     if(event.key!=="Enter")return;
     const query=globalQuery.trim().toLowerCase();
     const match=groups.flatMap(group=>group.items).find(item=>item.label.toLowerCase().includes(query));
