@@ -2,7 +2,7 @@ import { Activity, BrainCircuit, Bot, Cpu, Database } from "lucide-react";
 
 export type AgentStatus = "Draft" | "Ready" | "Paused";
 export type AgentRecord = {
-  id: string; name: string; description: string; category: string;
+  id: string; name: string; description: string; category: string; icon?: string; temperature?: number;
   model: string; tools: string[]; objective: string; instructions: string;
   status: AgentStatus; modified: string; demo?: boolean;
 };
