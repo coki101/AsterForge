@@ -1,98 +1,42 @@
-# AsterForge Workspace — Functional UI Foundation
+# AsterForge Workspace — Integration Status
 
-**Phase:** Prompt 3/5  
-**Scope:** Eight workspace sections, local interactions, reusable visualisations  
-**State:** Frontend foundation published; live services and persistence intentionally deferred
+**Branch:** `feature/asterforge-design-system`  
+**Scope:** Connect AsterForge to the existing OpenHands runtime without creating a parallel backend.
 
-## Routes and shell
+## Integration map
 
-AsterForge uses the existing React Router application and shares the design tokens and components created in Prompt 1. The public website remains at `/`; the design-system gallery remains at `/design-system`. The workspace routes are handled by a single dynamic route and share one application shell:
+| Requested capability | Implementation | Boundary / limitation |
+| --- | --- | --- |
+| Ollama | Infrastructure calls the existing `useProviderModels("ollama")` query, backed by the typed OpenHands model metadata client. Model settings are linked at `/settings/llm`. | A live catalogue requires a configured, reachable Agent Server and Ollama provider. |
+| Agent execution | AsterForge links to the native agent profile manager (`/agents`) and conversation execution surface (`/conversations`). | Agent definitions in AsterForge are browser-persisted drafts, not deployed OpenHands profiles. Deployment/execution happens in the native UI. |
+| AI Flows | AsterForge links to the native automation engine at `/automations`. | Availability depends on the active backend and the automation interface manifest. Local AsterForge workflow cards remain drafts/templates. |
+| Database | Live conversations, settings, agent profiles and automations remain owned by the connected OpenHands backend and its existing persistence layer. | No second database or schema has been introduced in the frontend repository. |
+| Persistence | AsterForge chat, agent, workflow, library metadata and configuration drafts use `usePersistentState` and browser `localStorage`. OpenHands runtime entities persist through the native backend. | Browser drafts are per-browser profile; they are not synced between devices or users. |
+| File upload | Library provides a direct route to the native conversation workspace, whose existing `uploadFilesToConversation` service uploads files with `RemoteWorkspace` and the active runtime's credentials. | Files are uploaded to a conversation workspace, not to a standalone global AsterForge bucket. |
+| Production authentication | The existing OpenHands backend registry, local session API key, Cloud bearer/cookie authentication and main-app login gate remain the authentication authority. Configuration links to backend and secret settings. | AsterForge does not introduce a second login/session system or handle raw credentials itself. |
+| Telemetry | Infrastructure reads the real active-backend connection verdict from `useBackendsHealth`. | Host CPU, memory, disk and process telemetry are not exposed by the current browser API. A permission-scoped Electron main-process bridge is still required for those metrics. |
 
-| Section | Route |
-| --- | --- |
-| Home | `/app/home` |
-| Command Center | `/app/command-center` |
-| Neural Chat | `/app/neural-chat` |
-| Agent Builder | `/app/agent-builder` |
-| AI Flows | `/app/ai-flows` |
-| Infrastructure | `/app/infrastructure` |
-| Library | `/app/library` |
-| Configuration | `/app/configuration` |
+## Code changes
 
-The sidebar adapts to a mobile drawer. Header search navigates to a matching workspace section when Enter is pressed. The notifications control is disabled until a notification source is connected.
+- `src/asterforge/use-persistent-state.ts` — guarded browser-profile persistence for AsterForge-only drafts and preferences.
+- `src/routes/asterforge-app-section.tsx` — live active-backend health, Ollama model catalogue, and links to native OpenHands execution, agent, automation, file, model, backend and secret-management surfaces.
+- `src/asterforge/asterforge.css` — presentation for live integration cards and model inventory.
+- `docs/asterforge-integrations.md` — this integration map.
 
-OpenHands routes remain in the original root layout. The workspace links to the existing Agent Canvas at `/conversations` and to its existing agents, automation and settings areas. AsterForge does not reimplement or replace those screens.
+## Security and transport
 
-## Code organisation
+- No raw agent-server `fetch` or `axios` calls have been added. Model discovery uses the existing typed client/query layer.
+- Existing OpenHands backend health probing validates the active backend and its configured authentication.
+- Secrets are managed by the native OpenHands secrets/settings UI; AsterForge does not store provider keys in its own local preferences.
+- Existing conversation upload logic uses the active backend and runtime session credentials. No credentials are placed in links or browser preferences.
 
-- `src/routes/asterforge-app-layout.tsx` — shared application shell, sidebar, header, responsive navigation and section search.
-- `src/routes/asterforge-app-section.tsx` — section-level UI, local state and interactions for the eight workspace areas.
-- `src/asterforge/workspace-data.ts` — domain types and explicitly illustrative seed records for agents, tasks, conversations, workflows, resources and services.
-- `src/asterforge/workspace-widgets.tsx` — reusable page headings, panels, status pills, forms, empty states, metrics and charts.
-- `src/asterforge/asterforge.css` — shared identity tokens plus responsive workspace styling.
+## Remaining platform-specific work
 
-No new dependencies, second SPA, second router or second Vite configuration were introduced.
+The eight product capabilities are connected to the existing OpenHands facilities where they exist. Two items cannot honestly be marked fully complete from the frontend repository alone:
 
-## Section behaviour
+1. **Hardware telemetry:** implement and permission-gate CPU, memory, disk and process metrics in the Electron main process, then expose a narrow typed IPC contract to the renderer. The current backend health monitor only reports service connectivity.
+2. **Standalone global Library storage:** current uploads are stored in the selected OpenHands conversation workspace. A shared, cross-conversation library needs a backend-owned resource API and storage contract in the OpenHands Agent Server / SDK; it must not be simulated with browser-only files.
 
-### Home
+## Validation
 
-Quick actions navigate to Neural Chat, Agent Builder, AI Flows, Infrastructure and Library. Overview values remain unavailable until a runtime provides them. Recent Activity has an explicit empty state. The activity line and distribution donut are illustrative chart examples and visibly labelled as demo data.
-
-### Command Center
-
-Agent and task tables are searchable and filterable. Agent entries can be sorted by name. Selecting a record opens an inline detail panel. Execution trends, agent activity and task-state distribution use sample data with demo labels. These rows do not represent actual OpenHands processes.
-
-### Neural Chat
-
-The conversation sidebar contains example transcripts that are labelled as examples, plus new local drafts. Users can select, rename and delete them (deletion requires confirmation). The model selector is a preparation for provider integration. Enter adds the user's text to an **unsent local draft**; Shift+Enter inserts a newline. No model request is made and no artificial assistant response is generated. Drafts are held only in component state and are not persistent.
-
-### Agent Builder
-
-The catalogue includes illustrative definitions. Users can create and edit local definitions, duplicate them and delete them with confirmation. The form covers name, description, objective, system instructions, planned model, tools, visual identity and a temperature preview. The model and temperature fields do not affect a real model; execution remains unavailable until OpenHands integration.
-
-### AI Flows
-
-Users can search, filter and sort workflow definitions; create local drafts; inspect details; duplicate and delete them. The category and status charts use the current illustrative catalogue and local draft state. Execution history is empty and the Run control is disabled because no workflow engine is connected.
-
-### Infrastructure
-
-Ollama, OpenHands, Database, AI Runtime and Background Services are shown as **Not connected**. The endpoint field is an unsaved local preview; the interface does not send a health check or network request. No credentials or secrets are accepted. Model inventory and telemetry remain unavailable. CPU, memory, storage and runtime panels explicitly show that there is no telemetry source rather than inventing measurements.
-
-### Library
-
-The catalogue supports search, category filters, sort order, grid/list layouts and a detail panel. Adding and editing creates or updates local metadata drafts only; comma-separated tags are supported. Deletion requires confirmation. No file upload, download or persistent storage is claimed.
-
-### Configuration
-
-General, appearance, AI preference, integration and advanced sections are present. Workspace name, locale, time zone, density, theme, model preference and temperature are local preview state only. The Apply Preview action reports that state without persisting it or changing model behaviour. Integration and advanced security controls remain unavailable until a backend can enforce them.
-
-## Reusable charts and data integrity
-
-`workspace-widgets.tsx` provides:
-- `AFLineChart` — trend series.
-- `AFBarChart` — category distributions.
-- `AFDonutChart` — state distributions.
-- `AFProgress` — progress/telemetry slot.
-- `AFDemoTag`, `AFPanel`, `AFPageTitle`, `AFStat`, `AFStatus`, `AFEmpty`, `AFActionButton` and `AFField`.
-
-All chart primitives label their example series as `DEMO DATA`. Example records are kept in `workspace-data.ts`; labels such as `Sample`, `Example template` and `Example resource` distinguish them from live events. Where a trusted source is absent, values are displayed as unavailable and telemetry panels use empty states.
-
-## Persistence and integrations deliberately not implemented
-
-- Ollama model discovery or inference.
-- OpenHands agent execution or task telemetry.
-- AI Flow execution.
-- Database connections or central persistence.
-- Uploading, indexing or storing library files.
-- Production authentication.
-- Persisting workspace configuration.
-- Runtime CPU, memory or storage measurements.
-
-The next integration phases can replace the seed-data boundary with actual services without replacing the section layout and reusable visual layer.
-
-## Validation status
-
-Remote repository inspection confirms the files and routes are published on `feature/asterforge-design-system`. A static review was performed for section coverage, imports, suspicious JSX self-closing syntax, and the absence of unused named imports in the new workspace modules.
-
-A TypeScript typecheck, production build, browser walkthrough and responsive screenshot tests have **not** been executed in this environment. The repository's existing `.github/workflows/ci.yml` push trigger targets `main` and release branches, not this feature branch; no Actions run or status checks were reported for the feature-branch commits. These validations remain to be run in a local checkout or a CI run authorised for this branch.
+A focused GitHub Actions workflow runs `npm ci`, translation generation, TypeScript typecheck and the production app build on pushes to this feature branch. Results must be read from the resulting Actions run; a pushed commit alone is not proof of a passing build.

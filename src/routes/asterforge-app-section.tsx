@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { useActiveBackendContext, useActiveBackend } from "#/contexts/active-backend-context";
+import { useActiveBackendContext } from "#/contexts/active-backend-context";
 import { useBackendsHealth } from "#/hooks/query/use-backends-health";
 import { useProviderModels } from "#/hooks/query/use-provider-models";
 import { usePersistentState } from "#/asterforge/use-persistent-state";
@@ -125,7 +125,6 @@ function OllamaModelInventory(){
 }
 function InfrastructureView(){
  const {backends,active}=useActiveBackendContext();
- const activeBackend=useActiveBackend();
  const health=useBackendsHealth(backends);
  const currentHealth=health[active.backend.id];
  const isConnected=currentHealth?.isConnected===true;
