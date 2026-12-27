@@ -601,8 +601,10 @@ export const copyText = {
   bodyMetrics: "400 · 1.6",
   featureRange: "01 — 06",
   commandCenterEyebrow: "ASTERFORGE · COMMAND CENTER",
+  localRuntimeRequired: "LOCAL RUNTIME REQUIRED",
   liveOperations: "Live operations",
-  runtimeTelemetryActiveSessionsAndExecutionEvents: "Runtime telemetry, active sessions and execution events.",
+  runtimeTelemetryActiveSessionsAndExecutionEvents:
+    "Runtime telemetry, active sessions and execution events.",
   liveTelemetry: "LIVE TELEMETRY",
   runtimeOffline: "RUNTIME OFFLINE",
   agentServerLabel: "AGENT SERVER",
@@ -617,22 +619,27 @@ export const copyText = {
   runtimeLabel: "RUNTIME",
   activeSessions: "Active sessions",
   localAgentServerRequired: "Connect a local Agent Server",
-  liveSessionsAppearWhenRuntimeSelected: "Live sessions appear here when a local runtime is selected.",
+  liveSessionsAppearWhenRuntimeSelected:
+    "Live sessions appear here when a local runtime is selected.",
   connectingToRuntime: "Connecting to runtime",
   checkingLatestSessionState: "Checking the latest session state.",
   runtimeUnavailable: "Runtime unavailable",
-  sessionTelemetryCouldNotBeRetrieved: "Session telemetry could not be retrieved.",
+  sessionTelemetryCouldNotBeRetrieved:
+    "Session telemetry could not be retrieved.",
   untitledSession: "Untitled session",
   updatedLabel: "Updated",
   noActiveSessions: "No active sessions",
-  startAgentToSeeRuntimeState: "Start an agent to see its live runtime state here.",
+  startAgentToSeeRuntimeState:
+    "Start an agent to see its live runtime state here.",
   createAgentAction: "Create an agent",
   monitoringLatestSessions: "Monitoring the latest",
   sessionsRefreshInterval: "sessions · refreshes every 5 seconds.",
   eventStream: "EVENT STREAM",
   recorded: "RECORDED",
   noExecutionEventsRecorded: "No execution events recorded",
-  agentWorkflowEventsWillAppear: "Agent and workflow events will appear here as they occur.",
-  eventsFromSavedExecutionHistory: "Events are taken from the saved execution history.",
+  agentWorkflowEventsWillAppear:
+    "Agent and workflow events will appear here as they occur.",
+  eventsFromSavedExecutionHistory:
+    "Events are taken from the saved execution history.",
   executionStarted: "Execution started",
 } as const;
