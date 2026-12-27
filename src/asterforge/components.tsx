@@ -23,7 +23,7 @@ export function AsterForgeSymbol({
   className?: string;
 }) {
   return (
-    <img src="/asterforge-mark.svg" alt="" aria-hidden="true" className={className} width={size} height={size} draggable={false} />
+    <img src="/asterforge/visuals/mark.webp" alt="" aria-hidden="true" className={className} width={size} height={size} draggable={false} />
   );
 }
 

@@ -686,3 +686,47 @@
   .af-ws-config-nav { flex-wrap:wrap; overflow:visible; position:static; }
   .af-ws-config-nav a { padding:7px; font-size:12px; }
 }
+
+/* Static studio plates with a continuous fade into the existing surfaces. */
+.af-theme .af-public-hero::before {
+  inset: -4% -8% -4% 0;
+  background: linear-gradient(90deg,#090b14 5%,#0d1020aa 52%,#090b1444),
+    var(--af-lab) center right / cover;
+  mask-image: radial-gradient(ellipse 52% 55% at 61% 50%, #000 25%, transparent);
+}
+.af-core-figure .af-core-art { width:99%; top:11%; }
+.af-ws-home-hero::before {
+  background:linear-gradient(95deg,#101523 16%,#16152b88 75%,#101423bc), var(--af-neural) center / cover;
+}
+.af-ws-home-emblem .af-core-art { width:95%; height:205px; }
+.af-app-sidebar {
+  background:linear-gradient(#101421ed,#101421d9),var(--af-metal) center / cover;
+}
+.af-public-capability {
+  background:linear-gradient(20deg,#101520 33%,#121724aa),var(--af-server) center / cover;
+}
+.af-public-cta {
+  background:linear-gradient(90deg,#101422 20%,#10142377),var(--af-vault) center / cover;
+}
+.af-theme {
+  --af-lab:url("/asterforge/visuals/scenes/lab.webp");
+  --af-neural:url("/asterforge/visuals/scenes/neural.webp");
+  --af-metal:url("/asterforge/visuals/scenes/metal.webp");
+  --af-server:url("/asterforge/visuals/scenes/server.webp");
+  --af-vault:url("/asterforge/visuals/scenes/vault.webp");
+}
+@media (max-width:760px) {
+  .af-theme {
+    --af-lab:url("/asterforge/visuals/scenes/lab-small.webp");
+    --af-neural:url("/asterforge/visuals/scenes/neural-small.webp");
+    --af-metal:url("/asterforge/visuals/scenes/metal-small.webp");
+    --af-server:url("/asterforge/visuals/scenes/server-small.webp");
+    --af-vault:url("/asterforge/visuals/scenes/vault-small.webp");
+  }
+  .af-ws-home-emblem .af-core-art { width:112%; height:auto; }
+  .af-core-figure .af-core-art { top:3%; width:96%; }
+}
+/* Reserve space for the header emblem beside long tablet breadcrumbs. */
+@media (min-width:761px) and (max-width:860px) {
+  .af-app-search input { width:clamp(86px, calc(100vw - 676px), 145px); }
+}

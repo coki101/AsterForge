@@ -177,7 +177,7 @@ export function NeuralChatView() {
       </aside>
       <section className="af-ws-chat-main">
         <header>
-          <ModuleArt className="af-chat-title-art" module="neural-chat"/>
+          <ModuleArt variant="illustration" className="af-chat-title-art" module="neural-chat"/>
           <div className="af-chat-title-copy">
             <p className="af-eyebrow">NEURAL CHAT</p>
             <h2>{active?.title ?? "New conversation"}</h2>
@@ -274,7 +274,7 @@ export function NeuralChatView() {
           )}
           {!active?.messages.length && !busy && (
             <AFEmpty
-              icon={<ModuleArt module="neural-chat"/>}
+              icon={<ModuleArt variant="card" module="neural-chat"/>}
               title="Start a conversation"
               description="Choose an installed Ollama model and send a message."
             />

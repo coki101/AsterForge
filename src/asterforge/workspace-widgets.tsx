@@ -5,7 +5,7 @@ export function AFDemoTag({children="DEMO DATA"}:{children?:ReactNode}){
  return <span className="af-ws-demo">{children}</span>;
 }
 export function AFPageTitle({eyebrow,title,description,actions,module}:{eyebrow:string;title:string;description:string;actions?:ReactNode;module?:ModuleArtwork}){
- return <div className="af-ws-page-title"><div className="af-ws-title-copy"><p className="af-eyebrow">{eyebrow}</p><h1>{title}</h1><p>{description}</p></div>{module&&<ModuleArt className="af-title-art" module={module}/>} {actions&&<div className="af-ws-page-actions">{actions}</div>}</div>;
+ return <div className="af-ws-page-title"><div className="af-ws-title-copy"><p className="af-eyebrow">{eyebrow}</p><h1>{title}</h1><p>{description}</p></div>{module&&<ModuleArt variant="illustration" className="af-title-art" module={module}/>} {actions&&<div className="af-ws-page-actions">{actions}</div>}</div>;
 }
 export function AFPanel({title,description,action,children,className=""}:{title:string;description?:string;action?:ReactNode;children:ReactNode;className?:string}){
  return <section className={"af-ws-panel "+className}><div className="af-ws-panel-head"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{action}</div>{children}</section>;

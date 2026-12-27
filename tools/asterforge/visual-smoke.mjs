@@ -17,9 +17,11 @@ try {
     const context=await browser.newContext({viewport:{width:screen.width,height:screen.height},deviceScaleFactor:1});
     await context.route("**/*",route => /(?:posthog\.com|z\.openhands\.dev)/.test(route.request().url()) ? route.abort() : route.continue());
     const page=await context.newPage();
-    for (const route of screen.overview ? routes.slice(0,2) : routes) {
+    for (const route of routes) {
       const file=route.replaceAll("/","-")||"public";
       const errors=[];
+      const checkAsset=response=>{ if(response.url().includes("/asterforge/visuals/") && !response.ok()) errors.push(response.url()); };
+      page.on("response",checkAsset);
       const onError=error=>errors.push(String(error));
       page.on("pageerror",onError);
       await page.goto(base+"/"+route,{waitUntil:"domcontentloaded",timeout:30000});
@@ -43,6 +45,7 @@ try {
       results.push({screen:screen.name,route:"/"+route,pass,...data,errors});
       await page.screenshot({path:output+"/"+screen.name+"-"+file+".png",animations:"disabled",fullPage:false});
       page.off("pageerror",onError);
+      page.off("response",checkAsset);
       console.log(screen.name,route||"/",JSON.stringify({pass,...data,errors}));
     }
     if (!screen.overview) {
@@ -59,5 +62,5 @@ try {
   await writeFile(output+"/results.json",JSON.stringify(results,null,2));
   await browser.close();
 }
-assert.equal(results.length,22);
+assert.equal(results.length,screens.length*routes.length);
 assert.ok(results.every(result=>result.pass),"Visual smoke detected a broken asset, animation, overflow, or page error.");
