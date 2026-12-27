@@ -35,7 +35,7 @@ function isActiveSession(session: LiveSession) {
   return status === "running" || status === "waiting_for_confirmation";
 }
 
-function toneForSession(status: string | null) : OperationTone {
+function toneForSession(status: string | null | undefined): OperationTone {
   const value = (status ?? "").toLowerCase();
   if (value === "running" || value === "finished") return "success";
   if (value === "waiting_for_confirmation" || value === "queued" || value === "paused") return "warning";
@@ -46,7 +46,7 @@ function toneForSession(status: string | null) : OperationTone {
 function toneForConnection(status: string): OperationTone {
   if (/connected|available|postgresql/i.test(status)) return "success";
   if (/error|unavailable|disconnected/i.test(status)) return "danger";
-  if (/browser.only|checking|connecting|saving|loading/i.test(status)) return "warning";
+  if (/browser|checking|connecting|saving|loading/i.test(status)) return "warning";
   return "neutral";
 }
 
@@ -71,7 +71,7 @@ function buildOperationEvents(history: ExecutionRecord[]): OperationEvent[] {
       {
         id: record.id + ":started",
         at: record.startedAt,
-        title: "Execution started",
+        title: copyText.executionStarted,
         detail: record.name + " · " + record.kind,
         tone: "neutral",
       },
@@ -97,7 +97,7 @@ function buildOperationEvents(history: ExecutionRecord[]): OperationEvent[] {
       lifecycle.push({
         id: record.id + ":finished",
         at: record.finishedAt,
-        title: "Execution " + record.status.toLowerCase(),
+        title: copyText.execution + " " + record.status.toLowerCase(),
         detail: record.name + " · " + record.kind,
         tone: record.status === "Completed"
           ? "success"
@@ -181,29 +181,29 @@ function OperationsPanel({
     <section className="af-ops" aria-label="AsterForge operations center">
       <div className="af-ops-heading">
         <div>
-          <p className="af-ops-eyebrow">ASTERFORGE · COMMAND CENTER</p>
-          <h2>Live operations</h2>
+          <p className="af-ops-eyebrow">{copyText.commandCenterEyebrow}</p>
+          <h2>{copyText.liveOperations}</h2>
           <p className="af-ops-subtitle">
-            Runtime telemetry, active sessions and execution events.
+            {copyText.runtimeTelemetryActiveSessionsAndExecutionEvents}
           </p>
         </div>
         <div className={"af-ops-live" + (liveReady ? " is-live" : "")} role="status">
           <span aria-hidden="true" />
-          {liveReady ? "LIVE TELEMETRY" : sessionsError ? "RUNTIME OFFLINE" : "CONNECTING"}
+          {liveReady ? copyText.liveTelemetry : sessionsError ? copyText.runtimeOffline : copyText.connecting}
         </div>
       </div>
 
       <div className="af-ops-health">
         <HealthItem
-          label="AGENT SERVER"
+          label={copyText.agentServerLabel}
           value={serverStatus}
-          detail={sessionsAvailable ? "Session endpoint" : "Select a local runtime"}
+          detail={sessionsAvailable ? copyText.sessionEndpoint : copyText.selectLocalRuntime}
           tone={toneForConnection(serverStatus)}
         />
         <HealthItem
           label="OLLAMA"
           value={ollamaStatus}
-          detail={modelCount === null ? "Model catalogue unavailable" : modelCount + " installed models"}
+          detail={modelCount === null ? copyText.modelCatalogueUnavailable : modelCount + copyText.installedModels}
           tone={toneForConnection(ollamaStatus)}
         />
         <HealthItem
@@ -213,9 +213,9 @@ function OperationsPanel({
           tone={toneForConnection(workspaceStatus)}
         />
         <HealthItem
-          label="DEFAULT MODEL"
+          label={copyText.defaultModel}
           value={defaultModel ?? "Not selected"}
-          detail={defaultModel ? "Ollama default" : "Choose a model in settings"}
+          detail={defaultModel ? copyText.ollamaDefault : copyText.chooseModelInSettings}
           tone={defaultModel ? "success" : "neutral"}
         />
       </div>
@@ -224,22 +224,22 @@ function OperationsPanel({
         <section className="af-ops-panel">
           <div className="af-ops-panel-heading">
             <div>
-              <span className="af-ops-section-label">RUNTIME</span>
-              <h3>Active sessions</h3>
+              <span className="af-ops-section-label">{copyText.runtimeLabel}</span>
+              <h3>{copyText.activeSessions}</h3>
             </div>
             <span className="af-ops-count">{activeSessions.length.toString().padStart(2, "0")}</span>
           </div>
           {!sessionsAvailable ? (
             <div className="af-ops-empty">
               <Server aria-hidden="true" />
-              <strong>Connect a local Agent Server</strong>
-              <span>Live sessions appear here when a local runtime is selected.</span>
+              <strong>{copyText.localAgentServerRequired}</strong>
+              <span>{copyText.liveSessionsAppearWhenRuntimeSelected}</span>
               <Link to="/app/configuration">Open configuration <ArrowUpRight size={14} /></Link>
             </div>
           ) : sessionsLoading && sessions.length === 0 ? (
-            <div className="af-ops-empty"><Activity aria-hidden="true" /><strong>Connecting to runtime</strong><span>Checking the latest session state.</span></div>
+            <div className="af-ops-empty"><Activity aria-hidden="true" /><strong>{copyText.connectingToRuntime}</strong><span>{copyText.checkingLatestSessionState}</span></div>
           ) : sessionsError ? (
-            <div className="af-ops-empty"><Server aria-hidden="true" /><strong>Runtime unavailable</strong><span>Session telemetry could not be retrieved.</span></div>
+            <div className="af-ops-empty"><Server aria-hidden="true" /><strong>{copyText.runtimeUnavailable}</strong><span>{copyText.sessionTelemetryCouldNotBeRetrieved}</span></div>
           ) : activeSessions.length ? (
             <div className="af-ops-session-list">
               {activeSessions.slice(0, 5).map((session) => (
@@ -250,12 +250,12 @@ function OperationsPanel({
                 >
                   <span className="af-ops-session-icon"><Bot size={19} aria-hidden="true" /></span>
                   <span className="af-ops-session-copy">
-                    <strong>{session.title || "Untitled session"}</strong>
-                    <small>{session.id.slice(0, 12)} · Updated {clockTime(session.updated)}</small>
+                    <strong>{session.title || copyText.untitledSession}</strong>
+                    <small>{session.id.slice(0, 12)} · {copyText.updatedLabel} {clockTime(session.updated)}</small>
                   </span>
                   <span className={"af-ops-session-status af-ops-session-status--" + toneForSession(session.status)}>
                     <i aria-hidden="true" />
-                    {(session.status ?? "Unknown").replaceAll("_", " ")}
+                    {(session.status ?? copyText.unknown).replace(/_/g, " ")}
                   </span>
                   <ArrowUpRight className="af-ops-session-arrow" size={15} aria-hidden="true" />
                 </Link>
@@ -264,23 +264,23 @@ function OperationsPanel({
           ) : (
             <div className="af-ops-empty">
               <Bot aria-hidden="true" />
-              <strong>No active sessions</strong>
-              <span>Start an agent to see its live runtime state here.</span>
-              <Link to="/app/agent-builder?create">Create an agent <ArrowUpRight size={14} /></Link>
+              <strong>{copyText.noActiveSessions}</strong>
+              <span>{copyText.startAgentToSeeRuntimeState}</span>
+              <Link to="/app/agent-builder?create">{copyText.createAgentAction} <ArrowUpRight size={14} /></Link>
             </div>
           )}
           {sessions.length > 0 && (
-            <p className="af-ops-footnote">Monitoring the latest {sessions.length} sessions · refreshes every 5 seconds.</p>
+            <p className="af-ops-footnote">{copyText.monitoringLatestSessions} {sessions.length} {copyText.sessionsRefreshInterval}</p>
           )}
         </section>
 
         <section className="af-ops-panel">
           <div className="af-ops-panel-heading">
             <div>
-              <span className="af-ops-section-label">EVENT STREAM</span>
+              <span className="af-ops-section-label">{copyText.eventStream}</span>
               <h3>Recent activity</h3>
             </div>
-            <span className="af-ops-stream-mark"><Activity size={14} aria-hidden="true" /> RECORDED</span>
+            <span className="af-ops-stream-mark"><Activity size={14} aria-hidden="true" /> {copyText.recorded}</span>
           </div>
           {events.length ? (
             <div className="af-ops-event-list" aria-live="polite">
@@ -298,11 +298,11 @@ function OperationsPanel({
           ) : (
             <div className="af-ops-empty af-ops-empty--compact">
               <Activity aria-hidden="true" />
-              <strong>No execution events recorded</strong>
-              <span>Agent and workflow events will appear here as they occur.</span>
+              <strong>{copyText.noExecutionEventsRecorded}</strong>
+              <span>{copyText.agentWorkflowEventsWillAppear}</span>
             </div>
           )}
-          <p className="af-ops-footnote">Events are taken from the saved execution history.</p>
+          <p className="af-ops-footnote">{copyText.eventsFromSavedExecutionHistory}</p>
         </section>
       </div>
     </section>
@@ -614,7 +614,7 @@ export function HomeView() {
   );
   const cards = [
     {
-      title: "Active sessions",
+      title: copyText.activeSessions,
       icon: Bot,
       value: live ? activeSessions.length : null,
       info: live ? "Running or awaiting approval" : "Runtime unavailable",
