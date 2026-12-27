@@ -10,15 +10,7 @@ export default [
   index("routes/asterforge-public.tsx"),
   route("design-system", "routes/asterforge-design-system.tsx"),
   route("app", "routes/asterforge-app-layout.tsx", [
-    index("routes/asterforge-app-section.tsx"),
-    route("home", "routes/asterforge-app-section.tsx"),
-    route("command-center", "routes/asterforge-app-section.tsx"),
-    route("neural-chat", "routes/asterforge-app-section.tsx"),
-    route("agent-builder", "routes/asterforge-app-section.tsx"),
-    route("ai-flows", "routes/asterforge-app-section.tsx"),
-    route("infrastructure", "routes/asterforge-app-section.tsx"),
-    route("library", "routes/asterforge-app-section.tsx"),
-    route("configuration", "routes/asterforge-app-section.tsx"),
+    route(":section", "routes/asterforge-app-section.tsx"),
   ]),
   layout("routes/root-layout.tsx", [
     route("conversations", "routes/home.tsx"),

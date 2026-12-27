@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, Link } from "react-router";
-import { Activity, Bell, BookOpen, Bot, BrainCircuit, Command, Cpu, Home, Menu, Search, Server, Settings2, Workflow, X, ExternalLink } from "lucide-react";
+import { Bell, BookOpen, Bot, BrainCircuit, Command, Home, Menu, Search, Server, Settings2, Workflow, X, ExternalLink } from "lucide-react";
 import { AsterForgeBrand } from "#/asterforge/components";
 import "./asterforge.css";
 
