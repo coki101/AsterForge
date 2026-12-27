@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { MetaFunction } from "react-router";
 import {
   Activity, ArrowRight, ArrowUpRight, BookOpen, Bot, Check, CheckCircle2,
-  ChevronDown, Command, Cpu, Database, GitBranch, Home, Layers3,
+  ChevronDown, Command, Cpu, Database, Home, Layers3,
   MessageSquare, Play, Plus, Rocket, Server, Settings2, ShieldCheck,
   Sparkles, Workflow, Zap,
 } from "lucide-react";
