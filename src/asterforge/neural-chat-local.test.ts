@@ -22,7 +22,9 @@ describe("createLocalChatReply", () => {
 
   it("supports English conversations", () => {
     expect(createLocalChatReply("Hello")).toMatch(/Hello!/);
-    expect(createLocalChatReply("I need help with code")).toContain("reproduce the behaviour");
+    expect(createLocalChatReply("I need help with code")).toContain(
+      "reproduce the behaviour",
+    );
   });
 
   it("handles empty input safely", () => {
