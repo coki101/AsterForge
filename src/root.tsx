@@ -327,8 +327,8 @@ export const links: LinksFunction = () => [
 ];
 
 export const meta: MetaFunction = () => [
-  { title: "OpenHands" },
-  { name: "description", content: "Let's Start Building!" },
+  { title: "AsterForge — AI Agent Platform" },
+  { name: "description", content: "Build, orchestrate and scale AI agents with AsterForge." },
 ];
 
 export default function App() {

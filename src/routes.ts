@@ -6,6 +6,8 @@ import {
 } from "@react-router/dev/routes";
 
 export default [
+  // Product identity and component reference, outside the OpenHands workspace shell.
+  route("design-system", "routes/asterforge-design-system.tsx"),
   layout("routes/root-layout.tsx", [
     index("routes/index-home.tsx"),
     route("conversations", "routes/home.tsx"),
