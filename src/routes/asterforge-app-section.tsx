@@ -17,7 +17,7 @@ import {
   AFLineChart, AFPageTitle, AFPanel, AFStat, AFStatus,
 } from "#/asterforge/workspace-widgets";
 
-import { agentsSeed, flowsSeed, librarySeed, services, agentMonitor, taskMonitor, initialConversations } from "#/asterforge/workspace-data";
+import { agentsSeed, flowsSeed, librarySeed, agentMonitor, taskMonitor, initialConversations } from "#/asterforge/workspace-data";
 import type { AgentRecord, AgentRecordFilter, FlowRecord, FlowFilter, AgentDemo, TaskDemo } from "#/asterforge/workspace-data";
 function DemoNotice({children="Demonstration content only. Nothing here is connected to a live service."}:{children?:ReactNode}){
  return <div className="af-ws-notice"><Sparkles size={15}/><span>{children}</span><AFDemoTag/></div>;
@@ -158,7 +158,7 @@ function LibraryView(){
 }
 
 function ConfigurationView(){
- const [workspace,setWorkspace]=usePersistentState("asterforge:config:workspace","AsterForge Workspace"),[language,setLanguage]=usePersistentState("asterforge:config:language","English"),[timezone,setTimezone]=usePersistentState("asterforge:config:timezone","Europe/Madrid"),[density,setDensity]=usePersistentState("asterforge:config:density","Comfortable"),[theme,setTheme]=usePersistentState("asterforge:config:theme","Dark cinematic"),[model,setModel]=usePersistentState("asterforge:config:model","Not selected"),[temperature,setTemperature]=usePersistentState("asterforge:config:temperature",0.7),[notice,setNotice]=useState("");
+ const [workspace,setWorkspace]=usePersistentState("asterforge:config:workspace","AsterForge Workspace"),[language,setLanguage]=usePersistentState("asterforge:config:language","English"),[timezone,setTimezone]=usePersistentState("asterforge:config:timezone","Europe/Madrid"),[density,setDensity]=usePersistentState("asterforge:config:density","Comfortable"),[theme,setTheme]=usePersistentState("asterforge:config:theme","Dark cinematic"),[notice,setNotice]=useState("");
  return <div className="af-ws-stack"><AFPageTitle eyebrow="SYSTEM / WORKSPACE PREFERENCES" title="Configuration" description="Manage AsterForge browser preferences and open the authenticated OpenHands controls for runtime settings."/><DemoNotice>AsterForge display preferences persist in this browser profile. Model, credentials, authentication and runtime settings are owned by OpenHands and are configured in its native settings pages.</DemoNotice>
  <div className="af-ws-config-layout"><nav className="af-ws-config-nav" aria-label="Configuration sections"><a href="#general" className="is-active">General</a><a href="#appearance">Appearance</a><a href="#ai-preferences">AI preferences</a><a href="#integrations">Integrations</a><a href="#advanced">Advanced</a></nav><div className="af-ws-config-content">
  <AFPanel title="General" description="Name and locale preferences for this browser profile."><div id="general" className="af-ws-form"><AFField label="Workspace name"><input value={workspace} onChange={e=>setWorkspace(e.target.value)}/></AFField><div className="af-ws-form-grid"><AFField label="Language"><select value={language} onChange={e=>setLanguage(e.target.value)}><option>English</option><option>Español</option><option>Català</option></select></AFField><AFField label="Time zone"><select value={timezone} onChange={e=>setTimezone(e.target.value)}><option>Europe/Madrid</option><option>UTC</option><option>Europe/London</option><option>America/New_York</option></select></AFField></div></div></AFPanel>
