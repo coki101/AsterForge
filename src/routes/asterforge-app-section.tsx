@@ -1,3 +1,5 @@
+import { copyText } from "#/asterforge/messages";
+import { randomUUID } from "#/utils/random-uuid";
 import {
   useWorkspaceMetrics,
   useWorkspaceHealth,
@@ -76,6 +78,14 @@ import type {
   FlowRecord,
   FlowFilter,
 } from "#/asterforge/workspace-data";
+const profileSymbols = [
+  "Bot",
+  "BrainCircuit",
+  "Sparkles",
+  "Workflow",
+  "Code2",
+] as const;
+
 function DemoNotice({
   children = "Workspace information.",
 }: {
@@ -109,7 +119,7 @@ function SearchBox({
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Clear search"
+          aria-label={copyText.clearSearch}
         >
           <X size={13} />
         </button>
@@ -165,7 +175,7 @@ function Modal({
       >
         <header>
           <h2 id="af-modal-title">{title}</h2>
-          <button onClick={onClose} aria-label="Close dialog">
+          <button onClick={onClose} aria-label={copyText.closeDialog}>
             <X size={17} />
           </button>
         </header>
@@ -183,9 +193,10 @@ function WorkspaceCharts({
   error,
 }: ReturnType<typeof useWorkspaceMetrics>) {
   const [period, setPeriod] = useState("7 days");
+  const [today] = useState(Date.now);
   const days = period === "30 days" ? 30 : 7;
   const dates = Array.from({ length: days }, (_, i) =>
-    new Date(Date.now() - (days - 1 - i) * 86400000).toISOString().slice(0, 10),
+    new Date(today - (days - 1 - i) * 86400000).toISOString().slice(0, 10),
   );
   const points = dates.map(
     (day) => data?.trend.find((r) => r.day === day)?.count ?? 0,
@@ -193,11 +204,11 @@ function WorkspaceCharts({
   return (
     <div className="af-ws-two-col">
       <AFPanel
-        title="Workspace activity"
+        title={copyText.workspaceActivity}
         description="Recorded workspace saves per UTC day"
         action={
           <SelectBox
-            label="Period"
+            label={copyText.period}
             value={period}
             onChange={setPeriod}
             options={["7 days", "30 days"]}
@@ -213,18 +224,18 @@ function WorkspaceCharts({
         ) : (
           <AFEmpty
             icon={<Activity />}
-            title="Not available"
+            title={copyText.notAvailable}
             description={error || "Checking database…"}
           />
         )}
       </AFPanel>
       <AFPanel
-        title="Execution status"
+        title={copyText.executionStatus}
         description="Last observed status, not live server telemetry"
       >
         {data?.executions.length ? (
           <AFDonutChart
-            title="Observed runs"
+            title={copyText.observedRuns}
             subtitle={
               "Updated " + new Date(data.updatedAt).toLocaleTimeString()
             }
@@ -239,7 +250,7 @@ function WorkspaceCharts({
         ) : (
           <AFEmpty
             icon={<Workflow />}
-            title={data ? "No recorded executions" : "Not available"}
+            title={data ? copyText.noRecordedExecutions : copyText.notAvailable}
             description={
               error || "Run an agent or workflow to populate history."
             }
@@ -277,33 +288,33 @@ function CommandCenterView() {
     <div className="af-ws-stack">
       <AFPageTitle
         eyebrow="OPERATIONS / COMMAND CENTER"
-        title="Command Center"
+        title={copyText.commandCenter2}
         module="command-center"
         description="Monitor native live sessions and saved workspace operations."
       />
       <div className="af-ws-stats-grid af-ws-stats-grid--four">
         <AFStat
-          label="Saved agents"
+          label={copyText.savedAgents}
           value={String(agents.length)}
           detail="Workspace definitions"
           icon={<Bot />}
         />
         <AFStat
-          label="Recorded runs"
+          label={copyText.recordedRuns}
           value={String(runs.length)}
           detail="Last observed"
           tone="blue"
           icon={<Activity />}
         />
         <AFStat
-          label="Completed"
+          label={copyText.completed}
           value={String(runs.filter((r) => r.status === "Completed").length)}
           detail="Observed completions"
           tone="green"
           icon={<CheckCircle2 />}
         />
         <AFStat
-          label="Failed"
+          label={copyText.failed}
           value={String(runs.filter((r) => r.status === "Failed").length)}
           detail="Observed failures"
           tone="amber"
@@ -313,11 +324,11 @@ function CommandCenterView() {
       <WorkspaceCharts data={metrics} error={error} />
       <LiveSessions />
       <AFPanel
-        title="Agent activity by category"
+        title={copyText.agentActivityByCategory}
         description="Saved agent definitions by category"
       >
         <AFBarChart
-          title="Agent definitions"
+          title={copyText.agentDefinitions}
           items={[...new Set(agents.map((a) => a.category))].map((c, i) => ({
             label: c,
             value: agents.filter((a) => a.category === c).length,
@@ -326,7 +337,7 @@ function CommandCenterView() {
         />
       </AFPanel>
       <AFPanel
-        title="Operations registry"
+        title={copyText.operationsRegistry}
         description={
           metrics
             ? "Database updated " + new Date(metrics.updatedAt).toLocaleString()
@@ -334,7 +345,7 @@ function CommandCenterView() {
         }
         action={
           <SelectBox
-            label="View"
+            label={copyText.view}
             value={tab}
             onChange={setTab}
             options={["Agents", "Tasks"]}
@@ -345,7 +356,7 @@ function CommandCenterView() {
           <SearchBox value={query} onChange={setQuery} />
           {tab === "Tasks" ? (
             <SelectBox
-              label="Status"
+              label={copyText.status}
               value={status}
               onChange={setStatus}
               options={[
@@ -360,7 +371,7 @@ function CommandCenterView() {
             />
           ) : (
             <SelectBox
-              label="Sort"
+              label={copyText.sort}
               value={sort}
               onChange={setSort}
               options={["Name A–Z", "Name Z–A"]}
@@ -372,9 +383,9 @@ function CommandCenterView() {
             <table className="af-ws-table">
               <thead>
                 <tr>
-                  <th>Agent</th>
-                  <th>Category</th>
-                  <th>State</th>
+                  <th>{copyText.agent}</th>
+                  <th>{copyText.category}</th>
+                  <th>{copyText.state}</th>
                 </tr>
               </thead>
               <tbody>
@@ -387,18 +398,20 @@ function CommandCenterView() {
                 ))}
               </tbody>
             </table>
-            {!agentList.length && <TableEmpty label="No agent definitions." />}
+            {!agentList.length && (
+              <TableEmpty label={copyText.noAgentDefinitions} />
+            )}
           </div>
         ) : (
           <div className="af-ws-table-wrap">
             <table className="af-ws-table">
               <thead>
                 <tr>
-                  <th>Execution</th>
-                  <th>Kind</th>
-                  <th>Last observed</th>
-                  <th>Started</th>
-                  <th>Session</th>
+                  <th>{copyText.execution}</th>
+                  <th>{copyText.kind}</th>
+                  <th>{copyText.lastObserved2}</th>
+                  <th>{copyText.started}</th>
+                  <th>{copyText.session}</th>
                 </tr>
               </thead>
               <tbody>
@@ -410,7 +423,9 @@ function CommandCenterView() {
                     <td>{new Date(r.startedAt).toLocaleString()}</td>
                     <td>
                       {r.session ? (
-                        <Link to={"/conversations/" + r.session}>Open</Link>
+                        <Link to={"/conversations/" + r.session}>
+                          {copyText.open}
+                        </Link>
                       ) : (
                         "—"
                       )}
@@ -420,7 +435,7 @@ function CommandCenterView() {
               </tbody>
             </table>
             {!visible.length && (
-              <TableEmpty label="No recorded executions match." />
+              <TableEmpty label={copyText.noRecordedExecutionsMatch} />
             )}
           </div>
         )}
@@ -507,7 +522,7 @@ function AgentBuilderView() {
     if (!selected) return;
     const item = {
       ...selected,
-      id: "AG-LOCAL-" + Date.now(),
+      id: "AG-LOCAL-" + randomUUID(),
       name: selected.name + " copy",
       status: "Draft" as const,
       demo: false,
@@ -538,40 +553,41 @@ function AgentBuilderView() {
     <div className="af-ws-stack">
       <AFPageTitle
         eyebrow="BUILD / AGENT WORKSHOP"
-        title="Agent Builder"
+        title={copyText.agentBuilder}
         module="agent-builder"
         description="Draft specifications here or manage and execute real OpenHands agent profiles."
         actions={
           <>
             <Link className="af-ws-button af-ws-button--secondary" to="/agents">
-              Manage live agents <ArrowUpRight size={14} />
+              {copyText.manageLiveAgents} <ArrowUpRight size={14} />
             </Link>
             <AFActionButton variant="primary" onClick={openNew}>
-              <Plus size={15} /> New agent
+              <Plus size={15} /> {copyText.newAgent}
             </AFActionButton>
           </>
         }
       />
       <DemoNotice>
-        Definitions use the configured workspace storage. Execute using a
-        restricted native OpenHands profile and an installed local model.
+        {
+          copyText.definitionsUseTheConfiguredWorkspaceStorageExecuteUsingARestricted
+        }
       </DemoNotice>
       <div className="af-ws-stats-grid af-ws-stats-grid--three">
         <AFStat
-          label="Definitions in view"
+          label={copyText.definitionsInView}
           value={String(agents.length)}
           detail="Saved agent definitions"
           icon={<Bot />}
         />
         <AFStat
-          label="Ready to configure"
+          label={copyText.readyToConfigure}
           value={String(agents.filter((a) => a.status === "Ready").length)}
           detail="No runtime execution"
           tone="green"
           icon={<CheckCircle2 />}
         />
         <AFStat
-          label="Drafts"
+          label={copyText.drafts}
           value={String(agents.filter((a) => a.status === "Draft").length)}
           detail="Current local view"
           tone="amber"
@@ -579,11 +595,11 @@ function AgentBuilderView() {
         />
       </div>
       <AFPanel
-        title="Agent definitions by category"
+        title={copyText.agentDefinitionsByCategory}
         description="Counts from saved agent definitions."
       >
         <AFBarChart
-          title="Category distribution"
+          title={copyText.categoryDistribution}
           items={[
             {
               label: "Research",
@@ -610,18 +626,18 @@ function AgentBuilderView() {
       </AFPanel>
       <div className="af-ws-split">
         <AFPanel
-          title="Agent catalogue"
+          title={copyText.agentCatalogue}
           description="Search and select a definition."
-          action={<AFDemoTag>WORKSPACE RECORDS</AFDemoTag>}
+          action={<AFDemoTag>{copyText.workspaceRecords}</AFDemoTag>}
         >
           <div className="af-ws-toolbar">
             <SearchBox
               value={query}
               onChange={setQuery}
-              placeholder="Search agents"
+              placeholder={copyText.searchAgents}
             />
             <SelectBox
-              label="Status"
+              label={copyText.status}
               value={filter}
               onChange={(v) => setFilter(v as AgentRecordFilter)}
               options={["All", "Draft", "Ready", "Paused"]}
@@ -651,12 +667,14 @@ function AgentBuilderView() {
               </button>
             ))}
             {!visible.length && (
-              <TableEmpty label="No agent definitions match the current filters." />
+              <TableEmpty
+                label={copyText.noAgentDefinitionsMatchTheCurrentFilters}
+              />
             )}
           </div>
         </AFPanel>
         <AFPanel
-          title="Definition details"
+          title={copyText.definitionDetails}
           description="Review the selected specification."
           action={
             selected && (
@@ -681,53 +699,53 @@ function AgentBuilderView() {
               </div>
               <dl>
                 <div>
-                  <dt>Identifier</dt>
+                  <dt>{copyText.identifier}</dt>
                   <dd>{selected.id}</dd>
                 </div>
                 <div>
-                  <dt>Category</dt>
+                  <dt>{copyText.category}</dt>
                   <dd>{selected.category}</dd>
                 </div>
                 <div>
-                  <dt>Planned model</dt>
+                  <dt>{copyText.plannedModel}</dt>
                   <dd>{selected.model}</dd>
                 </div>
                 <div>
-                  <dt>Visual identity</dt>
-                  <dd>{selected.icon || "Bot"}</dd>
+                  <dt>{copyText.visualIdentity}</dt>
+                  <dd>{selected.icon || profileSymbols[0]}</dd>
                 </div>
                 <div>
-                  <dt>Temperature preview</dt>
+                  <dt>{copyText.temperaturePreview}</dt>
                   <dd>{(selected.temperature ?? 0.7).toFixed(1)}</dd>
                 </div>
                 <div>
-                  <dt>Tools</dt>
-                  <dd>{selected.tools.join(", ") || "None selected"}</dd>
+                  <dt>{copyText.tools}</dt>
+                  <dd>{selected.tools.join(", ") || copyText.noneSelected}</dd>
                 </div>
                 <div>
-                  <dt>Modified</dt>
+                  <dt>{copyText.modified}</dt>
                   <dd>{selected.modified}</dd>
                 </div>
               </dl>
               <div className="af-ws-detail-block">
-                <b>Objective</b>
-                <p>{selected.objective || "No objective configured."}</p>
+                <b>{copyText.objective}</b>
+                <p>{selected.objective || copyText.noObjectiveConfigured}</p>
               </div>
               <div className="af-ws-detail-block">
-                <b>System instructions</b>
+                <b>{copyText.systemInstructions}</b>
                 <pre>
-                  {selected.instructions || "No instructions configured."}
+                  {selected.instructions || copyText.noInstructionsConfigured}
                 </pre>
               </div>
               <div className="af-ws-actions af-ws-wrap">
                 <AFActionButton onClick={edit}>
-                  <Settings2 size={14} /> Edit definition
+                  <Settings2 size={14} /> {copyText.editDefinition}
                 </AFActionButton>
                 <AFActionButton onClick={duplicate}>
-                  <Plus size={14} /> Duplicate
+                  <Plus size={14} /> {copyText.duplicate}
                 </AFActionButton>
                 <AFActionButton variant="danger" onClick={remove}>
-                  <Trash2 size={14} /> Delete
+                  <Trash2 size={14} /> {copyText.delete}
                 </AFActionButton>
               </div>
               <AgentLaunch key={selected.id} agent={selected} />
@@ -735,7 +753,7 @@ function AgentBuilderView() {
           ) : (
             <AFEmpty
               icon={<Bot />}
-              title="Select an agent"
+              title={copyText.selectAnAgent}
               description="Choose a definition from the catalogue or create a new draft."
             />
           )}
@@ -743,31 +761,35 @@ function AgentBuilderView() {
       </div>
       {formOpen && (
         <Modal
-          title={editing ? "Edit agent definition" : "Create agent definition"}
+          title={
+            editing
+              ? copyText.editAgentDefinition
+              : copyText.createAgentDefinition
+          }
           onClose={() => setFormOpen(false)}
         >
           <form className="af-ws-form" onSubmit={save}>
-            <AFField label="Agent name">
+            <AFField label={copyText.agentName}>
               <input
                 required
                 value={draft.name}
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, name: e.target.value }))
                 }
-                placeholder="e.g. Product Researcher"
+                placeholder={copyText.eGProductResearcher}
               />
             </AFField>
-            <AFField label="Description">
+            <AFField label={copyText.description}>
               <input
                 value={draft.description}
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, description: e.target.value }))
                 }
-                placeholder="What does this agent do?"
+                placeholder={copyText.whatDoesThisAgentDo}
               />
             </AFField>
             <div className="af-ws-form-grid">
-              <AFField label="Category">
+              <AFField label={copyText.category}>
                 <select
                   value={draft.category}
                   onChange={(e) =>
@@ -775,17 +797,17 @@ function AgentBuilderView() {
                   }
                 >
                   {[
-                    "Research",
-                    "Development",
-                    "Knowledge",
-                    "Automation",
-                    "General",
+                    copyText.research,
+                    copyText.development,
+                    copyText.knowledge,
+                    copyText.automation,
+                    copyText.general,
                   ].map((v) => (
                     <option key={v}>{v}</option>
                   ))}
                 </select>
               </AFField>
-              <AFField label="Ollama model">
+              <AFField label={copyText.ollamaModel}>
                 <select
                   value={draft.model}
                   onChange={(e) =>
@@ -794,7 +816,7 @@ function AgentBuilderView() {
                 >
                   {Array.from(
                     new Set([
-                      "Not selected",
+                      copyText.notSelected,
                       draft.model,
                       ...(ollama.data?.models.map((m) => m.name) ?? []),
                     ]),
@@ -804,7 +826,7 @@ function AgentBuilderView() {
                 </select>
               </AFField>
             </div>
-            <AFField label="Objective">
+            <AFField label={copyText.objective}>
               <textarea
                 rows={2}
                 value={draft.objective}
@@ -813,34 +835,34 @@ function AgentBuilderView() {
                 }
               />
             </AFField>
-            <AFField label="System instructions">
+            <AFField label={copyText.systemInstructions}>
               <textarea
                 rows={4}
                 value={draft.instructions}
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, instructions: e.target.value }))
                 }
-                placeholder="Describe the agent's role, constraints and expected output."
+                placeholder={
+                  copyText.describeTheAgentsRoleConstraintsAndExpectedOutput
+                }
               />
             </AFField>
             <div className="af-ws-form-grid">
-              <AFField label="Visual identity">
+              <AFField label={copyText.visualIdentity}>
                 <select
                   value={draft.icon || "Bot"}
                   onChange={(e) =>
                     setDraft((p) => ({ ...p, icon: e.target.value }))
                   }
                 >
-                  {["Bot", "BrainCircuit", "Sparkles", "Workflow", "Code2"].map(
-                    (v) => (
-                      <option key={v}>{v}</option>
-                    ),
-                  )}
+                  {profileSymbols.map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
                 </select>
               </AFField>
               <AFField
                 label={
-                  "Temperature preview · " +
+                  copyText.temperaturePreviewAlt +
                   (draft.temperature ?? 0.7).toFixed(1)
                 }
               >
@@ -859,14 +881,14 @@ function AgentBuilderView() {
                 />
               </AFField>
             </div>
-            <AFField label="Planned tools">
+            <AFField label={copyText.plannedTools}>
               <div className="af-ws-check-grid">
                 {[
-                  "Web research",
-                  "Code analysis",
-                  "Knowledge library",
-                  "File access",
-                  "Workflow trigger",
+                  copyText.webResearch,
+                  copyText.codeAnalysis,
+                  copyText.knowledgeLibrary,
+                  copyText.fileAccess,
+                  copyText.workflowTrigger,
                 ].map((tool) => (
                   <label key={tool}>
                     <input
@@ -881,10 +903,10 @@ function AgentBuilderView() {
             </AFField>
             <div className="af-ws-form-actions">
               <AFActionButton onClick={() => setFormOpen(false)}>
-                Cancel
+                {copyText.cancel}
               </AFActionButton>
               <AFActionButton type="submit" variant="primary">
-                <Check size={14} /> Save local draft
+                <Check size={14} /> {copyText.saveLocalDraft}
               </AFActionButton>
             </div>
           </form>
@@ -934,7 +956,7 @@ function FlowsView() {
     if (!draft.name.trim()) return;
     const item = {
       ...draft,
-      id: "WF-LOCAL-" + Date.now(),
+      id: "WF-LOCAL-" + randomUUID(),
       name: draft.name.trim(),
       modified: "Workspace draft",
       demo: false,
@@ -970,7 +992,7 @@ function FlowsView() {
     if (!current) return;
     const item = {
       ...current,
-      id: "WF-LOCAL-" + Date.now(),
+      id: "WF-LOCAL-" + randomUUID(),
       name: current.name + " copy",
       status: "Draft" as const,
       demo: false,
@@ -995,7 +1017,7 @@ function FlowsView() {
     <div className="af-ws-stack">
       <AFPageTitle
         eyebrow="AUTOMATION / AI FLOWS"
-        title="AI Flows"
+        title={copyText.aiFlows}
         module="ai-flows"
         description="Create and execute compatible workflows or open native automations."
         actions={
@@ -1004,41 +1026,42 @@ function FlowsView() {
               className="af-ws-button af-ws-button--secondary"
               to="/automations"
             >
-              Open live automations <ArrowUpRight size={14} />
+              {copyText.openLiveAutomations} <ArrowUpRight size={14} />
             </Link>
             <AFActionButton variant="primary" onClick={() => setFormOpen(true)}>
-              <Plus size={15} /> New workflow
+              <Plus size={15} /> {copyText.newWorkflow2}
             </AFActionButton>
           </>
         }
       />
       <DemoNotice>
-        Graphs use the configured workspace storage. Manual workflows execute
-        supported nodes now; scheduled and event triggers remain unavailable.
+        {
+          copyText.graphsUseTheConfiguredWorkspaceStorageManualWorkflowsExecuteSupported
+        }
       </DemoNotice>
       <div className="af-ws-stats-grid af-ws-stats-grid--four">
         <AFStat
-          label="Workflows"
+          label={copyText.workflows}
           value={String(flows.length)}
           detail="Saved workflow definitions"
           icon={<Workflow />}
         />
         <AFStat
-          label="Active"
+          label={copyText.active}
           value={String(flows.filter((f) => f.status === "Active").length)}
           detail="No live schedules"
           tone="green"
           icon={<Activity />}
         />
         <AFStat
-          label="Drafts"
+          label={copyText.drafts}
           value={String(flows.filter((f) => f.status === "Draft").length)}
           detail="Editable graphs"
           tone="amber"
           icon={<FileText />}
         />
         <AFStat
-          label="Executions"
+          label={copyText.executions}
           value={String(
             workflowHistory.filter((r) => r.kind === "workflow").length,
           )}
@@ -1049,11 +1072,11 @@ function FlowsView() {
       </div>
       <div className="af-ws-two-col">
         <AFPanel
-          title="Workflows by status"
+          title={copyText.workflowsByStatus}
           description="Distribution of visible templates and local drafts"
         >
           <AFDonutChart
-            title="Workflow status"
+            title={copyText.workflowStatus}
             items={[
               {
                 label: "Draft",
@@ -1069,11 +1092,11 @@ function FlowsView() {
           />
         </AFPanel>
         <AFPanel
-          title="Workflow categories"
+          title={copyText.workflowCategories}
           description="Counts from the current local catalogue"
         >
           <AFBarChart
-            title="Category distribution"
+            title={copyText.categoryDistribution}
             items={[
               {
                 label: "Research",
@@ -1100,24 +1123,24 @@ function FlowsView() {
         </AFPanel>
       </div>
       <AFPanel
-        title="Workflow library"
+        title={copyText.workflowLibrary}
         description="Filter and inspect workflow definitions."
-        action={<AFDemoTag>WORKSPACE RECORDS</AFDemoTag>}
+        action={<AFDemoTag>{copyText.workspaceRecords}</AFDemoTag>}
       >
         <div className="af-ws-toolbar">
           <SearchBox
             value={query}
             onChange={setQuery}
-            placeholder="Search workflows"
+            placeholder={copyText.searchWorkflows}
           />
           <SelectBox
-            label="Status"
+            label={copyText.status}
             value={filter}
             onChange={(v) => setFilter(v as FlowFilter)}
             options={["All", "Draft", "Active"]}
           />
           <SelectBox
-            label="Sort"
+            label={copyText.sort}
             value={sort}
             onChange={setSort}
             options={["Name A–Z", "Name Z–A"]}
@@ -1125,7 +1148,9 @@ function FlowsView() {
         </div>
         <div className="af-ws-flow-grid">
           {visible.map((f) => (
-            <article
+            <button
+              type="button"
+              aria-pressed={selected === f.id}
               key={f.id}
               className={selected === f.id ? "is-selected" : ""}
               onClick={() => setSelected(f.id)}
@@ -1144,79 +1169,82 @@ function FlowsView() {
                 <small>{f.category}</small>
               </div>
               <small>{f.modified}</small>
-            </article>
+            </button>
           ))}
         </div>
         {!visible.length && (
           <AFEmpty
             icon={<Workflow />}
-            title="No workflows found"
+            title={copyText.noWorkflowsFound}
             description="Change your filters or create a workflow draft."
             action={
               <AFActionButton
                 variant="primary"
                 onClick={() => setFormOpen(true)}
               >
-                <Plus size={14} /> Create workflow
+                <Plus size={14} /> {copyText.createWorkflow}
               </AFActionButton>
             }
           />
         )}
       </AFPanel>
       <div className="af-ws-two-col">
-        <AFPanel title="Selected workflow" description="Definition overview">
+        <AFPanel
+          title={copyText.selectedWorkflow}
+          description="Definition overview"
+        >
           {current ? (
             <div className="af-ws-agent-detail">
               <h3>{current.name}</h3>
               <p>{current.description}</p>
               <dl>
                 <div>
-                  <dt>Identifier</dt>
+                  <dt>{copyText.identifier}</dt>
                   <dd>{current.id}</dd>
                 </div>
                 <div>
-                  <dt>Category</dt>
+                  <dt>{copyText.category}</dt>
                   <dd>{current.category}</dd>
                 </div>
                 <div>
-                  <dt>Steps</dt>
+                  <dt>{copyText.steps}</dt>
                   <dd>{current.steps}</dd>
                 </div>
                 <div>
-                  <dt>Updated</dt>
+                  <dt>{copyText.updated}</dt>
                   <dd>{current.modified}</dd>
                 </div>
               </dl>
               <div className="af-ws-actions af-ws-wrap">
                 <AFActionButton onClick={duplicate}>
-                  <Plus size={14} /> Duplicate
+                  <Plus size={14} /> {copyText.duplicate}
                 </AFActionButton>
                 <AFActionButton variant="danger" onClick={remove}>
-                  <Trash2 size={14} /> Delete draft
+                  <Trash2 size={14} /> {copyText.deleteDraft}
                 </AFActionButton>
                 <a
                   className="af-ws-button af-ws-button--primary"
                   href="#flow-editor"
                 >
-                  Open visual editor <Zap size={14} />
+                  {copyText.openVisualEditor} <Zap size={14} />
                 </a>
               </div>
             </div>
           ) : (
             <AFEmpty
               icon={<Workflow />}
-              title="Select a workflow"
+              title={copyText.selectAWorkflow}
               description="Choose a workflow card to inspect it."
             />
           )}
         </AFPanel>
         <AFPanel
-          title="Execution history"
+          title={copyText.executionHistory}
           description="Current session runs are shown in the visual editor."
         >
           <AFEmpty
             icon={<Clock3 />}
-            title="Open the visual editor"
+            title={copyText.openTheVisualEditor}
             description="Validate and execute supported nodes against the local AI gateway."
           />
         </AFPanel>
@@ -1229,19 +1257,22 @@ function FlowsView() {
         />
       )}
       {formOpen && (
-        <Modal title="Create workflow draft" onClose={() => setFormOpen(false)}>
+        <Modal
+          title={copyText.createWorkflowDraft}
+          onClose={() => setFormOpen(false)}
+        >
           <form className="af-ws-form" onSubmit={create}>
-            <AFField label="Workflow name">
+            <AFField label={copyText.workflowName}>
               <input
                 required
                 value={draft.name}
                 onChange={(e) =>
                   setDraft((p) => ({ ...p, name: e.target.value }))
                 }
-                placeholder="e.g. Customer research pipeline"
+                placeholder={copyText.eGCustomerResearchPipeline}
               />
             </AFField>
-            <AFField label="Description">
+            <AFField label={copyText.description}>
               <textarea
                 rows={3}
                 value={draft.description}
@@ -1250,7 +1281,7 @@ function FlowsView() {
                 }
               />
             </AFField>
-            <AFField label="Category">
+            <AFField label={copyText.category}>
               <select
                 value={draft.category}
                 onChange={(e) =>
@@ -1258,11 +1289,11 @@ function FlowsView() {
                 }
               >
                 {[
-                  "Research",
-                  "Knowledge",
-                  "Development",
-                  "Operations",
-                  "General",
+                  copyText.research,
+                  copyText.knowledge,
+                  copyText.development,
+                  copyText.operations,
+                  copyText.general,
                 ].map((v) => (
                   <option key={v}>{v}</option>
                 ))}
@@ -1270,10 +1301,10 @@ function FlowsView() {
             </AFField>
             <div className="af-ws-form-actions">
               <AFActionButton onClick={() => setFormOpen(false)}>
-                Cancel
+                {copyText.cancel}
               </AFActionButton>
               <AFActionButton type="submit" variant="primary">
-                <Check size={14} /> Save local draft
+                <Check size={14} /> {copyText.saveLocalDraft}
               </AFActionButton>
             </div>
           </form>
@@ -1290,7 +1321,11 @@ function OllamaModelInventory() {
       <AFStatus tone={status === "Connected" ? "success" : "warning"}>
         {status}
       </AFStatus>
-      {data?.version && <p>Ollama {data.version}</p>}
+      {data?.version && (
+        <p>
+          {copyText.ollama3} {data.version}
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       <div className="af-ws-model-list">
         {data?.models.map((m) => (
@@ -1298,14 +1333,14 @@ function OllamaModelInventory() {
             <Cpu size={15} />
             <span>{m.name}</span>
             <small>
-              {m.family || "Unknown"} · {m.parameters || "—"} ·{" "}
+              {m.family || copyText.unknown} · {m.parameters || "—"} ·{" "}
               {m.size == null ? "—" : (m.size / 1e9).toFixed(2) + " GB"}
             </small>
           </div>
         ))}
       </div>
       <AFActionButton onClick={() => void refresh()}>
-        Refresh model catalogue
+        {copyText.refreshModelCatalogue}
       </AFActionButton>
     </div>
   );
@@ -1370,7 +1405,7 @@ function InfrastructureView() {
     <div className="af-ws-stack">
       <AFPageTitle
         eyebrow="SYSTEM / RUNTIME & MODELS"
-        title="Infrastructure"
+        title={copyText.infrastructure}
         module="infrastructure"
         description="Live status from the active OpenHands backend and its model catalogue."
         actions={
@@ -1378,31 +1413,31 @@ function InfrastructureView() {
             variant="primary"
             onClick={() => window.location.assign("/settings/llm")}
           >
-            Configure providers <ArrowRight size={14} />
+            {copyText.configureProviders} <ArrowRight size={14} />
           </AFActionButton>
         }
       />
       <div className="af-ws-notice">
         <Activity size={15} />
         <span>
-          Active backend: <b>{active.backend.name}</b> ·{" "}
+          {copyText.activeBackend} <b>{active.backend.name}</b> ·{" "}
           {active.backend.kind.toUpperCase()} ·{" "}
           {currentHealth?.isConnected === true
-            ? "Health check passed"
+            ? copyText.healthCheckPassed
             : currentHealth?.isConnected === false
-              ? "Health check failed"
-              : "Checking connection"}
+              ? copyText.healthCheckFailed
+              : copyText.checkingConnection}
         </span>
         <AFStatus tone={isConnected ? "success" : "warning"}>
           {isConnected
-            ? "Connected"
+            ? copyText.connected
             : hasBackend
-              ? "Not connected"
-              : "No backend"}
+              ? copyText.notConnected
+              : copyText.noBackend}
         </AFStatus>
       </div>
       <AFPanel
-        title="Service overview"
+        title={copyText.serviceOverview}
         description="Statuses are derived from the active backend registry and existing OpenHands routes."
       >
         <div className="af-ws-service-grid">
@@ -1426,32 +1461,32 @@ function InfrastructureView() {
       </AFPanel>
       <div className="af-ws-two-col">
         <AFPanel
-          title="Ollama model catalogue"
+          title={copyText.ollamaModelCatalogue}
           description="Live local Ollama model catalogue."
         >
           <OllamaModelInventory />
         </AFPanel>
         <AFPanel
-          title="Backend health"
+          title={copyText.backendHealth}
           description="Connection verification provided by the existing Agent Canvas health monitor."
         >
           <div className="af-ws-stack">
             <div className="af-ws-row">
-              <span>Connection</span>
+              <span>{copyText.connection}</span>
               <AFStatus tone={isConnected ? "success" : "warning"}>
                 {isConnected
-                  ? "Healthy"
+                  ? copyText.healthy
                   : currentHealth?.isConnected === false
-                    ? "Disconnected"
-                    : "Checking"}
+                    ? copyText.disconnected
+                    : copyText.checking}
               </AFStatus>
             </div>
             <div className="af-ws-row">
-              <span>Backend type</span>
+              <span>{copyText.backendType}</span>
               <b>{active.backend.kind}</b>
             </div>
             <div className="af-ws-row">
-              <span>Registered backends</span>
+              <span>{copyText.registeredBackends}</span>
               <b>{backends.length}</b>
             </div>
             {currentHealth?.lastError && (
@@ -1463,31 +1498,32 @@ function InfrastructureView() {
               className="af-ws-button af-ws-button--secondary"
               to="/settings"
             >
-              Manage backend and credentials <ArrowRight size={14} />
+              {copyText.manageBackendAndCredentials} <ArrowRight size={14} />
             </Link>
           </div>
         </AFPanel>
       </div>
       <AFPanel
-        title="Workspace backend"
+        title={copyText.workspaceBackend}
         description="Actual gateway process and database probe."
       >
         <div className="af-ws-row">
-          <span>Database</span>
-          <b>{workspaceHealth.data?.database ?? "Not available"}</b>
+          <span>{copyText.database}</span>
+          <b>{workspaceHealth.data?.database ?? copyText.notAvailable}</b>
         </div>
         <div className="af-ws-row">
-          <span>Process uptime</span>
+          <span>{copyText.processUptime}</span>
           <b>
             {workspaceHealth.data
-              ? Math.floor(workspaceHealth.data.uptimeSeconds) + " seconds"
-              : "Not available"}
+              ? Math.floor(workspaceHealth.data.uptimeSeconds) +
+                copyText.seconds
+              : copyText.notAvailable}
           </b>
         </div>
         {workspaceHealth.error && <p>{workspaceHealth.error}</p>}
       </AFPanel>
       <AFPanel
-        title="System telemetry"
+        title={copyText.systemTelemetry}
         description={
           telemetry.isDesktop
             ? "Live host and desktop-process measurements, refreshed every five seconds."
@@ -1497,16 +1533,18 @@ function InfrastructureView() {
         {telemetry.isDesktop && telemetry.data ? (
           <div className="af-ws-resource-grid">
             <div>
-              <b>CPU utilisation</b>
+              <b>{copyText.cpuUtilisation}</b>
               <strong>
                 {telemetry.data.cpu.percent === null
-                  ? "Sampling…"
+                  ? copyText.sampling
                   : telemetry.data.cpu.percent.toFixed(1) + "%"}
               </strong>
-              <small>{telemetry.data.cpu.cores} logical cores</small>
+              <small>
+                {telemetry.data.cpu.cores} {copyText.logicalCores}
+              </small>
             </div>
             <div>
-              <b>Memory usage</b>
+              <b>{copyText.memoryUsage}</b>
               <strong>
                 {telemetry.data.memory.percent?.toFixed(1) ?? "—"}%
               </strong>
@@ -1521,11 +1559,11 @@ function InfrastructureView() {
                   1024 /
                   1024
                 ).toFixed(2)}{" "}
-                GB
+                {copyText.gb}
               </small>
             </div>
             <div>
-              <b>Disk usage</b>
+              <b>{copyText.diskUsage}</b>
               <strong>
                 {telemetry.data.disk
                   ? (
@@ -1533,7 +1571,7 @@ function InfrastructureView() {
                         telemetry.data.disk.totalBytes) *
                       100
                     ).toFixed(1) + "%"
-                  : "Unavailable"}
+                  : copyText.unavailableAlt}
               </strong>
               <small>
                 {telemetry.data.disk
@@ -1542,18 +1580,20 @@ function InfrastructureView() {
                       1024 /
                       1024 /
                       1024
-                    ).toFixed(1) + " GB free"
-                  : "Filesystem metrics unavailable"}
+                    ).toFixed(1) + copyText.gbFree
+                  : copyText.filesystemMetricsUnavailable}
               </small>
             </div>
             <div>
-              <b>Desktop process RSS</b>
+              <b>{copyText.desktopProcessRss}</b>
               <strong>
-                {(telemetry.data.process.rssBytes / 1024 / 1024).toFixed(0)} MB
+                {(telemetry.data.process.rssBytes / 1024 / 1024).toFixed(0)}{" "}
+                {copyText.mb}
               </strong>
               <small>
-                Uptime{" "}
-                {(telemetry.data.process.uptimeSeconds / 3600).toFixed(1)} hours
+                {copyText.uptime}{" "}
+                {(telemetry.data.process.uptimeSeconds / 3600).toFixed(1)}{" "}
+                {copyText.hours}
               </small>
             </div>
           </div>
@@ -1562,8 +1602,8 @@ function InfrastructureView() {
             icon={<Activity />}
             title={
               telemetry.isDesktop
-                ? "Collecting host telemetry"
-                : "Open AsterForge Desktop for host metrics"
+                ? copyText.collectingHostTelemetry
+                : copyText.openAsterforgeDesktopForHostMetrics
             }
             description={
               telemetry.error ??
@@ -1726,7 +1766,7 @@ function LibraryView() {
     <div className="af-ws-stack">
       <AFPageTitle
         eyebrow="KNOWLEDGE / RESOURCE LIBRARY"
-        title="Library"
+        title={copyText.library}
         module="library"
         description="Organise local references and open the real workspace file browser."
         actions={
@@ -1735,34 +1775,35 @@ function LibraryView() {
               className="af-ws-button af-ws-button--secondary"
               to="/conversations"
             >
-              Upload to live workspace <ArrowUpRight size={14} />
+              {copyText.uploadToLiveWorkspace} <ArrowUpRight size={14} />
             </Link>
             <AFActionButton variant="primary" onClick={openAdd}>
-              <Plus size={15} /> Add metadata
+              <Plus size={15} /> {copyText.addMetadata}
             </AFActionButton>
           </>
         }
       />
       <DemoNotice>
-        Resources use the configured workspace storage. If PostgreSQL is
-        disabled, browser-only storage is explicitly labelled.
+        {
+          copyText.resourcesUseTheConfiguredWorkspaceStorageIfPostgresqlIsDisabled
+        }
       </DemoNotice>
       <div className="af-ws-stats-grid af-ws-stats-grid--three">
         <AFStat
-          label="Resources in view"
+          label={copyText.resourcesInView}
           value={String(items.length)}
           detail="Saved resources"
           icon={<Database />}
         />
         <AFStat
-          label="Categories"
+          label={copyText.categories}
           value="6"
           detail="Available resource groups"
           tone="blue"
           icon={<Layers3 />}
         />
         <AFStat
-          label="Stored files"
+          label={copyText.storedFiles}
           value={String(storedFiles.length)}
           detail="Configured workspace storage"
           tone="amber"
@@ -1770,18 +1811,19 @@ function LibraryView() {
         />
       </div>
       <AFPanel
-        title="File storage"
+        title={copyText.fileStorage}
         description="Upload permitted documents and images (up to 10 MB)."
       >
         <div className="af-ws-stack">
           <label className="af-ws-button af-ws-button--primary">
-            <Plus size={14} /> Upload files
+            <Plus size={14} /> {copyText.uploadFiles}
             <input
               type="file"
               multiple
               onChange={(e) => {
-                void uploadLibraryFiles(e.currentTarget.files);
-                e.currentTarget.value = "";
+                const input = e.currentTarget;
+                void uploadLibraryFiles(input.files);
+                input.value = "";
               }}
               hidden
             />
@@ -1799,20 +1841,20 @@ function LibraryView() {
                   <span>
                     <b>{file.name}</b>
                     <small>
-                      {(file.size / 1024).toFixed(1)} KB ·{" "}
-                      {file.type || "Unknown type"}
+                      {(file.size / 1024).toFixed(1)} {copyText.kb}{" "}
+                      {file.type || copyText.unknownType}
                     </small>
                   </span>
                   <AFActionButton
                     onClick={() => void downloadStoredFile(file.id)}
                   >
-                    <Download size={14} /> Download
+                    <Download size={14} /> {copyText.download}
                   </AFActionButton>
                   <AFActionButton
                     variant="danger"
                     onClick={() => void removeStoredFile(file.id)}
                   >
-                    <Trash2 size={14} /> Delete
+                    <Trash2 size={14} /> {copyText.delete}
                   </AFActionButton>
                 </div>
               ))}
@@ -1820,47 +1862,45 @@ function LibraryView() {
           ) : (
             <AFEmpty
               icon={<FolderOpen />}
-              title="No uploaded files"
+              title={copyText.noUploadedFiles}
               description="Choose permitted documents or images to save in the workspace library."
             />
           )}
         </div>
       </AFPanel>
       <AFPanel
-        title="Resource distribution"
+        title={copyText.resourceDistribution}
         description="Counts from saved resource metadata."
       >
         <AFBarChart
-          title="Resources by category"
-          items={categories
-            .slice(1)
-            .map((c, i) => ({
-              label: c,
-              value: items.filter((item) => item.category === c).length,
-              color: [
-                "#8b5cf6",
-                "#48a0ff",
-                "#35d49a",
-                "#f5b84b",
-                "#7e78e8",
-                "#b07acb",
-              ][i],
-            }))}
+          title={copyText.resourcesByCategory}
+          items={categories.slice(1).map((c, i) => ({
+            label: c,
+            value: items.filter((item) => item.category === c).length,
+            color: [
+              "#8b5cf6",
+              "#48a0ff",
+              "#35d49a",
+              "#f5b84b",
+              "#7e78e8",
+              "#b07acb",
+            ][i],
+          }))}
         />
       </AFPanel>
       <div className="af-ws-library-layout">
         <AFPanel
-          title="Resource catalogue"
+          title={copyText.resourceCatalogue}
           description="Filter resources by category, name or tag."
         >
           <div className="af-ws-toolbar">
             <SearchBox
               value={query}
               onChange={setQuery}
-              placeholder="Search library"
+              placeholder={copyText.searchLibrary}
             />
             <SelectBox
-              label="Sort"
+              label={copyText.sort}
               value={sort}
               onChange={setSort}
               options={["Name A–Z", "Name Z–A"]}
@@ -1869,14 +1909,14 @@ function LibraryView() {
               <button
                 className={view === "Grid" ? "is-active" : ""}
                 onClick={() => setView("Grid")}
-                aria-label="Grid view"
+                aria-label={copyText.gridView}
               >
                 <Layers3 size={15} />
               </button>
               <button
                 className={view === "List" ? "is-active" : ""}
                 onClick={() => setView("List")}
-                aria-label="List view"
+                aria-label={copyText.listView}
               >
                 <Filter size={15} />
               </button>
@@ -1920,20 +1960,20 @@ function LibraryView() {
                   <small>{item.category}</small>
                   <em>{item.description}</em>
                 </span>
-                <small>{item.demo ? "EXAMPLE" : "LOCAL DRAFT"}</small>
+                <small>{item.demo ? "EXAMPLE" : copyText.localDraft}</small>
               </button>
             ))}
           </div>
           {!visible.length && (
             <AFEmpty
               icon={<BookOpen />}
-              title="No resources found"
+              title={copyText.noResourcesFound}
               description="Change the category or search query, or add a metadata draft."
             />
           )}
         </AFPanel>
         <AFPanel
-          title="Resource details"
+          title={copyText.resourceDetails}
           description="Metadata and files use configured workspace storage. Browser-only mode is labelled in the footer."
         >
           {current ? (
@@ -1945,41 +1985,43 @@ function LibraryView() {
               <p>{current.description}</p>
               <dl>
                 <div>
-                  <dt>Resource ID</dt>
+                  <dt>{copyText.resourceId}</dt>
                   <dd>{current.id}</dd>
                 </div>
                 <div>
-                  <dt>Category</dt>
+                  <dt>{copyText.category}</dt>
                   <dd>{current.category}</dd>
                 </div>
                 <div>
-                  <dt>Tags</dt>
-                  <dd>{current.tags.join(", ") || "No tags"}</dd>
+                  <dt>{copyText.tags}</dt>
+                  <dd>{current.tags.join(", ") || copyText.noTags}</dd>
                 </div>
                 <div>
-                  <dt>Modified</dt>
+                  <dt>{copyText.modified}</dt>
                   <dd>{current.modified}</dd>
                 </div>
               </dl>
               <AFStatus tone="warning">
-                {current.demo ? "Saved resource" : "Workspace metadata"}
+                {current.demo
+                  ? copyText.savedResource
+                  : copyText.workspaceMetadata}
               </AFStatus>
               <div className="af-ws-actions">
                 <AFActionButton onClick={openEdit}>
-                  <Settings2 size={14} /> Edit metadata
+                  <Settings2 size={14} /> {copyText.editMetadata}
                 </AFActionButton>
                 <AFActionButton variant="danger" onClick={remove}>
-                  <Trash2 size={14} /> Remove
+                  <Trash2 size={14} /> {copyText.remove}
                 </AFActionButton>
                 <AFActionButton disabled>
-                  <Download size={14} /> Download
+                  <Download size={14} /> {copyText.download}
                 </AFActionButton>
               </div>
             </div>
           ) : (
             <AFEmpty
               icon={<FileText />}
-              title="Select a resource"
+              title={copyText.selectAResource}
               description="Select an item to inspect its metadata."
             />
           )}
@@ -1987,49 +2029,57 @@ function LibraryView() {
       </div>
       {formOpen && (
         <Modal
-          title={editingId ? "Edit resource metadata" : "Add resource metadata"}
+          title={
+            editingId
+              ? copyText.editResourceMetadata
+              : copyText.addResourceMetadata
+          }
           onClose={() => setFormOpen(false)}
         >
           <form className="af-ws-form" onSubmit={add}>
-            <AFField label="Resource name">
+            <AFField label={copyText.resourceName}>
               <input
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Resource title"
+                placeholder={copyText.resourceTitle}
               />
             </AFField>
-            <AFField label="Category">
+            <AFField label={copyText.category}>
               <select value={kind} onChange={(e) => setKind(e.target.value)}>
                 {categories.slice(1).map((c) => (
                   <option key={c}>{c}</option>
                 ))}
               </select>
             </AFField>
-            <AFField label="Description">
+            <AFField label={copyText.description}>
               <textarea
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
             </AFField>
-            <AFField label="Tags (comma separated)">
+            <AFField label={copyText.tagsCommaSeparated}>
               <input
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
-                placeholder="e.g. research, agent, reference"
+                placeholder={copyText.eGResearchAgentReference}
               />
             </AFField>
             <div className="af-ws-feedback">
-              <CircleAlert size={15} /> Metadata is saved in configured storage
-              profile. Upload file contents in the File storage panel.
+              <CircleAlert size={15} />{" "}
+              {
+                copyText.metadataIsSavedInConfiguredStorageProfileUploadFileContents
+              }
             </div>
             <div className="af-ws-form-actions">
               <AFActionButton onClick={() => setFormOpen(false)}>
-                Cancel
+                {copyText.cancel}
               </AFActionButton>
               <AFActionButton type="submit" variant="primary">
-                {editingId ? "Update local metadata" : "Add local metadata"}
+                {editingId
+                  ? copyText.updateLocalMetadata
+                  : copyText.addLocalMetadata}
               </AFActionButton>
             </div>
           </form>
@@ -2065,114 +2115,120 @@ function ConfigurationView() {
     <div className="af-ws-stack">
       <AFPageTitle
         eyebrow="SYSTEM / WORKSPACE PREFERENCES"
-        title="Configuration"
+        title={copyText.configuration}
         module="configuration"
         description="Manage AsterForge workspace preferences and open the authenticated OpenHands controls for runtime settings."
       />
       <DemoNotice>
-        AsterForge preferences use the configured workspace storage. Model,
-        credentials, authentication and runtime settings are owned by OpenHands
-        and are configured in its native settings pages.
+        {
+          copyText.asterforgePreferencesUseTheConfiguredWorkspaceStorageModelCredentialsAuthentication
+        }
       </DemoNotice>
       <div className="af-ws-config-layout">
-        <nav className="af-ws-config-nav" aria-label="Configuration sections">
+        <nav
+          className="af-ws-config-nav"
+          aria-label={copyText.configurationSections}
+        >
           <a href="#general" className="is-active">
-            General
+            {copyText.general}
           </a>
-          <a href="#appearance">Appearance</a>
-          <a href="#ai-preferences">AI preferences</a>
-          <a href="#integrations">Integrations</a>
-          <a href="#advanced">Advanced</a>
+          <a href="#appearance">{copyText.appearance}</a>
+          <a href="#ai-preferences">{copyText.aiPreferences}</a>
+          <a href="#integrations">{copyText.integrations}</a>
+          <a href="#advanced">{copyText.advanced}</a>
         </nav>
         <div className="af-ws-config-content">
           <AFPanel
-            title="General"
+            title={copyText.general}
             description="Name and locale preferences for this workspace."
           >
             <div id="general" className="af-ws-form">
-              <AFField label="Workspace name">
+              <AFField label={copyText.workspaceName}>
                 <input
                   value={workspace}
                   onChange={(e) => setWorkspace(e.target.value)}
                 />
               </AFField>
               <div className="af-ws-form-grid">
-                <AFField label="Language">
+                <AFField label={copyText.language}>
                   <select
                     value={language}
                     onChange={(e) => setLanguage(e.target.value)}
                   >
-                    <option>English</option>
-                    <option>Español</option>
-                    <option>Català</option>
+                    <option>{copyText.english}</option>
+                    <option>{copyText.espaOl}</option>
+                    <option>{copyText.catal}</option>
                   </select>
                 </AFField>
-                <AFField label="Time zone">
+                <AFField label={copyText.timeZone}>
                   <select
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
                   >
-                    <option>Europe/Madrid</option>
-                    <option>UTC</option>
-                    <option>Europe/London</option>
-                    <option>America/New_York</option>
+                    <option>{copyText.europeMadrid}</option>
+                    <option>{copyText.utc}</option>
+                    <option>{copyText.europeLondon}</option>
+                    <option>{copyText.americaNewYork}</option>
                   </select>
                 </AFField>
               </div>
             </div>
           </AFPanel>
           <AFPanel
-            title="Appearance"
+            title={copyText.appearance}
             description="Visual preferences saved in workspace storage."
           >
             <div id="appearance" className="af-ws-form">
-              <AFField label="Theme">
+              <AFField label={copyText.theme}>
                 <select
                   value={theme}
                   onChange={(e) => setTheme(e.target.value)}
                 >
-                  <option>Dark cinematic</option>
-                  <option>Dark high contrast</option>
+                  <option>{copyText.darkCinematic}</option>
+                  <option>{copyText.darkHighContrast}</option>
                 </select>
               </AFField>
-              <AFField label="Interface density">
+              <AFField label={copyText.interfaceDensity}>
                 <select
                   value={density}
                   onChange={(e) => setDensity(e.target.value)}
                 >
-                  <option>Comfortable</option>
-                  <option>Compact</option>
+                  <option>{copyText.comfortable}</option>
+                  <option>{copyText.compact}</option>
                 </select>
               </AFField>
               <div className="af-ws-theme-preview">
                 <span />
                 <div>
                   <b>{theme}</b>
-                  <small>{density} layout · preview preference</small>
+                  <small>
+                    {density} {copyText.layoutPreviewPreference}
+                  </small>
                 </div>
               </div>
             </div>
           </AFPanel>
           <AFPanel
-            title="AI preferences"
+            title={copyText.aiPreferences}
             description="Provider, model, API endpoint and generation settings are owned by OpenHands and persisted by the active backend."
           >
             <div id="ai-preferences" className="af-ws-stack">
               <p className="af-ws-field-hint">
-                Configure Ollama and other supported providers in the native
-                model profile manager. AsterForge reads the provider catalogue
-                from that backend.
+                {
+                  copyText.configureOllamaAndOtherSupportedProvidersInTheNativeModel
+                }
               </p>
               <Link
                 className="af-ws-button af-ws-button--primary"
                 to="/settings/llm"
               >
-                Open model and provider settings <ArrowUpRight size={14} />
+                {copyText.openModelAndProviderSettings}{" "}
+                <ArrowUpRight size={14} />
               </Link>
             </div>
           </AFPanel>
           <AFPanel
-            title="Integrations"
+            title={copyText.integrations}
             description="Use the existing OpenHands backend registry, provider configuration and secret manager."
           >
             <div id="integrations" className="af-ws-stack">
@@ -2181,55 +2237,58 @@ function ConfigurationView() {
                   className="af-ws-button af-ws-button--secondary"
                   to="/settings"
                 >
-                  Backend and runtime settings <ArrowUpRight size={14} />
+                  {copyText.backendAndRuntimeSettings}{" "}
+                  <ArrowUpRight size={14} />
                 </Link>
                 <Link
                   className="af-ws-button af-ws-button--secondary"
                   to="/settings/llm"
                 >
-                  Model providers <ArrowUpRight size={14} />
+                  {copyText.modelProviders} <ArrowUpRight size={14} />
                 </Link>
                 <Link
                   className="af-ws-button af-ws-button--secondary"
                   to="/settings/secrets"
                 >
-                  Secret manager <ArrowUpRight size={14} />
+                  {copyText.secretManager} <ArrowUpRight size={14} />
                 </Link>
               </div>
             </div>
           </AFPanel>
           <AFPanel
-            title="Advanced"
+            title={copyText.advanced}
             description="Authentication and security are enforced by the existing OpenHands runtime."
           >
             <div id="advanced" className="af-ws-advanced">
               <div>
-                <b>Telemetry</b>
+                <b>{copyText.telemetry}</b>
                 <small>
-                  Connection health is read from the OpenHands backend monitor.
-                  Host resource metrics require a desktop telemetry bridge.
+                  {
+                    copyText.connectionHealthIsReadFromTheOpenhandsBackendMonitorHost
+                  }
                 </small>
               </div>
-              <AFStatus tone="neutral">Not configured</AFStatus>
+              <AFStatus tone="neutral">{copyText.notConfigured}</AFStatus>
               <div>
-                <b>Workspace export</b>
+                <b>{copyText.workspaceExport}</b>
                 <small>
-                  Runtime files and conversations are persisted by the active
-                  OpenHands backend.
+                  {
+                    copyText.runtimeFilesAndConversationsArePersistedByTheActiveOpenhands
+                  }
                 </small>
               </div>
               <Link
                 className="af-ws-button af-ws-button--secondary"
                 to="/settings"
               >
-                Open native settings <ArrowUpRight size={14} />
+                {copyText.openNativeSettings} <ArrowUpRight size={14} />
               </Link>
             </div>
           </AFPanel>
           <div className="af-ws-save-row">
             <span role="status">
               {notice ||
-                "Changes are saved automatically; check the storage status in the footer."}
+                copyText.changesAreSavedAutomaticallyCheckTheStorageStatusIn}
             </span>
             <AFActionButton
               variant="primary"
@@ -2239,7 +2298,7 @@ function ConfigurationView() {
                 )
               }
             >
-              <Check size={14} /> Check save status
+              <Check size={14} /> {copyText.checkSaveStatus}
             </AFActionButton>
             <AFActionButton
               onClick={() => {
@@ -2263,7 +2322,7 @@ function ConfigurationView() {
                     );
               }}
             >
-              Import browser drafts
+              {copyText.importBrowserDrafts}
             </AFActionButton>
           </div>
         </div>
@@ -2297,11 +2356,11 @@ export default function AsterForgeAppSection() {
         <div className="af-ws-stack">
           <AFPageTitle
             eyebrow="WORKSPACE / NOT FOUND"
-            title="Section unavailable"
+            title={copyText.sectionUnavailable}
             description="This route is not part of the current AsterForge workspace."
           />
           <Link to="/app/home" className="af-ws-button af-ws-button--primary">
-            Return to Home <ArrowRight size={14} />
+            {copyText.returnToHome} <ArrowRight size={14} />
           </Link>
         </div>
       );

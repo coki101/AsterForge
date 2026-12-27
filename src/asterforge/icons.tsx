@@ -1,77 +1,59 @@
-import type { SVGProps } from "react";
-
+// Phosphor icons are shipped by react-icons. Import only the symbols used by the workspace.
 export {
-  ArrowRight,
-  ArrowUpRight,
-  ExternalLink,
-  Activity,
-  Home,
-  Command,
-  BrainCircuit,
-  Bot,
-  Workflow,
-  Server,
-  BookOpen,
-  Settings2,
-  Database,
-  Cpu,
-  Bell,
-  Search,
-  Filter,
-  Menu,
-  X,
-  Plus,
-  Copy,
-  Trash2,
-  Play,
-  Square,
-  Download,
-  Upload,
-  Check,
-  CheckCircle2,
-  CircleAlert,
-  ChevronDown,
-  Clock3,
-  Code2,
-  FileText,
-  FolderOpen,
-  Layers3,
-  Boxes,
-  MessageSquare,
-  MessageSquarePlus,
-  Shield,
-  ShieldCheck,
-  Sparkles,
-  Zap,
-  Network,
-  Rocket,
-  Wallet,
-} from "lucide-react";
-type GlyphProps = SVGProps<SVGSVGElement> & { size?: number | string };
-function glyph(name: string, paths: string[]) {
-  function Glyph({ size = 20, strokeWidth = 1.65, ...props }: GlyphProps) {
-    return (
-      <svg
-        width={size}
-        height={size}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        focusable="false"
-        data-af-icon={name}
-        {...props}
-      >
-        {paths.map((d) => (
-          <path key={d} d={d} />
-        ))}
-      </svg>
-    );
-  }
-  Glyph.displayName = name;
-  return Glyph;
-}
-export const XSocial = glyph("x-social", ["M3 3h5l13 18h-5ZM21 3 3 21"]);
+  PiCubeDuotone as Boxes,
+  PiArrowRightDuotone as ArrowRight,
+  PiArrowUpRightDuotone as ArrowUpRight,
+  PiArrowSquareOutDuotone as ExternalLink,
+  PiPulseDuotone as Activity,
+  PiHouseDuotone as Home,
+  PiCommandDuotone as Command,
+  PiBrainDuotone as BrainCircuit,
+  PiRobotDuotone as Bot,
+  PiFlowArrowDuotone as Workflow,
+  PiHardDrivesDuotone as Server,
+  PiBookOpenDuotone as BookOpen,
+  PiSlidersHorizontalDuotone as Settings2,
+  PiDatabaseDuotone as Database,
+  PiCpuDuotone as Cpu,
+  PiBellDuotone as Bell,
+  PiMagnifyingGlassDuotone as Search,
+  PiFunnelDuotone as Filter,
+  PiListDuotone as Menu,
+  PiXDuotone as X,
+  PiPlusDuotone as Plus,
+  PiCopyDuotone as Copy,
+  PiTrashDuotone as Trash2,
+  PiPlayDuotone as Play,
+  PiStopDuotone as Square,
+  PiDownloadSimpleDuotone as Download,
+  PiUploadSimpleDuotone as Upload,
+  PiCheckDuotone as Check,
+  PiCheckCircleDuotone as CheckCircle2,
+  PiWarningCircleDuotone as CircleAlert,
+  PiCaretDownDuotone as ChevronDown,
+  PiClockDuotone as Clock3,
+  PiCodeDuotone as Code2,
+  PiFileTextDuotone as FileText,
+  PiFolderOpenDuotone as FolderOpen,
+  PiStackDuotone as Layers3,
+  PiChatCircleDuotone as MessageSquare,
+  PiChatCircleDotsDuotone as MessageSquarePlus,
+  PiShieldDuotone as Shield,
+  PiShieldCheckDuotone as ShieldCheck,
+  PiSparkleDuotone as Sparkles,
+  PiLightningDuotone as Zap,
+  PiGraphDuotone as Network,
+  PiRocketLaunchDuotone as Rocket,
+  PiWalletDuotone as Wallet,
+  PiXLogoDuotone as XSocial,
+  PiSquaresFourDuotone as LayoutDashboard,
+  PiTerminalWindowDuotone as PanelsTopLeft,
+  PiChatsCircleDuotone as MessagesSquare,
+  PiBooksDuotone as Library,
+  PiCheckCircleDuotone as CircleCheck,
+  PiChartBarDuotone as ChartColumn,
+  PiClockCounterClockwiseDuotone as History,
+  PiFingerprintDuotone as Fingerprint,
+  PiHouseDuotone as House,
+  PiCurrencyCircleDollarDuotone as Solana,
+} from "react-icons/pi";

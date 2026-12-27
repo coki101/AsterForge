@@ -1,3 +1,4 @@
+import { copyText } from "#/asterforge/messages";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useActiveBackend } from "#/contexts/active-backend-context";
@@ -5,25 +6,26 @@ import AgentServerConversationService from "#/api/conversation-service/agent-ser
 import { AFPanel, AFStatus } from "./workspace-widgets";
 export function useLiveSessions() {
   const active = useActiveBackend();
+  const fetchSessions = async () => {
+    const page = await AgentServerConversationService.searchConversations(
+      20,
+      undefined,
+      active,
+    );
+    return page.items.map(({ id, title, execution_status, updated_at }) => ({
+      id,
+      title,
+      status: execution_status,
+      updated: updated_at,
+    }));
+  };
   const query = useQuery({
     queryKey: [
       "asterforge-live-sessions",
       active.backend.id,
       active.backend.connectionRevision,
     ],
-    queryFn: async () => {
-      const page = await AgentServerConversationService.searchConversations(
-        20,
-        undefined,
-        active,
-      );
-      return page.items.map(({ id, title, execution_status, updated_at }) => ({
-        id,
-        title,
-        status: execution_status,
-        updated: updated_at,
-      }));
-    },
+    queryFn: fetchSessions,
     enabled: active.backend.kind === "local" && !!active.backend.host,
     refetchInterval: 5000,
     retry: false,
@@ -49,15 +51,15 @@ export function SessionList({
 }) {
   return (
     <AFPanel
-      title="Live OpenHands sessions"
+      title={copyText.liveOpenhandsSessions}
       description="Latest 20 sessions from the selected local Agent Server."
     >
       {!query.available ? (
-        <p>Connect a local Agent Server to inspect sessions.</p>
+        <p>{copyText.connectALocalAgentServerToInspectSessions}</p>
       ) : query.isLoading ? (
-        <p>Checking server…</p>
+        <p>{copyText.checkingServer}</p>
       ) : query.isError ? (
-        <p role="alert">Agent Server not available.</p>
+        <p role="alert">{copyText.agentServerNotAvailable}</p>
       ) : query.data?.length ? (
         <div className="af-ws-stack">
           {query.data.map((c) => (
@@ -76,14 +78,14 @@ export function SessionList({
                       : "neutral"
                 }
               >
-                {c.status ?? "Unknown"}
+                {c.status ?? copyText.unknown}
               </AFStatus>
               <small>{new Date(c.updated).toLocaleString()}</small>
             </Link>
           ))}
         </div>
       ) : (
-        <p>No sessions returned from the local backend.</p>
+        <p>{copyText.noSessionsReturnedFromTheLocalBackend}</p>
       )}
     </AFPanel>
   );

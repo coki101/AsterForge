@@ -9,9 +9,20 @@
 export interface DesktopSystemTelemetry {
   collectedAt: string;
   cpu: { percent: number | null; cores: number; loadAverage: number[] };
-  memory: { totalBytes: number; freeBytes: number; usedBytes: number; percent: number | null };
+  memory: {
+    totalBytes: number;
+    freeBytes: number;
+    usedBytes: number;
+    percent: number | null;
+  };
   disk: { totalBytes: number; freeBytes: number; usedBytes: number } | null;
-  process: { rssBytes: number; heapUsedBytes: number; uptimeSeconds: number; cpuUserMicros: number; cpuSystemMicros: number };
+  process: {
+    rssBytes: number;
+    heapUsedBytes: number;
+    uptimeSeconds: number;
+    cpuUserMicros: number;
+    cpuSystemMicros: number;
+  };
 }
 
 interface DesktopShellBridge {

@@ -78,7 +78,8 @@ function entry<T>(key: string, initial: T): Entry<T> {
   }
   return e;
 }
-async function load<T>(key: string, e: Entry<T>) {
+async function load<T>(key: string, target: Entry<T>) {
+  const e = target;
   if (e.loading) return e.loading;
   e.loading = (async () => {
     try {

@@ -1,3 +1,4 @@
+import { copyText } from "#/asterforge/messages";
 import { randomUUID } from "#/utils/random-uuid";
 import {
   createExecution,
@@ -42,6 +43,16 @@ type RunState = {
   session?: string;
   backendId?: string;
 };
+const branches = ["true", "false"] as const;
+
+const instructionNodes = [
+  "AI Prompt",
+  "AI Agent",
+  "OpenHands Task",
+  "Condition",
+  "Router",
+];
+
 export function FlowEditor({
   workflowId,
   workflowName,
@@ -344,33 +355,35 @@ export function FlowEditor({
   return (
     <div id="flow-editor">
       <details>
-        <summary>Saved workflow executions</summary>
+        <summary>{copyText.savedWorkflowExecutions}</summary>
         {history
           .filter((r) => r.kind === "workflow" && r.resourceId === workflowId)
           .map((r) => (
             <div key={r.id}>
               <b>
-                {r.startedAt} · {r.status} (last observed)
+                {r.startedAt} · {r.status} {copyText.lastObserved}
               </b>
               {r.result && <pre>{r.result}</pre>}
               {r.error && <p>{r.error}</p>}
               {r.events?.map((e, i) => (
                 <p key={i}>
                   {e.node} · {e.status}
-                  {e.duration !== undefined ? " · " + e.duration + " ms" : ""}
+                  {e.duration !== undefined
+                    ? " · " + e.duration + copyText.ms
+                    : ""}
                 </p>
               ))}
             </div>
           ))}
       </details>
       <AFPanel
-        title="Visual workflow editor"
+        title={copyText.visualWorkflowEditor}
         description="Persisted workspace graph. Connect an output port to an input port. Drag node headers; scroll to pan."
       >
         <div className="af-ws-stack">
           <div className="af-ws-actions af-ws-wrap">
             <select
-              aria-label="Node kind"
+              aria-label={copyText.nodeKind}
               value={kind}
               disabled={busy}
               onChange={(e) => setKind(e.target.value as NodeKind)}
@@ -383,7 +396,7 @@ export function FlowEditor({
               disabled={busy || graph.nodes.length >= 50}
               onClick={add}
             >
-              Add node
+              {copyText.addNode}
             </AFActionButton>
             <AFActionButton
               disabled={busy || !undo.length}
@@ -393,7 +406,7 @@ export function FlowEditor({
                 setUndo((p) => p.slice(0, -1));
               }}
             >
-              Undo
+              {copyText.undo}
             </AFActionButton>
             <AFActionButton
               disabled={busy || !redo.length}
@@ -403,7 +416,7 @@ export function FlowEditor({
                 setRedo((p) => p.slice(0, -1));
               }}
             >
-              Redo
+              {copyText.redo}
             </AFActionButton>
             <AFActionButton
               onClick={() => setZoom((z) => Math.max(0.5, z - 0.1))}
@@ -417,7 +430,7 @@ export function FlowEditor({
               +
             </AFActionButton>
             <AFActionButton onClick={() => void ollama.refresh()}>
-              Refresh models
+              {copyText.refreshModels}
             </AFActionButton>
           </div>
           <div className="af-flow-scroll">
@@ -541,20 +554,25 @@ export function FlowEditor({
                     {!n.kind.endsWith("Trigger") && (
                       <button
                         disabled={busy}
-                        aria-label={"Connect input " + n.name}
+                        aria-label={copyText.connectInput + n.name}
                         onClick={() => connect(n.id)}
                       >
-                        ◉ In
+                        {copyText.in}
                       </button>
                     )}
                     <span>{n.kind}</span>
                     {["Condition", "Router"].includes(n.kind) ? (
                       <span>
-                        {(["true", "false"] as const).map((b) => (
+                        {branches.map((b) => (
                           <button
                             key={b}
                             disabled={busy}
-                            aria-label={"Select " + b + " output " + n.name}
+                            aria-label={
+                              copyText.selectAlt +
+                              b +
+                              copyText.outputAlt +
+                              n.name
+                            }
                             onClick={() => {
                               setFrom(n.id);
                               setBranch(b);
@@ -563,7 +581,7 @@ export function FlowEditor({
                               from === n.id && branch === b ? "is-selected" : ""
                             }
                           >
-                            {b} ◉
+                            {b}
                           </button>
                         ))}
                       </span>
@@ -571,14 +589,14 @@ export function FlowEditor({
                       n.kind !== "Result" && (
                         <button
                           disabled={busy}
-                          aria-label={"Select output " + n.name}
+                          aria-label={copyText.selectOutput + n.name}
                           onClick={() => {
                             setFrom(n.id);
                             setBranch(undefined);
                           }}
                           className={from === n.id ? "is-selected" : ""}
                         >
-                          Out ◉
+                          {copyText.out}
                         </button>
                       )
                     )}
@@ -586,8 +604,8 @@ export function FlowEditor({
                   <small>
                     {results[n.id]?.status ??
                       (supported.has(n.kind)
-                        ? "Ready to configure"
-                        : "Unavailable")}
+                        ? copyText.readyToConfigure
+                        : copyText.unavailableAlt)}
                   </small>
                 </div>
               ))}
@@ -595,25 +613,19 @@ export function FlowEditor({
           </div>
           {node && (
             <div className="af-ws-form">
-              <AFField label="Node name">
+              <AFField label={copyText.nodeName}>
                 <input
                   disabled={busy}
                   value={node.name}
                   onChange={(e) => patch({ name: e.target.value })}
                 />
               </AFField>
-              {[
-                "AI Prompt",
-                "AI Agent",
-                "OpenHands Task",
-                "Condition",
-                "Router",
-              ].includes(node.kind) && (
+              {instructionNodes.includes(node.kind) && (
                 <AFField
                   label={
                     ["Condition", "Router"].includes(node.kind)
-                      ? "Route if input contains text"
-                      : "Instructions"
+                      ? copyText.routeIfInputContainsText
+                      : copyText.instructions
                   }
                 >
                   <textarea
@@ -624,13 +636,13 @@ export function FlowEditor({
                 </AFField>
               )}
               {node.kind === "Tool Execution" && (
-                <AFField label="Authorized local tool">
+                <AFField label={copyText.authorizedLocalTool}>
                   <select
                     value={node.prompt}
                     disabled={busy}
                     onChange={(e) => patch({ prompt: e.target.value })}
                   >
-                    <option value="">Select</option>
+                    <option value="">{copyText.select}</option>
                     {Object.values(flowTools).map((tool) => (
                       <option key={tool.id} value={tool.id}>
                         {tool.name}
@@ -642,13 +654,13 @@ export function FlowEditor({
               {["Ollama Model", "AI Agent", "OpenHands Task"].includes(
                 node.kind,
               ) && (
-                <AFField label="Model">
+                <AFField label={copyText.model}>
                   <select
                     disabled={busy}
                     value={node.model}
                     onChange={(e) => patch({ model: e.target.value })}
                   >
-                    <option value="">Select</option>
+                    <option value="">{copyText.select}</option>
                     {models.map((m) => (
                       <option key={m}>{m}</option>
                     ))}
@@ -656,7 +668,7 @@ export function FlowEditor({
                 </AFField>
               )}
               {["AI Agent", "OpenHands Task"].includes(node.kind) && (
-                <AFField label="Restricted native profile name">
+                <AFField label={copyText.restrictedNativeProfileName}>
                   <input
                     disabled={busy}
                     value={node.profile}
@@ -679,7 +691,7 @@ export function FlowEditor({
                     setSelected(id);
                   }}
                 >
-                  Duplicate
+                  {copyText.duplicate}
                 </AFActionButton>
                 <AFActionButton
                   disabled={busy}
@@ -693,7 +705,7 @@ export function FlowEditor({
                     setSelected("");
                   }}
                 >
-                  Delete node
+                  {copyText.deleteNode}
                 </AFActionButton>
               </div>
               {graph.edges
@@ -709,7 +721,7 @@ export function FlowEditor({
                       })
                     }
                   >
-                    Disconnect {e.branch && e.branch + " · "}
+                    {copyText.disconnect} {e.branch && e.branch + " · "}
                     {
                       visualGraph.nodes.find((n) => n.id === e.from)?.name
                     } → {visualGraph.nodes.find((n) => n.id === e.to)?.name}
@@ -717,7 +729,7 @@ export function FlowEditor({
                 ))}
             </div>
           )}
-          <AFField label="Manual trigger input">
+          <AFField label={copyText.manualTriggerInput}>
             <textarea
               disabled={busy}
               value={input}
@@ -735,18 +747,18 @@ export function FlowEditor({
                 )
               }
             >
-              Validate
+              {copyText.validate}
             </AFActionButton>
             <AFActionButton
               variant="primary"
               disabled={busy || !!validation.errors.length}
               onClick={() => void run()}
             >
-              Run workflow
+              {copyText.runWorkflow}
             </AFActionButton>
             {busy && (
               <AFActionButton onClick={() => controller.current?.abort()}>
-                Cancel workflow
+                {copyText.cancelWorkflow}
               </AFActionButton>
             )}
           </div>
@@ -763,7 +775,7 @@ export function FlowEditor({
                 </b>
                 <small>
                   {results[n.id].duration != null
-                    ? " · " + results[n.id].duration + " ms"
+                    ? " · " + results[n.id].duration + copyText.ms
                     : ""}
                 </small>
                 <pre>{results[n.id].output}</pre>

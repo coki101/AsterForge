@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
-import { isDesktopShell, readDesktopSystemTelemetry, type DesktopSystemTelemetry } from "#/utils/desktop-shell";
+import {
+  isDesktopShell,
+  readDesktopSystemTelemetry,
+  type DesktopSystemTelemetry,
+} from "#/utils/desktop-shell";
 
 export function useDesktopTelemetry() {
   const [data, setData] = useState<DesktopSystemTelemetry | null>(null);
@@ -10,14 +14,25 @@ export function useDesktopTelemetry() {
     const refresh = async () => {
       try {
         const next = await readDesktopSystemTelemetry();
-        if (active) { setData(next); setError(null); }
+        if (active) {
+          setData(next);
+          setError(null);
+        }
       } catch (cause) {
-        if (active) setError(cause instanceof Error ? cause.message : "Desktop telemetry unavailable.");
+        if (active)
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Desktop telemetry unavailable.",
+          );
       }
     };
     void refresh();
     const interval = window.setInterval(() => void refresh(), 5000);
-    return () => { active = false; window.clearInterval(interval); };
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
   }, []);
   return { data, error, isDesktop: isDesktopShell() };
 }

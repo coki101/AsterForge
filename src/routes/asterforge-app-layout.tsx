@@ -1,6 +1,7 @@
+import { copyText } from "#/asterforge/messages";
 import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 import { NavLink, Outlet, useLocation, Link, useNavigate } from "react-router";
-import { Bell, Menu, Search, X, ExternalLink } from "#/asterforge/icons";
+import { House, Bell, Menu, Search, X, ExternalLink } from "#/asterforge/icons";
 import { useStorageStatus } from "#/asterforge/use-persistent-state";
 import { useOllama } from "#/asterforge/use-ollama";
 import { ModuleArt, type ModuleArtwork } from "#/asterforge/artwork";
@@ -11,7 +12,7 @@ const groups = [
   {
     label: "WORKSPACE",
     items: [
-      { to: "/app/home", label: "Home" },
+      { to: "/app/home", label: "Dashboard" },
       { to: "/app/command-center", label: "Command Center" },
       { to: "/app/neural-chat", label: "Neural Chat" },
       { to: "/app/agent-builder", label: "Agent Builder" },
@@ -53,18 +54,18 @@ export default function AsterForgeAppLayout() {
       setGlobalQuery("");
     }
   };
-  const current = titles[location.pathname] || "Home";
+  const current = titles[location.pathname] || "Dashboard";
   return (
     <div className="af-theme af-app-shell">
       <aside className={"af-app-sidebar " + (menuOpen ? "is-open" : "")}>
         <div className="af-app-brand">
-          <Link to="/app/home">
+          <Link to="/" aria-label={copyText.asterforgeHome}>
             <AsterForgeBrand />
           </Link>
           <button
             className="af-mobile-close"
             onClick={() => setMenuOpen(false)}
-            aria-label="Close navigation"
+            aria-label={copyText.closeNavigation}
           >
             <X />
           </button>
@@ -91,17 +92,17 @@ export default function AsterForgeAppLayout() {
         ))}
         <div className="af-app-sidebar-bottom">
           <div className="af-app-runtime">
-            <span className="af-live-dot" data-status={ollama.status} /> OLLAMA{" "}
-            <b>{ollama.status.toUpperCase()}</b>
+            <span className="af-live-dot" data-status={ollama.status} />{" "}
+            {copyText.ollama} <b>{ollama.status.toUpperCase()}</b>
           </div>
           <Link to="/conversations" className="af-agent-canvas-link">
-            <ExternalLink size={14} /> Open Agent Canvas
+            <ExternalLink size={14} /> {copyText.openAgentCanvas}
           </Link>
           <div className="af-app-profile">
-            <span>AF</span>
+            <span>{copyText.af}</span>
             <div>
-              <b>Local workspace</b>
-              <small>Personal environment</small>
+              <b>{copyText.localWorkspace}</b>
+              <small>{copyText.personalEnvironment}</small>
             </div>
           </div>
         </div>
@@ -110,7 +111,7 @@ export default function AsterForgeAppLayout() {
         <button
           className="af-app-scrim"
           onClick={() => setMenuOpen(false)}
-          aria-label="Close navigation"
+          aria-label={copyText.closeNavigation}
         />
       )}
       <div ref={viewport} className="af-app-main">
@@ -118,12 +119,12 @@ export default function AsterForgeAppLayout() {
           <button
             className="af-mobile-menu"
             onClick={() => setMenuOpen(true)}
-            aria-label="Open navigation"
+            aria-label={copyText.openNavigation}
           >
             <Menu />
           </button>
           <div className="af-app-breadcrumb">
-            <span>ASTERFORGE</span>
+            <span>{copyText.asterforge}</span>
             <b>/</b>
             {current}
           </div>
@@ -131,18 +132,18 @@ export default function AsterForgeAppLayout() {
             <label className="af-app-search">
               <Search size={15} />
               <input
-                aria-label="Search workspace sections and press Enter"
-                placeholder="Search workspace"
+                aria-label={copyText.searchWorkspaceSectionsAndPressEnter}
+                placeholder={copyText.searchWorkspace}
                 value={globalQuery}
                 onChange={(e) => setGlobalQuery(e.target.value)}
                 onKeyDown={runGlobalSearch}
               />
-              <kbd>⌘ K</kbd>
+              <kbd>{copyText.k}</kbd>
             </label>
             <button
               className="af-app-icon-button"
-              aria-label="Notifications unavailable"
-              title="Notifications are not connected"
+              aria-label={copyText.notificationsUnavailable}
+              title={copyText.notificationsAreNotConnected}
               disabled
             >
               <Bell size={17} />
@@ -151,18 +152,19 @@ export default function AsterForgeAppLayout() {
               <span className="af-live-dot" data-status={ollama.status} />{" "}
               {ollama.status}
             </span>
-            <span className="af-app-avatar">
-              <ModuleArt module="home" />
-            </span>
+            <Link className="af-return" to="/" aria-label={copyText.backToHome}>
+              <House size={21} aria-hidden />
+              {copyText.home}
+            </Link>
           </div>
         </header>
         <div className="af-app-content">
           <Outlet />
         </div>
         <footer className="af-app-footer">
-          <span>ASTERFORGE WORKSPACE</span>
+          <span>{copyText.asterforgeWorkspace}</span>
           <span role="status">
-            {storage} · OLLAMA {ollama.status.toUpperCase()}
+            {storage} {copyText.ollama2} {ollama.status.toUpperCase()}
           </span>
         </footer>
       </div>

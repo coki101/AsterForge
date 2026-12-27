@@ -95,7 +95,6 @@ describe("App root — active cloud backend connectivity gate", () => {
   });
 });
 
-
 describe("AsterForge shell without an Agent Server", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -109,7 +108,8 @@ describe("AsterForge shell without an Agent Server", () => {
     setRegisteredBackends([]);
     localStorage.clear();
     __resetHealthStoreForTests();
-    delete (window as unknown as Record<string, unknown>).__AGENT_CANVAS_AUTH_REQUIRED__;
+    delete (window as unknown as Record<string, unknown>)
+      .__AGENT_CANVAS_AUTH_REQUIRED__;
   });
 
   function renderAsterForge(initialEntry = "/") {
@@ -122,14 +122,26 @@ describe("AsterForge shell without an Agent Server", () => {
           path: "/",
           Component: App,
           children: [
-            { id: "routes/asterforge-public", index: true, Component: AsterForgePublic },
+            {
+              id: "routes/asterforge-public",
+              index: true,
+              Component: AsterForgePublic,
+            },
             {
               id: "routes/asterforge-app-layout",
               path: "app",
               Component: AsterForgeAppLayout,
-              children: [{ path: ":section", element: <div data-testid="workspace-content" /> }],
+              children: [
+                {
+                  path: ":section",
+                  element: <div data-testid="workspace-content" />,
+                },
+              ],
             },
-            { path: "conversations", element: <div data-testid="native-conversations" /> },
+            {
+              path: "conversations",
+              element: <div data-testid="native-conversations" />,
+            },
           ],
         },
       ],
@@ -146,32 +158,64 @@ describe("AsterForge shell without an Agent Server", () => {
 
   it("opens the public landing and navigates to the workspace for a first-time visitor", async () => {
     renderAsterForge();
-    const explore = await screen.findByRole("link", { name: /Explore AsterForge/i });
-    expect(screen.queryByTestId("first-run-onboarding-screen")).not.toBeInTheDocument();
+    const explore = await screen.findByRole("link", {
+      name: /Explore AsterForge/i,
+    });
+    expect(
+      screen.queryByTestId("first-run-onboarding-screen"),
+    ).not.toBeInTheDocument();
     await userEvent.click(explore);
     expect(await screen.findByTestId("workspace-content")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Neural Chat" })).toBeInTheDocument();
-    expect(screen.queryByTestId("first-run-onboarding-screen")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Neural Chat" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("first-run-onboarding-screen"),
+    ).not.toBeInTheDocument();
     expect(localStorage.getItem(ONBOARDING_COMPLETED_STORAGE_KEY)).toBeNull();
+  });
+
+  it("returns from the dashboard to the public contract panel", async () => {
+    renderAsterForge("/app/home");
+    const back = await screen.findByRole("link", { name: "Back to home" });
+    expect(back).toHaveAttribute("href", "/");
+    expect(
+      screen.getByRole("link", { name: "AsterForge home" }),
+    ).toHaveAttribute("href", "/");
+    await userEvent.click(back);
+    expect(
+      await screen.findByRole("region", { name: "Solana contract address" }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Copy CA" })).toBeVisible();
   });
 
   it("allows direct navigation to a workspace route without marking setup complete", async () => {
     renderAsterForge("/app/infrastructure");
     expect(await screen.findByTestId("workspace-content")).toBeInTheDocument();
-    expect(screen.queryByTestId("first-run-onboarding-screen")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("first-run-onboarding-screen"),
+    ).not.toBeInTheDocument();
     expect(localStorage.getItem(ONBOARDING_COMPLETED_STORAGE_KEY)).toBeNull();
   });
 
   it("preserves the native onboarding gate on Canvas conversations", async () => {
     renderAsterForge("/conversations");
-    expect(await screen.findByTestId("first-run-onboarding-screen")).toBeInTheDocument();
-    expect(screen.queryByTestId("native-conversations")).not.toBeInTheDocument();
+    expect(
+      await screen.findByTestId("first-run-onboarding-screen"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("native-conversations"),
+    ).not.toBeInTheDocument();
   });
 
   it("preserves explicit authentication requirements on AsterForge workspace routes", async () => {
-    (window as unknown as Record<string, unknown>).__AGENT_CANVAS_AUTH_REQUIRED__ = true;
+    (
+      window as unknown as Record<string, unknown>
+    ).__AGENT_CANVAS_AUTH_REQUIRED__ = true;
     renderAsterForge("/app/home");
-    expect(await screen.findByTestId("first-run-onboarding-screen")).toBeInTheDocument();
+    expect(
+      await screen.findByTestId("first-run-onboarding-screen"),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("workspace-content")).not.toBeInTheDocument();
   });
 });

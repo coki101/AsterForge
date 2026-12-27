@@ -330,7 +330,10 @@ export const links: LinksFunction = () => [
 
 export const meta: MetaFunction = () => [
   { title: "AsterForge — AI Agent Platform" },
-  { name: "description", content: "Build, orchestrate and scale AI agents with AsterForge." },
+  {
+    name: "description",
+    content: "Build, orchestrate and scale AI agents with AsterForge.",
+  },
 ];
 
 // These routes are the independent AsterForge shell. Their services probe

@@ -1,3 +1,5 @@
+import { copyText } from "#/asterforge/messages";
+import type { CSSProperties } from "react";
 import { useEffect, useState, useMemo } from "react";
 import { Link } from "react-router";
 import { arc, line, pie } from "d3-shape";
@@ -14,7 +16,7 @@ import {
   Workflow,
   Server,
   Library,
-} from "lucide-react";
+} from "./icons";
 import { analytics, outcomes, type Period, periods } from "./analytics";
 import { useExecutions, type ExecutionRecord } from "./execution-history";
 import {
@@ -26,6 +28,8 @@ import { SessionList, useLiveSessions } from "./live-sessions";
 import { useOllama } from "./use-ollama";
 import type { AgentRecord, FlowRecord } from "./workspace-data";
 
+const timeFormat = { hour: "2-digit", minute: "2-digit" } as const;
+const dayFormat = { month: "short", day: "numeric" } as const;
 const quick = [
   ["Start Neural Chat", "neural-chat", MessagesSquare],
   ["Create Agent", "agent-builder?create", Bot],
@@ -34,13 +38,13 @@ const quick = [
   ["Open Library", "library", Library],
 ] as const;
 const colors = [
-  "#34d399",
-  "#fb7185",
-  "#fbbf24",
-  "#a78bfa",
-  "#60a5fa",
-  "#cbd5e1",
-  "#67e8f9",
+  "var(--series-0)",
+  "var(--series-1)",
+  "var(--series-2)",
+  "var(--series-3)",
+  "var(--series-4)",
+  "var(--series-5)",
+  "var(--series-6)",
 ];
 const states = [
   ...outcomes,
@@ -57,6 +61,8 @@ const stamp = (d: string) =>
     minute: "2-digit",
   });
 type Data = ReturnType<typeof analytics>;
+const runKinds = ["agent", "workflow"] as const;
+
 function ActivityChart({ data, hourly }: { data: Data; hourly: boolean }) {
   const [hidden, hide] = useState<number[]>([]);
   const [hover, show] = useState<number | null>(null);
@@ -80,7 +86,7 @@ function ActivityChart({ data, hourly }: { data: Data; hourly: boolean }) {
               hide(visible(i) ? [...hidden, i] : hidden.filter((h) => h !== i))
             }
           >
-            <i style={{ background: colors[i] }} />
+            <i style={{ "--series": colors[i] } as CSSProperties} />
             {s}
           </button>
         ))}
@@ -94,9 +100,7 @@ function ActivityChart({ data, hourly }: { data: Data; hourly: boolean }) {
         {data.buckets.map((b, j) => {
           const label = new Date(b.time).toLocaleString(
             undefined,
-            hourly
-              ? { hour: "2-digit", minute: "2-digit" }
-              : { month: "short", day: "numeric" },
+            hourly ? timeFormat : dayFormat,
           );
           return (
             <button
@@ -115,10 +119,12 @@ function ActivityChart({ data, hourly }: { data: Data; hourly: boolean }) {
               {b.counts.map((v, i) => (
                 <span
                   key={outcomes[i]}
-                  style={{
-                    height: (visible(i) ? (100 * v) / peak : 0) + "%",
-                    background: colors[i],
-                  }}
+                  style={
+                    {
+                      "--bar-height": (visible(i) ? (100 * v) / peak : 0) + "%",
+                      "--series": colors[i],
+                    } as CSSProperties
+                  }
                 />
               ))}
               {[
@@ -168,7 +174,7 @@ function StatusChart({ runs }: { runs: ExecutionRecord[] }) {
   return (
     <>
       <div className="distribution">
-        <svg viewBox="-58 -58 116 116" aria-label="Total executions">
+        <svg viewBox="-58 -58 116 116" aria-label={copyText.totalExecutions}>
           {slices.map((s) => (
             <path
               key={s.data.label}
@@ -189,7 +195,7 @@ function StatusChart({ runs }: { runs: ExecutionRecord[] }) {
               aria-pressed={filter === x.label}
               onClick={() => set(x.label === filter ? "" : x.label)}
             >
-              <i style={{ background: x.color }} />
+              <i style={{ "--series": x.color } as CSSProperties} />
               {x.label}{" "}
               <b>
                 {x.value} · {Math.round((x.value / runs.length) * 100)}%
@@ -224,7 +230,7 @@ function Run({ run: r }: { run: ExecutionRecord }) {
         </p>
       ))}
       <pre>{r.result || r.error || r.id}</pre>
-      <Link to="/app/command-center">Command Center ↗</Link>
+      <Link to="/app/command-center">{copyText.commandCenter}</Link>
     </details>
   );
 }
@@ -261,8 +267,8 @@ function Performance({ data, agents }: { data: Data; agents: AgentRecord[] }) {
     ));
   return (
     <details className="performance">
-      <summary>Performance by agent and workflow</summary>
-      {(["agent", "workflow"] as const).map((kind) => (
+      <summary>{copyText.performanceByAgentAndWorkflow}</summary>
+      {runKinds.map((kind) => (
         <div key={kind}>
           {by(
             data.runs
@@ -273,13 +279,13 @@ function Performance({ data, agents }: { data: Data; agents: AgentRecord[] }) {
       ))}
       {agents.length > 0 && (
         <>
-          <h3>Configured models</h3>
+          <h3>{copyText.configuredModels}</h3>
           {by(agents.map((a) => a.model))}
         </>
       )}
       {data.buckets.filter((b) => b.seconds !== null).length > 1 && (
         <div>
-          Mean duration across intervals (s){" "}
+          {copyText.meanDurationAcrossIntervalsS}{" "}
           <Trend values={data.buckets.map((b) => b.seconds)} />
         </div>
       )}
@@ -357,9 +363,9 @@ export function HomeView() {
   const empty = (
     <div className="dash-empty">
       <ChartColumn />
-      {notice || "No executions in this period"}
+      {notice || copyText.noExecutionsInThisPeriod}
       <Link to={notice ? "/app/configuration" : "/app/ai-flows"}>
-        {notice ? "Workspace settings" : "Open AI Flows"}{" "}
+        {notice ? copyText.workspaceSettings : copyText.openAiFlows}{" "}
         <ArrowUpRight size={14} />
       </Link>
     </div>
@@ -368,12 +374,12 @@ export function HomeView() {
     <div className="analytics">
       <header>
         <div>
-          <h1>Welcome back</h1>
+          <h1>{copyText.welcomeBack}</h1>
           <p role="status">{notice || storage}</p>
         </div>
         <div className="dash-actions">
           <select
-            aria-label="Period"
+            aria-label={copyText.period}
             value={period}
             onChange={(e) => choose(e.target.value as Period)}
           >
@@ -383,15 +389,15 @@ export function HomeView() {
           </select>
           <Link to="/app/neural-chat">
             <MessagesSquare size={16} />
-            Open Neural Chat
+            {copyText.openNeuralChat}
           </Link>
           <Link to="/app/ai-flows?create">
             <Workflow size={16} />
-            New Workflow
+            {copyText.newWorkflow}
           </Link>
           <Link to="/app/agent-builder?create">
             <Plus size={16} />
-            Create Agent
+            {copyText.createAgent}
           </Link>
         </div>
       </header>
@@ -414,7 +420,7 @@ export function HomeView() {
                     : i === 2
                       ? c.value.toFixed(1) + "%"
                       : i === 3
-                        ? c.value.toFixed(2) + "s"
+                        ? c.value.toFixed(2) + copyText.s
                         : c.value}
                 </strong>
                 {ready &&
@@ -428,7 +434,7 @@ export function HomeView() {
                   ? c.info
                   : (change > 0 ? "↑ " : change < 0 ? "↓ " : "") +
                     Math.abs(change).toFixed(1) +
-                    "% vs. prior period"}
+                    copyText.vsPriorPeriod}
               </small>
             </section>
           );
@@ -438,10 +444,10 @@ export function HomeView() {
         <section>
           <h2>
             <Activity />
-            Execution activity
+            {copyText.executionActivity}
           </h2>
           <p>
-            By start time · {new Date(data.start).toLocaleDateString()} –{" "}
+            {copyText.byStartTime} {new Date(data.start).toLocaleDateString()} –{" "}
             {new Date(now).toLocaleDateString()}
           </p>
           {ready && runs.length ? (
@@ -453,9 +459,9 @@ export function HomeView() {
         <section>
           <h2>
             <ChartColumn />
-            Execution status
+            {copyText.executionStatus}
           </h2>
-          <p>Last recorded state · select to inspect</p>
+          <p>{copyText.lastRecordedStateSelectToInspect}</p>
           {ready && runs.length ? (
             <StatusChart key={period} runs={runs} />
           ) : (
@@ -467,7 +473,8 @@ export function HomeView() {
         <section>
           <h2>
             <Bot />
-            Your agents <Link to="/app/agent-builder">Manage ↗</Link>
+            {copyText.yourAgents}{" "}
+            <Link to="/app/agent-builder">{copyText.manage}</Link>
           </h2>
           <div className="run-list">
             {ready && agents.length ? (
@@ -481,7 +488,7 @@ export function HomeView() {
                     key={a.id}
                     to={"/app/agent-builder?agent=" + encodeURIComponent(a.id)}
                   >
-                    <b>{a.name}</b> · {job ? "Running" : a.status}
+                    <b>{a.name}</b> · {job ? copyText.running : a.status}
                     <small>
                       {a.category} · {a.model}{" "}
                       {last && " · " + stamp(last.finishedAt || last.startedAt)}
@@ -492,7 +499,8 @@ export function HomeView() {
               })
             ) : (
               <Link to="/app/agent-builder?create">
-                {notice || "Create your first agent"} <ArrowUpRight size={16} />
+                {notice || copyText.createYourFirstAgent}{" "}
+                <ArrowUpRight size={16} />
               </Link>
             )}
           </div>
@@ -500,7 +508,7 @@ export function HomeView() {
         <section>
           <h2>
             <History />
-            Recent activity
+            {copyText.recentActivity}
           </h2>
           <div className="run-list">
             {ready && history.length ? (
@@ -513,15 +521,13 @@ export function HomeView() {
                 .slice(0, 10)
                 .map((r) => <Run key={r.id} run={r} />)
             ) : (
-              <p>
-                {notice || "Run an agent or workflow to see its results here."}
-              </p>
+              <p>{notice || copyText.runAnAgentOrWorkflowToSeeItsResults}</p>
             )}
           </div>
         </section>
       </div>
       {ready && runs.length > 1 && <Performance data={data} agents={agents} />}
-      <nav aria-label="Quick actions">
+      <nav aria-label={copyText.quickActions}>
         {quick.map(([name, path, Icon]) => (
           <Link key={path} to={"/app/" + path}>
             <Icon />
@@ -532,22 +538,22 @@ export function HomeView() {
       <section className="system">
         <h2>
           <Server />
-          System overview
+          {copyText.systemOverview}
         </h2>
         <div>
           {[
-            ["Saved agents", ready ? agents.length : null],
-            ["Recorded executions", ready ? history.length : null],
-            ["Saved workflows", ready ? flows.length : null],
-            ["Available models", ollama.data?.models.length],
-            ["Ollama", ollama.status],
+            [copyText.savedAgents, ready ? agents.length : null],
+            [copyText.recordedExecutions, ready ? history.length : null],
+            [copyText.savedWorkflows, ready ? flows.length : null],
+            [copyText.availableModels, ollama.data?.models.length],
+            [copyText.ollama3, ollama.status],
             [
-              "OpenHands",
+              copyText.openhands,
               live
-                ? "Connected"
+                ? copyText.connected
                 : sessions.isLoading
-                  ? "Checking"
-                  : "Unavailable",
+                  ? copyText.checking
+                  : copyText.unavailableAlt,
             ],
           ].map(([label, value]) => (
             <span key={label}>

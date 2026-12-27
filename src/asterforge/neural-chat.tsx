@@ -1,3 +1,5 @@
+import { copyText } from "#/asterforge/messages";
+import { randomUUID } from "#/utils/random-uuid";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
@@ -17,6 +19,8 @@ import { ModuleArt } from "./artwork";
 import { AsterForgeSymbol } from "./components";
 import { AFActionButton, AFStatus, AFEmpty } from "./workspace-widgets";
 
+const generationFields = ["temperature", "top_p", "top_k", "num_ctx"] as const;
+
 export function NeuralChatView() {
   const [conversations, setConversations] = usePersistentState(
     "asterforge:conversations",
@@ -25,7 +29,7 @@ export function NeuralChatView() {
   const [activeId, setActiveId] = useState("");
   const [composer, setComposer] = useState("");
   const [search, setSearch] = useState("");
-  const [model, setModel] = usePersistentState("asterforge:config:model","");
+  const [model, setModel] = usePersistentState("asterforge:config:model", "");
   const [options, setOptions] = useState<GenerationOptions>({
     temperature: 0.7,
     top_p: 0.9,
@@ -51,12 +55,12 @@ export function NeuralChatView() {
   }, [partial, active?.messages]);
   function create() {
     const next: Conversation = {
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       title: "New conversation",
       demo: false,
       messages: [],
-      createdAt:new Date().toISOString(),
-      updatedAt:new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
     };
     setConversations((p) => [next, ...p]);
     setActiveId(next.id);
@@ -69,7 +73,7 @@ export function NeuralChatView() {
     if (!active || active.demo || !text || !validModel || request.current)
       return;
     const id = active.id,
-      turnId = crypto.randomUUID(),
+      turnId = randomUUID(),
       controller = new AbortController();
     request.current = controller;
     setBusy(true);
@@ -93,7 +97,7 @@ export function NeuralChatView() {
             ? {
                 ...c,
                 model,
-                updatedAt:new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
                 title: c.messages.length ? c.title : text.slice(0, 55),
                 messages: [
                   ...c.messages,
@@ -104,7 +108,7 @@ export function NeuralChatView() {
                     time: new Date().toISOString(),
                   },
                   {
-                    id: crypto.randomUUID(),
+                    id: randomUUID(),
                     role: "assistant",
                     text: answer,
                     time: new Date().toISOString(),
@@ -134,14 +138,14 @@ export function NeuralChatView() {
     <div className="af-ws-chat-page">
       <aside className="af-ws-chat-sidebar">
         <div className="af-ws-chat-sidebar-head">
-          <b>Conversations</b>
+          <b>{copyText.conversations}</b>
           <AFActionButton disabled={busy} onClick={create}>
-            <Plus size={16} /> New
+            <Plus size={16} /> {copyText.new}
           </AFActionButton>
         </div>
         <input
-          aria-label="Search conversations"
-          placeholder="Find conversation"
+          aria-label={copyText.searchConversations}
+          placeholder={copyText.findConversation}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -162,7 +166,9 @@ export function NeuralChatView() {
                 <span>
                   <b>{c.title}</b>
                   <small>
-                    {c.demo ? "Example transcript" : "Saved history"}
+                    {c.demo
+                      ? copyText.exampleTranscript
+                      : copyText.savedHistory}
                   </small>
                 </span>
               </button>
@@ -172,21 +178,25 @@ export function NeuralChatView() {
           <AFStatus tone={status === "Connected" ? "success" : "warning"}>
             {status}
           </AFStatus>
-          <small>Storage status is shown in the workspace footer.</small>
+          <small>{copyText.storageStatusIsShownInTheWorkspaceFooter}</small>
         </div>
       </aside>
       <section className="af-ws-chat-main">
         <header>
-          <ModuleArt variant="illustration" className="af-chat-title-art" module="neural-chat"/>
+          <ModuleArt
+            variant="illustration"
+            className="af-chat-title-art"
+            module="neural-chat"
+          />
           <div className="af-chat-title-copy">
-            <p className="af-eyebrow">NEURAL CHAT</p>
-            <h2>{active?.title ?? "New conversation"}</h2>
+            <p className="af-eyebrow">{copyText.neuralChat}</p>
+            <h2>{active?.title ?? copyText.newConversation}</h2>
           </div>
           {active && (
             <div className="af-ws-actions">
               <AFActionButton
                 disabled={busy}
-                label="Rename conversation"
+                label={copyText.renameConversation}
                 onClick={() => {
                   const title = window.prompt(
                     "Conversation title",
@@ -196,7 +206,11 @@ export function NeuralChatView() {
                     setConversations((p) =>
                       p.map((c) =>
                         c.id === active.id
-                          ? { ...c, title: title.trim().slice(0, 120),updatedAt:new Date().toISOString() }
+                          ? {
+                              ...c,
+                              title: title.trim().slice(0, 120),
+                              updatedAt: new Date().toISOString(),
+                            }
                           : c,
                       ),
                     );
@@ -206,7 +220,7 @@ export function NeuralChatView() {
               </AFActionButton>
               <AFActionButton
                 disabled={busy}
-                label="Delete conversation"
+                label={copyText.deleteConversation}
                 onClick={() => {
                   if (window.confirm("Delete conversation and its messages?"))
                     setConversations((p) =>
@@ -232,11 +246,11 @@ export function NeuralChatView() {
                 <b>
                   {m.role === "assistant"
                     ? active.demo
-                      ? "Example assistant"
-                      : "Assistant"
+                      ? copyText.exampleAssistant
+                      : copyText.assistant
                     : m.role === "draft"
-                      ? "Unsent draft"
-                      : "You"}
+                      ? copyText.unsentDraft
+                      : copyText.you}
                 </b>
                 <MarkdownRenderer
                   content={m.text}
@@ -251,7 +265,7 @@ export function NeuralChatView() {
                       .catch(() => setNotice("Clipboard unavailable."))
                   }
                 >
-                  <Copy size={12} /> Copy
+                  <Copy size={12} /> {copyText.copy}
                 </AFActionButton>
               </div>
             </article>
@@ -260,13 +274,13 @@ export function NeuralChatView() {
             <>
               <article className="af-ws-message">
                 <div>
-                  <b>You</b>
+                  <b>{copyText.you}</b>
                   <p>{composer}</p>
                 </div>
               </article>
               <article className="af-ws-message">
                 <div>
-                  <b>Generating…</b>
+                  <b>{copyText.generating}</b>
                   <MarkdownRenderer content={partial} allowHtml={false} />
                 </div>
               </article>
@@ -274,8 +288,8 @@ export function NeuralChatView() {
           )}
           {!active?.messages.length && !busy && (
             <AFEmpty
-              icon={<ModuleArt variant="card" module="neural-chat"/>}
-              title="Start a conversation"
+              icon={<ModuleArt variant="card" module="neural-chat" />}
+              title={copyText.startAConversation}
               description="Choose an installed Ollama model and send a message."
             />
           )}
@@ -283,15 +297,17 @@ export function NeuralChatView() {
         <div className="af-ws-chat-compose">
           <div className="af-ws-compose-meta">
             <label>
-              Model{" "}
+              {copyText.model}{" "}
               <select
                 value={model}
                 disabled={busy}
                 onChange={(e) => setModel(e.target.value)}
               >
-                <option value="">Select installed model</option>
+                <option value="">{copyText.selectInstalledModel}</option>
                 {model && !validModel && (
-                  <option value={model}>{model} (unavailable)</option>
+                  <option value={model}>
+                    {model} {copyText.unavailable}
+                  </option>
                 )}
                 {models.map((m) => (
                   <option key={m.name}>{m.name}</option>
@@ -299,37 +315,35 @@ export function NeuralChatView() {
               </select>
             </label>
             <AFActionButton disabled={busy} onClick={() => void refresh()}>
-              Refresh
+              {copyText.refresh}
             </AFActionButton>
             <AFStatus tone={status === "Connected" ? "success" : "warning"}>
               {status}
             </AFStatus>
           </div>
           <details>
-            <summary>Generation options</summary>
+            <summary>{copyText.generationOptions}</summary>
             <div className="af-ws-actions">
-              {(["temperature", "top_p", "top_k", "num_ctx"] as const).map(
-                (k) => (
-                  <label key={k}>
-                    {k}
-                    <input
-                      type="number"
-                      disabled={busy}
-                      value={options[k] ?? ""}
-                      step={k === "temperature" || k === "top_p" ? 0.1 : 1}
-                      onChange={(e) =>
-                        setOptions((p) => ({
-                          ...p,
-                          [k]:
-                            e.target.value === ""
-                              ? undefined
-                              : Number(e.target.value),
-                        }))
-                      }
-                    />
-                  </label>
-                ),
-              )}
+              {generationFields.map((k) => (
+                <label key={k}>
+                  {k}
+                  <input
+                    type="number"
+                    disabled={busy}
+                    value={options[k] ?? ""}
+                    step={k === "temperature" || k === "top_p" ? 0.1 : 1}
+                    onChange={(e) =>
+                      setOptions((p) => ({
+                        ...p,
+                        [k]:
+                          e.target.value === ""
+                            ? undefined
+                            : Number(e.target.value),
+                      }))
+                    }
+                  />
+                </label>
+              ))}
             </div>
           </details>
           <form onSubmit={send}>
@@ -350,17 +364,17 @@ export function NeuralChatView() {
               }}
               placeholder={
                 active?.demo
-                  ? "Create a new conversation first"
-                  : "Write a message…"
+                  ? copyText.createANewConversationFirst
+                  : copyText.writeAMessage
               }
             />
             <div>
               <AFActionButton disabled={busy} onClick={() => setComposer("")}>
-                Clear
+                {copyText.clear}
               </AFActionButton>
               {busy ? (
                 <AFActionButton onClick={() => request.current?.abort()}>
-                  <Square size={14} /> Cancel
+                  <Square size={14} /> {copyText.cancel}
                 </AFActionButton>
               ) : (
                 <AFActionButton
@@ -370,7 +384,7 @@ export function NeuralChatView() {
                     !active || active.demo || !composer.trim() || !validModel
                   }
                 >
-                  Send <ArrowRight size={14} />
+                  {copyText.send} <ArrowRight size={14} />
                 </AFActionButton>
               )}
             </div>
@@ -379,8 +393,8 @@ export function NeuralChatView() {
             {notice ||
               error ||
               (active?.demo
-                ? "Example transcripts cannot be sent."
-                : "Shift + Enter for a new line.")}
+                ? copyText.exampleTranscriptsCannotBeSent
+                : copyText.shiftEnterForANewLine)}
           </p>
         </div>
       </section>

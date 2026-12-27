@@ -1,3 +1,4 @@
+import { copyText } from "#/asterforge/messages";
 import { useState } from "react";
 import { tokenCA } from "#/asterforge/token-config";
 import {
@@ -5,6 +6,7 @@ import {
   ArrowUpRight,
   Bot,
   Copy,
+  Fingerprint,
   Cpu,
   Play,
   Server,
@@ -88,35 +90,55 @@ const steps = [
 
 function TokenBar() {
   const [notice, setNotice] = useState("");
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(tokenCA);
+      setNotice("Copied");
+    } catch {
+      setNotice("Select the address to copy it manually.");
+    }
+  }
   return (
-    <div className="af-token-bar">
-      <span>CONTRACT ADDRESS</span>
-      <code>{tokenCA || "Not configured"}</code>
-      {tokenCA && (
-        <div className="af-hero__actions">
-          <button
-            className="af-button af-button--secondary"
-            onClick={() =>
-              void navigator.clipboard
-                .writeText(tokenCA)
-                .then(() => setNotice("Copied"))
-                .catch(() => setNotice("Copy unavailable"))
-            }
-          >
-            <Copy size={15} /> Copy CA
-          </button>
+    <section
+      className="af-token-bar"
+      aria-label={copyText.solanaContractAddress}
+    >
+      <div className="af-contract-heading">
+        <Fingerprint size={22} aria-hidden />
+        {copyText.contractAddress} <span>{copyText.solana}</span>
+      </div>
+      <code>{tokenCA || copyText.caPendingPublication}</code>
+      <div className="af-contract-actions">
+        <button
+          className="af-button af-button--secondary"
+          type="button"
+          disabled={!tokenCA}
+          onClick={() => void copyAddress()}
+        >
+          <Copy size={18} aria-hidden />
+          {copyText.copyCa}
+        </button>
+        {tokenCA ? (
           <a
             className="af-button af-button--primary"
             href={"https://jup.ag/swap/SOL-" + tokenCA}
             target="_blank"
             rel="noopener noreferrer"
           >
-            BUY-IN <ArrowUpRight size={14} />
+            {copyText.buyIn} <ArrowUpRight size={17} aria-hidden />
           </a>
-        </div>
-      )}
-      <small role="status">{notice}</small>
-    </div>
+        ) : (
+          <button
+            className="af-button af-button--primary"
+            type="button"
+            disabled
+          >
+            {copyText.buyIn} <ArrowUpRight size={17} aria-hidden />
+          </button>
+        )}
+        <small role="status">{notice}</small>
+      </div>
+    </section>
   );
 }
 function ProductVisual() {
@@ -129,12 +151,14 @@ function ProductVisual() {
         width="1536"
         height="1024"
         fetchPriority="high"
-        alt="Three AI agents reviewing documents, developing software and analysing results together"
+        alt={
+          copyText.threeAiAgentsReviewingDocumentsDevelopingSoftwareAndAnalysingResults
+        }
       />
     </figure>
   );
 }
-function OfficialX() {
+function officialProfile() {
   const configured = import.meta.env.VITE_ASTERFORGE_X_URL;
   if (!configured) return null;
   try {
@@ -147,22 +171,27 @@ function OfficialX() {
       url.pathname === "/"
     )
       return null;
-    return (
-      <a
-        className="af-official-x"
-        href={url.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="AsterForge on X"
-      >
-        <XSocial size={19} />
-      </a>
-    );
+    return url.href;
   } catch {
     return null;
   }
 }
 
+function OfficialX() {
+  const href = officialProfile();
+  if (!href) return null;
+  return (
+    <a
+      className="af-official-x"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={copyText.asterforgeOnX}
+    >
+      <XSocial size={19} />
+    </a>
+  );
+}
 export default function AsterForgePublic() {
   return (
     <main className="af-theme af-page af-public">
@@ -170,26 +199,26 @@ export default function AsterForgePublic() {
       <div className="af-ambient af-ambient--two" />
       <header className="af-public-header">
         <div className="af-public-header__inner">
-          <Link to="/" aria-label="AsterForge home">
+          <Link to="/" aria-label={copyText.asterforgeHome}>
             <AsterForgeBrand />
           </Link>
-          <nav aria-label="Main navigation">
-            <a href="#platform">Platform</a>
-            <a href="#capabilities">Features</a>
-            <a href="#infrastructure">Infrastructure</a>
+          <nav aria-label={copyText.mainNavigation}>
+            <a href="#platform">{copyText.platform}</a>
+            <a href="#capabilities">{copyText.features}</a>
+            <a href="#infrastructure">{copyText.infrastructure}</a>
             <a href="https://github.com/coki101/AsterForge/blob/feature/asterforge-design-system/docs/asterforge-dashboard.md">
-              Documentation
+              {copyText.documentation}
             </a>
           </nav>
           <div className="af-public-header__actions">
             <Link className="af-public-signin" to="/app/home">
-              Workspace
+              {copyText.workspace}
             </Link>
             <Link
               className="af-button af-button--primary af-button--sm"
               to="/app/home"
             >
-              Get started <ArrowUpRight size={14} />
+              {copyText.getStarted} <ArrowUpRight size={14} />
             </Link>
           </div>
         </div>
@@ -197,31 +226,31 @@ export default function AsterForgePublic() {
       <section className="af-container af-public-hero" id="platform">
         <div className="af-public-hero__copy">
           <p className="af-kicker">
-            <span className="af-kicker__line" /> THE UNIFIED AI WORKSPACE
+            <span className="af-kicker__line" />{" "}
+            {copyText.theUnifiedAiWorkspace}
           </p>
           <h1>
-            BUILD.
+            {copyText.build}
             <br />
-            ORCHESTRATE.
+            {copyText.orchestrate}
             <br />
-            <span>AUTOMATE.</span>
+            <span>{copyText.automate}</span>
           </h1>
           <p className="af-hero__lead">
-            Create specialized AI agents, connect their tools and manage their
-            work from one workspace.
+            {copyText.createSpecializedAiAgentsConnectTheirToolsAndManageTheir}
           </p>
           <div className="af-hero__actions">
             <Link
               className="af-button af-button--primary af-button--lg"
               to="/app/home"
             >
-              Explore AsterForge <ArrowRight size={16} />
+              {copyText.exploreAsterforge} <ArrowRight size={16} />
             </Link>
             <a
               className="af-button af-button--secondary af-button--lg"
               href="#capabilities"
             >
-              Discover the platform <Play size={14} />
+              {copyText.discoverThePlatform} <Play size={14} />
             </a>
           </div>
           <TokenBar />
@@ -231,26 +260,25 @@ export default function AsterForgePublic() {
       </section>
       <section className="af-public-strip">
         <div className="af-container">
-          <span>ONE ENVIRONMENT.</span>
-          <b>Many possibilities.</b>
-          <small>Designed to bring your AI work together.</small>
+          <span>{copyText.oneEnvironment}</span>
+          <b>{copyText.manyPossibilities}</b>
+          <small>{copyText.designedToBringYourAiWorkTogether}</small>
         </div>
       </section>
       <section className="af-container af-public-section" id="capabilities">
         <div className="af-section-heading">
           <div>
-            <p className="af-eyebrow">01 / PLATFORM CAPABILITIES</p>
+            <p className="af-eyebrow">{copyText.label01PlatformCapabilities}</p>
             <h2>
-              Everything works
+              {copyText.everythingWorks}
               <br />
-              better together.
+              {copyText.betterTogether}
             </h2>
             <p className="af-section-heading__description">
-              A connected set of tools for the full lifecycle of your AI
-              projects.
+              {copyText.aConnectedSetOfToolsForTheFullLifecycleOf}
             </p>
           </div>
-          <span className="af-public-index">01 — 06</span>
+          <span className="af-public-index">{copyText.featureRange}</span>
         </div>
         <div className="af-public-capabilities">
           {capabilities.map((item) => (
@@ -275,26 +303,26 @@ export default function AsterForgePublic() {
       <section className="af-public-product" id="infrastructure">
         <div className="af-container af-public-product__inner">
           <div className="af-public-product__copy">
-            <p className="af-eyebrow">02 / THE WORKSPACE</p>
-            <h2>Clarity for complex work.</h2>
+            <p className="af-eyebrow">{copyText.label02TheWorkspace}</p>
+            <h2>{copyText.clarityForComplexWork}</h2>
             <p>
-              Move from a single conversation to a coordinated workspace.
-              AsterForge gives each part of your AI toolkit a clear place to
-              live.
+              {
+                copyText.moveFromASingleConversationToACoordinatedWorkspaceAsterforge
+              }
             </p>
             <ul>
               <li>
-                <span>01</span> A focused home for your work
+                <span>01</span> {copyText.aFocusedHomeForYourWork}
               </li>
               <li>
-                <span>02</span> Navigation that stays out of the way
+                <span>02</span> {copyText.navigationThatStaysOutOfTheWay}
               </li>
               <li>
-                <span>03</span> Honest system and connection states
+                <span>03</span> {copyText.honestSystemAndConnectionStates}
               </li>
             </ul>
             <Link className="af-button af-button--secondary" to="/app/home">
-              Enter the workspace <ArrowRight size={15} />
+              {copyText.enterTheWorkspace} <ArrowRight size={15} />
             </Link>
           </div>
           <div className="studio-links">
@@ -311,11 +339,11 @@ export default function AsterForgePublic() {
       <section className="af-container af-public-section af-public-how">
         <div className="af-section-heading">
           <div>
-            <p className="af-eyebrow">03 / HOW IT COMES TOGETHER</p>
+            <p className="af-eyebrow">{copyText.label03HowItComesTogether}</p>
             <h2>
-              From building blocks
+              {copyText.fromBuildingBlocks}
               <br />
-              to intelligent systems.
+              {copyText.toIntelligentSystems}
             </h2>
           </div>
         </div>
@@ -343,22 +371,22 @@ export default function AsterForgePublic() {
         <div className="af-container">
           <div className="af-section-heading">
             <div>
-              <p className="af-eyebrow">04 / WHY ASTERFORGE</p>
+              <p className="af-eyebrow">{copyText.label04WhyAsterforge}</p>
               <h2>
-                One workspace.
+                {copyText.oneWorkspace}
                 <br />
-                More room to think.
+                {copyText.moreRoomToThink}
               </h2>
             </div>
           </div>
           <div className="af-public-adv-grid">
             {[
-              "Unified AI workspace",
-              "Local AI model integration",
-              "Agent orchestration",
-              "Workflow automation",
-              "Infrastructure control",
-              "Extensible architecture",
+              copyText.unifiedAiWorkspace,
+              copyText.localAiModelIntegration,
+              copyText.agentOrchestration,
+              copyText.workflowAutomation,
+              copyText.infrastructureControl,
+              copyText.extensibleArchitecture,
             ].map((item, i) => (
               <div key={item}>
                 <span>0{i + 1}</span>
@@ -372,21 +400,22 @@ export default function AsterForgePublic() {
       <section className="af-container af-public-cta">
         <div>
           <AsterForgeSymbol size={36} />
-          <p className="af-eyebrow">YOUR NEXT IDEA STARTS HERE</p>
+          <p className="af-eyebrow">{copyText.yourNextIdeaStartsHere}</p>
           <h2>
-            Make room for
+            {copyText.makeRoomFor}
             <br />
-            <span>what’s next.</span>
+            <span>{copyText.whatsNext}</span>
           </h2>
           <p>
-            Bring your models, agents and workflows into one connected
-            environment.
+            {
+              copyText.bringYourModelsAgentsAndWorkflowsIntoOneConnectedEnvironment
+            }
           </p>
           <Link
             className="af-button af-button--primary af-button--lg"
             to="/app/home"
           >
-            Open AsterForge <ArrowRight size={16} />
+            {copyText.openAsterforge} <ArrowRight size={16} />
           </Link>
         </div>
       </section>
@@ -395,32 +424,34 @@ export default function AsterForgePublic() {
           <div className="af-public-footer__top">
             <div>
               <AsterForgeBrand />
-              <p>A unified workspace for building with AI.</p>
+              <p>{copyText.aUnifiedWorkspaceForBuildingWithAi}</p>
             </div>
             <div>
-              <b>PRODUCT</b>
-              <a href="#capabilities">Platform</a>
-              <Link to="/app/home">Workspace</Link>
-              <Link to="/design-system">Design system</Link>
+              <b>{copyText.product}</b>
+              <a href="#capabilities">{copyText.platform}</a>
+              <Link to="/app/home">{copyText.workspace}</Link>
+              <Link to="/design-system">{copyText.designSystem}</Link>
             </div>
             <div>
-              <b>RESOURCES</b>
-              <a href="#infrastructure">Infrastructure</a>
+              <b>{copyText.resources}</b>
+              <a href="#infrastructure">{copyText.infrastructure}</a>
               <a href="https://github.com/coki101/AsterForge/blob/feature/asterforge-design-system/docs/asterforge-dashboard.md">
-                Documentation
+                {copyText.documentation}
               </a>
-              <a href="#footer">Community — coming soon</a>
+              <a href="#footer">{copyText.communityComingSoon}</a>
             </div>
             <div>
-              <b>INFORMATION</b>
-              <a href="#footer">Privacy — to be completed</a>
-              <a href="#footer">Terms — to be completed</a>
+              <b>{copyText.information}</b>
+              <a href="#footer">{copyText.privacyToBeCompleted}</a>
+              <a href="#footer">{copyText.termsToBeCompleted}</a>
             </div>
           </div>
           <div className="af-public-footer__bottom">
-            <span>© {new Date().getFullYear()} AsterForge</span>
             <span>
-              BUILT WITH INTENTION <AsterForgeSymbol size={15} />
+              © {new Date().getFullYear()} {copyText.asterforge2}
+            </span>
+            <span>
+              {copyText.builtWithIntention} <AsterForgeSymbol size={15} />
             </span>
           </div>
         </div>

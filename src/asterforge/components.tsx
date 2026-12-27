@@ -1,3 +1,4 @@
+import { copyText } from "#/asterforge/messages";
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -56,7 +57,8 @@ export function AsterForgeBrand({
       <AsterForgeSymbol size={compact ? 30 : 34} className="af-brand__symbol" />
       {!compact && (
         <span className="af-brand__wordmark">
-          Aster<span>Forge</span>
+          {copyText.aster}
+          <span>{copyText.forge}</span>
         </span>
       )}
     </span>

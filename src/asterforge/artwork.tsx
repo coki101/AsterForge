@@ -7,7 +7,7 @@ import {
   Server,
   Library,
   Settings2,
-} from "lucide-react";
+} from "./icons";
 export const moduleArtwork = {
   home: "Home",
   "command-center": "Command Center",
@@ -45,8 +45,8 @@ export function ModuleArt({
     <Icon
       className={"af-module-art " + className}
       aria-hidden
-      size={variant === "icon" ? 21 : 26}
-      strokeWidth={1.75}
+      size={variant === "icon" ? 24 : 28}
+      data-module={module}
     />
   );
 }

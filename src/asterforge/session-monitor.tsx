@@ -1,3 +1,4 @@
+import { copyText } from "#/asterforge/messages";
 import { updateExecution } from "./execution-history";
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
@@ -20,7 +21,7 @@ export function SessionMonitor({
   const [pausing, setPausing] = useState(false);
   useEffect(() => {
     let stopped = false;
-    let lastStatus="";
+    let lastStatus = "";
     let timer: ReturnType<typeof setTimeout>;
     async function tick() {
       try {
@@ -28,9 +29,17 @@ export function SessionMonitor({
         if (!stopped) {
           setState(next);
           setError("");
-          if(executionId&&next.status!==lastStatus&&["finished","error","stuck"].includes(next.status)){
-            lastStatus=next.status;
-            void updateExecution(executionId,{status:next.status==="finished"?"Completed":"Failed",finishedAt:new Date().toISOString(),result:next.result?.slice(0,64000)??undefined}).catch(()=>setError("Execution update could not be saved."));
+          if (
+            executionId &&
+            next.status !== lastStatus &&
+            ["finished", "error", "stuck"].includes(next.status)
+          ) {
+            lastStatus = next.status;
+            void updateExecution(executionId, {
+              status: next.status === "finished" ? "Completed" : "Failed",
+              finishedAt: new Date().toISOString(),
+              result: next.result?.slice(0, 64000) ?? undefined,
+            }).catch(() => setError("Execution update could not be saved."));
           }
         }
       } catch (e) {
@@ -59,16 +68,18 @@ export function SessionMonitor({
               : "neutral"
         }
       >
-        {error ? "Unknown" : (state?.status ?? "Checking")}
+        {error ? copyText.unknown : (state?.status ?? copyText.checking)}
       </AFStatus>
-      <small>Session {id}</small>
+      <small>
+        {copyText.session} {id}
+      </small>
       <Link
         className="af-ws-button af-ws-button--secondary"
         to={"/conversations/" + id}
         target="_blank"
         rel="noopener noreferrer"
       >
-        Open full native session
+        {copyText.openFullNativeSession}
       </Link>
       <AFActionButton
         disabled={
@@ -85,21 +96,24 @@ export function SessionMonitor({
             .finally(() => setPausing(false));
         }}
       >
-        {pausing ? "Pausing…" : "Pause session"}
+        {pausing ? copyText.pausing : copyText.pauseSession}
       </AFActionButton>
       {error && <p role="alert">{error}</p>}
       {state?.status === "waiting_for_confirmation" && (
-        <p>Approval required. Open the native session to review the action.</p>
+        <p>{copyText.approvalRequiredOpenTheNativeSessionToReviewTheAction}</p>
       )}
       {state?.result && state.status === "finished" && (
         <div>
-          <b>Final result</b>
+          <b>{copyText.finalResult}</b>
           <pre>{state.result}</pre>
         </div>
       )}
       {state?.activity.length ? (
         <details>
-          <summary>Recent real events ({state.activity.length})</summary>
+          <summary>
+            {copyText.recentRealEvents}
+            {state.activity.length})
+          </summary>
           {state.activity.map((e) => (
             <p key={e.id}>
               {e.source}: {e.text}
