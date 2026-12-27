@@ -1,42 +1,47 @@
-# AsterForge Workspace — Integration Status
+# AsterForge — Integrations and Persistence
 
 **Branch:** `feature/asterforge-design-system`  
-**Scope:** Connect AsterForge to the existing OpenHands runtime without creating a parallel backend.
+**Architecture:** AsterForge renderer + existing OpenHands Agent Server / Cloud runtime + Electron desktop bridge.
 
-## Integration map
+## Implemented integrations
 
-| Requested capability | Implementation | Boundary / limitation |
+| Capability | Implementation | What is genuinely operational |
 | --- | --- | --- |
-| Ollama | Infrastructure calls the existing `useProviderModels("ollama")` query, backed by the typed OpenHands model metadata client. Model settings are linked at `/settings/llm`. | A live catalogue requires a configured, reachable Agent Server and Ollama provider. |
-| Agent execution | AsterForge links to the native agent profile manager (`/agents`) and conversation execution surface (`/conversations`). | Agent definitions in AsterForge are browser-persisted drafts, not deployed OpenHands profiles. Deployment/execution happens in the native UI. |
-| AI Flows | AsterForge links to the native automation engine at `/automations`. | Availability depends on the active backend and the automation interface manifest. Local AsterForge workflow cards remain drafts/templates. |
-| Database | Live conversations, settings, agent profiles and automations remain owned by the connected OpenHands backend and its existing persistence layer. | No second database or schema has been introduced in the frontend repository. |
-| Persistence | AsterForge chat, agent, workflow, library metadata and configuration drafts use `usePersistentState` and browser `localStorage`. OpenHands runtime entities persist through the native backend. | Browser drafts are per-browser profile; they are not synced between devices or users. |
-| File upload | Library provides a direct route to the native conversation workspace, whose existing `uploadFilesToConversation` service uploads files with `RemoteWorkspace` and the active runtime's credentials. | Files are uploaded to a conversation workspace, not to a standalone global AsterForge bucket. |
-| Production authentication | The existing OpenHands backend registry, local session API key, Cloud bearer/cookie authentication and main-app login gate remain the authentication authority. Configuration links to backend and secret settings. | AsterForge does not introduce a second login/session system or handle raw credentials itself. |
-| Telemetry | Infrastructure reads the real active-backend connection verdict from `useBackendsHealth`. | Host CPU, memory, disk and process telemetry are not exposed by the current browser API. A permission-scoped Electron main-process bridge is still required for those metrics. |
+| Ollama | Infrastructure uses `useProviderModels("ollama")`, backed by the existing typed model metadata client. Provider configuration opens `/settings/llm`. | Queries the selected backend's actual Ollama model catalogue. Requires an online backend and configured provider. |
+| Agent execution | Native OpenHands agent profiles at `/agents` and conversation runtime at `/conversations`. | Real execution is available through the existing OpenHands screens and services. AsterForge's own agent records remain persistent drafts until explicitly created as native profiles. |
+| AI Flows | Native automation engine at `/automations`. | Real automations use the existing backend and manifest. AsterForge workflow cards remain drafts/templates; they are not submitted as executable automation definitions. |
+| Database | OpenHands owns durable conversations, settings, agent profiles and automations. AsterForge's local file library uses IndexedDB. | No parallel server database or duplicate schema was added to the Agent Canvas frontend. |
+| Persistence | `usePersistentState` stores AsterForge chat/agent/workflow/library metadata and preferences in localStorage. File blobs are stored in IndexedDB. | Data survives reloads in the same browser profile. It is not cloud-synced or shared across devices. |
+| File upload | Library accepts multiple files, saves their Blob contents in IndexedDB, lists them, downloads them and deletes them. The native conversation workspace retains its existing authenticated runtime upload flow. | Local AsterForge files are real persistent browser-profile files (50 MB per file). Uploading into an OpenHands runtime workspace remains available from the native conversation UI. |
+| Production authentication | The existing OpenHands backend registry, local session API key, Cloud bearer/cookie authentication, login gate and secret manager remain authoritative. | AsterForge uses the active authenticated backend and links to native backend/secret settings. It does not create a second login system. |
+| Telemetry | Electron main process exposes a read-only IPC method for OS CPU, memory, filesystem capacity and desktop process metrics. Renderer polls every five seconds. Infrastructure also displays the existing backend health verdict. | Hardware metrics are available in the Electron desktop app. A normal browser correctly shows that host telemetry is unavailable. |
 
-## Code changes
+## Key implementation files
 
-- `src/asterforge/use-persistent-state.ts` — guarded browser-profile persistence for AsterForge-only drafts and preferences.
-- `src/routes/asterforge-app-section.tsx` — live active-backend health, Ollama model catalogue, and links to native OpenHands execution, agent, automation, file, model, backend and secret-management surfaces.
-- `src/asterforge/asterforge.css` — presentation for live integration cards and model inventory.
-- `docs/asterforge-integrations.md` — this integration map.
+- `src/asterforge/use-persistent-state.ts` — guarded browser-profile persistence.
+- `src/asterforge/library-file-store.ts` — IndexedDB file storage, listing, retrieval and deletion.
+- `src/asterforge/use-desktop-telemetry.ts` — five-second renderer polling.
+- `src/utils/desktop-shell.ts` — typed desktop bridge contract.
+- `electron/main.mjs` — OS telemetry collection and sender-validated IPC.
+- `electron/preload-main.cjs` — narrow context-isolated telemetry bridge.
+- `src/routes/asterforge-app-section.tsx` — live Ollama catalogue, backend health, file management and native OpenHands integration links.
+- `src/asterforge/asterforge.css` — presentation for model inventory, service cards and local files.
 
-## Security and transport
+## Security
 
-- No raw agent-server `fetch` or `axios` calls have been added. Model discovery uses the existing typed client/query layer.
-- Existing OpenHands backend health probing validates the active backend and its configured authentication.
-- Secrets are managed by the native OpenHands secrets/settings UI; AsterForge does not store provider keys in its own local preferences.
-- Existing conversation upload logic uses the active backend and runtime session credentials. No credentials are placed in links or browser preferences.
+- The renderer cannot access Node APIs directly. The preload exposes only a read-only telemetry method.
+- Telemetry IPC accepts calls only from the main AsterForge BrowserWindow and loopback application URL.
+- The main process reads aggregate OS counters and the app filesystem; it does not return credentials, user files, process command lines or arbitrary process lists.
+- Model discovery uses the existing typed OpenHands client/query layer; no direct renderer fetch to Agent Server was added.
+- Provider secrets and backend authentication remain in OpenHands' native credential flow.
+- IndexedDB files are local to the current browser profile and inherit that profile's security boundary. Do not treat this local store as encrypted server-side storage.
 
-## Remaining platform-specific work
+## Boundaries still requiring a backend contract
 
-The eight product capabilities are connected to the existing OpenHands facilities where they exist. Two items cannot honestly be marked fully complete from the frontend repository alone:
+A shared Library across browsers/devices requires a resource API and storage contract in the OpenHands Agent Server / SDK. Current AsterForge file storage is local IndexedDB, while runtime uploads are stored in a conversation workspace.
 
-1. **Hardware telemetry:** implement and permission-gate CPU, memory, disk and process metrics in the Electron main process, then expose a narrow typed IPC contract to the renderer. The current backend health monitor only reports service connectivity.
-2. **Standalone global Library storage:** current uploads are stored in the selected OpenHands conversation workspace. A shared, cross-conversation library needs a backend-owned resource API and storage contract in the OpenHands Agent Server / SDK; it must not be simulated with browser-only files.
+AsterForge agent and workflow drafts are persisted locally. To promote them into executable entities automatically, a future backend integration must map their schemas to the supported OpenHands agent-profile and automation APIs rather than pretending a local draft has been deployed.
 
 ## Validation
 
-A focused GitHub Actions workflow runs `npm ci`, translation generation, TypeScript typecheck and the production app build on pushes to this feature branch. Results must be read from the resulting Actions run; a pushed commit alone is not proof of a passing build.
+The branch has a focused GitHub Actions workflow for `npm ci`, translation generation, TypeScript typecheck and production build. Check the latest Actions run before treating the code as build-verified. A source review alone is not a substitute for running the build or exercising Electron IPC on macOS, Windows and Linux.
