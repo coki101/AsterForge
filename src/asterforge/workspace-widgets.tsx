@@ -1,10 +1,11 @@
+import { ModuleArt, type ModuleArtwork } from "./artwork";
 import type { CSSProperties, ReactNode } from "react";
 
 export function AFDemoTag({children="DEMO DATA"}:{children?:ReactNode}){
  return <span className="af-ws-demo">{children}</span>;
 }
-export function AFPageTitle({eyebrow,title,description,actions}:{eyebrow:string;title:string;description:string;actions?:ReactNode}){
- return <div className="af-ws-page-title"><div><p className="af-eyebrow">{eyebrow}</p><h1>{title}</h1><p>{description}</p></div>{actions&&<div className="af-ws-page-actions">{actions}</div>}</div>;
+export function AFPageTitle({eyebrow,title,description,actions,module}:{eyebrow:string;title:string;description:string;actions?:ReactNode;module?:ModuleArtwork}){
+ return <div className="af-ws-page-title"><div className="af-ws-title-copy"><p className="af-eyebrow">{eyebrow}</p><h1>{title}</h1><p>{description}</p></div>{module&&<ModuleArt className="af-title-art" module={module}/>} {actions&&<div className="af-ws-page-actions">{actions}</div>}</div>;
 }
 export function AFPanel({title,description,action,children,className=""}:{title:string;description?:string;action?:ReactNode;children:ReactNode;className?:string}){
  return <section className={"af-ws-panel "+className}><div className="af-ws-panel-head"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{action}</div>{children}</section>;
@@ -18,8 +19,8 @@ export function AFEmpty({icon,title,description,action}:{icon:ReactNode;title:st
 export function AFStatus({tone="neutral",children}:{tone?:"success"|"warning"|"danger"|"info"|"neutral";children:ReactNode}){
  return <span className={"af-ws-status af-ws-status--"+tone}><i/>{children}</span>;
 }
-export function AFActionButton({children,onClick,variant="secondary",disabled=false,type="button"}:{children:ReactNode;onClick?:()=>void;variant?:"primary"|"secondary"|"danger"|"quiet";disabled?:boolean;type?:"button"|"submit"}){
- return <button type={type} onClick={onClick} disabled={disabled} className={"af-ws-button af-ws-button--"+variant}>{children}</button>;
+export function AFActionButton({children,onClick,variant="secondary",disabled=false,type="button",label}:{children:ReactNode;label?:string;onClick?:()=>void;variant?:"primary"|"secondary"|"danger"|"quiet";disabled?:boolean;type?:"button"|"submit"}){
+ return <button type={type} aria-label={label} onClick={onClick} disabled={disabled} className={"af-ws-button af-ws-button--"+variant}>{children}</button>;
 }
 export function AFField({label,children,help}:{label:string;children:ReactNode;help?:string}){
  return <label className="af-ws-field"><span>{label}</span>{children}{help&&<small>{help}</small>}</label>;

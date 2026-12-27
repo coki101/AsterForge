@@ -23,10 +23,7 @@ export function AsterForgeSymbol({
   className?: string;
 }) {
   return (
-    <svg aria-hidden="true" className={className} width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M32 2.5L39.2 24.8L61.5 32L39.2 39.2L32 61.5L24.8 39.2L2.5 32L24.8 24.8L32 2.5Z" fill="currentColor" />
-      <path d="M32 18.5L35.8 28.2L45.5 32L35.8 35.8L32 45.5L28.2 35.8L18.5 32L28.2 28.2L32 18.5Z" fill="var(--af-symbol-core, #EDE9FE)" fillOpacity=".92" />
-    </svg>
+    <img src="/asterforge-mark.svg" alt="" aria-hidden="true" className={className} width={size} height={size} draggable={false} />
   );
 }
 

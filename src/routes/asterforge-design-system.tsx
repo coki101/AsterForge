@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { ModuleArt, type ModuleArtwork } from "#/asterforge/artwork";
 import type { MetaFunction } from "react-router";
 import {
   Activity, ArrowRight, ArrowUpRight, BookOpen, Bot, Check, CheckCircle2,
   ChevronDown, Command, Cpu, Database, Home, Layers3,
   MessageSquare, Play, Plus, Rocket, Server, Settings2, ShieldCheck,
   Sparkles, Workflow, Zap,
-} from "lucide-react";
+} from "#/asterforge/icons";
 import {
   AFButton, AFCard, AFEmptyState, AFFeedback, AFMetricCard, AFSectionHeader, AFStatusPill,
   AsterForgeBrand, AsterForgeSymbol,
@@ -102,9 +103,9 @@ export default function AsterForgeDesignSystemPage() {
         <section className="af-container af-platform" id="platform">
           <div className="af-platform__heading"><div><p className="af-eyebrow">ONE PLATFORM / EIGHT SURFACES</p><h2>Every capability.<br /><span>One coherent experience.</span></h2></div><p>The same visual language adapts to every workspace — from a quick conversation to a complex agent workflow.</p></div>
           <div className="af-workspace-grid">
-            {workspaces.map((item, index) => { const Icon = item.icon; return (
+            {workspaces.map((item, index) => { return (
               <button type="button" key={item.name} className={"af-workspace-card " + (activeWorkspace === item.name ? "is-selected" : "")} onClick={() => { setActiveWorkspace(item.name); setNotice(item.name + " selected in the live platform preview."); }}>
-                <span className="af-workspace-card__number">0{index + 1}</span><span className="af-workspace-card__icon"><Icon size={21} strokeWidth={1.7} /></span><b>{item.name}</b><small>{item.detail}</small><ArrowUpRight size={15} className="af-workspace-card__arrow" />
+                <span className="af-workspace-card__number">0{index + 1}</span><span className="af-workspace-card__icon"><ModuleArt module={item.name.toLowerCase().replaceAll(" ", "-") as ModuleArtwork}/></span><b>{item.name}</b><small>{item.detail}</small><ArrowUpRight size={15} className="af-workspace-card__arrow" />
               </button>
             ); })}
           </div>

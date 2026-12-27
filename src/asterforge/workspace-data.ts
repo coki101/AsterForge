@@ -1,4 +1,4 @@
-import { Activity, BrainCircuit, Bot, Cpu, Database } from "lucide-react";
+import { Activity, BrainCircuit, Bot, Cpu, Database } from "#/asterforge/icons";
 
 export type AgentStatus = "Draft" | "Ready" | "Paused";
 export type AgentRecord = {

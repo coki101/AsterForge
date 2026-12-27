@@ -7,12 +7,13 @@ import {
   MessageSquare,
   Copy,
   Square,
-} from "lucide-react";
+} from "#/asterforge/icons";
 import { MarkdownRenderer } from "#/components/features/markdown/markdown-renderer";
 import { usePersistentState } from "./use-persistent-state";
 import { type Conversation } from "./workspace-data";
 import { useOllama } from "./use-ollama";
 import { generateChat, type ChatTurn, type GenerationOptions } from "./ollama";
+import { ModuleArt } from "./artwork";
 import { AsterForgeSymbol } from "./components";
 import { AFActionButton, AFStatus, AFEmpty } from "./workspace-widgets";
 
@@ -176,7 +177,8 @@ export function NeuralChatView() {
       </aside>
       <section className="af-ws-chat-main">
         <header>
-          <div>
+          <ModuleArt className="af-chat-title-art" module="neural-chat"/>
+          <div className="af-chat-title-copy">
             <p className="af-eyebrow">NEURAL CHAT</p>
             <h2>{active?.title ?? "New conversation"}</h2>
           </div>
@@ -184,6 +186,7 @@ export function NeuralChatView() {
             <div className="af-ws-actions">
               <AFActionButton
                 disabled={busy}
+                label="Rename conversation"
                 onClick={() => {
                   const title = window.prompt(
                     "Conversation title",
@@ -203,6 +206,7 @@ export function NeuralChatView() {
               </AFActionButton>
               <AFActionButton
                 disabled={busy}
+                label="Delete conversation"
                 onClick={() => {
                   if (window.confirm("Delete conversation and its messages?"))
                     setConversations((p) =>
@@ -270,7 +274,7 @@ export function NeuralChatView() {
           )}
           {!active?.messages.length && !busy && (
             <AFEmpty
-              icon={<MessageSquare />}
+              icon={<ModuleArt module="neural-chat"/>}
               title="Start a conversation"
               description="Choose an installed Ollama model and send a message."
             />
