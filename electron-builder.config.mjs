@@ -91,7 +91,7 @@ const isUniversal = ELECTRON_ARCH === "universal";
 // service in the installed app with ERR_MODULE_NOT_FOUND (invisible under
 // Finder, where stdout goes to /dev/null) and the splash times out waiting
 // for port 8000.
-const RUNTIME_PACKAGES = ["sirv", "httpxy", "ws", "@openhands/extensions"];
+const RUNTIME_PACKAGES = ["sirv", "httpxy", "ws", "@openhands/extensions", "pg"];
 
 const repoRoot = dirname(fileURLToPath(import.meta.url));
 

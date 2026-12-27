@@ -1,6 +1,22 @@
-# OpenHands local para AsterForge
+# AsterForge — asistente local
 
-En Windows instala Python 3.12 y Ollama. Desde la raíz de este repositorio en PowerShell prepara el entorno una sola vez.
+El companion es opcional: expone generación de texto local con OpenHands SDK + Ollama. Se liga exclusivamente a `127.0.0.1:4189`; no debe publicarse en Internet.
+
+## Preparación
+
+Requisitos: Node.js 24, npm, Python 3.12 y Ollama.
+
+Desde la raíz del repositorio:
+
+```bash
+npm ci
+cp forge/web/.env.example .env.local
+cp forge/private/.env.example forge/private/.env
+```
+
+Edita `forge/private/.env` y configura `DATABASE_URL` con una base PostgreSQL local/desechable. Mantén `SITE_ORIGIN=http://127.0.0.1:4411`. No apuntes las pruebas a Neon de producción.
+
+Instala el runtime local opcional en Windows:
 
 ```powershell
 py -3.12 -m venv .venv
@@ -8,10 +24,38 @@ py -3.12 -m venv .venv
 ollama pull qwen2.5:3b
 ```
 
-Para cada sesión ejecuta `.\forge\companion\start.ps1`. Usa un entorno dedicado .local-ai junto al clon si existe o .venv en la raíz. Deja la consola abierta. Ctrl+C detiene el servicio. El lanzador inicia Ollama en 127.0.0.1 puerto 11449 y el asistente en el puerto 4189. No publiques estos puertos.
+## Arranque del Studio
 
-Abre [Studio](https://asterforge-design-preview.onrender.com/#studio) en el mismo ordenador. Escribe una misión, pulsa **Generate answer** y confirma el envío local. Si Chrome pregunta por la red local, permite el acceso para este sitio. También se admite el origen de desarrollo http://127.0.0.1:4411. Si cambias de dominio revisa los orígenes permitidos en server.py.
+En una terminal, arranca la API PostgreSQL desde la raíz:
 
-El SDK de OpenHands genera texto con Qwen a partir de la misión, el rol, el formato, el tono y la memoria opcional. Evita introducir secretos. La respuesta se muestra en la pestaña. No hay acceso a terminal, wallet ni datos en vivo desde el modelo. Render aloja la interfaz y la API de informes. Cada visitante que quiera generar necesita su propio asistente local.
+```bash
+node --env-file=forge/private/.env forge/private/service.mjs
+```
 
-Para probar código revisa el JavaScript, pégalo en **Source and tests** y pulsa **Run isolated**. QuickJS ejecuta código síncrono sin módulos externos en un worker nuevo y muestra la última expresión. Para señalar un fallo usa throw. También funciona sin instalar el modelo.
+En otra terminal, desde la raíz compila y sirve el Studio:
+
+```bash
+sh forge/build.sh
+python -m http.server 4411 -b 127.0.0.1 -d forge/web/dist
+```
+
+Abre `http://127.0.0.1:4411/#studio`. El ejemplo configura `VITE_API_ORIGIN=http://127.0.0.1:4181`. La CSP del Studio solo permite el origen propio y los puertos loopback del servicio/companion. Para otros orígenes habría que revisar explícitamente ambas configuraciones; no se habilita un dominio Render por defecto.
+
+## Companion local opcional
+
+En una terminal PowerShell adicional:
+
+```powershell
+$env:ASTER_SITE_ORIGIN = "http://127.0.0.1:4411"
+.\forge\companion\start.ps1
+```
+
+Deja la consola abierta. El lanzador inicia Ollama en `127.0.0.1:11449` y el asistente en `127.0.0.1:4189`. No publiques esos puertos. Si el navegador solicita permiso para la red local, permite el acceso para `http://127.0.0.1:4411`.
+
+## Alcance y seguridad
+
+El SDK local genera texto a partir de misión, rol, formato, tono y memoria opcional. No tiene herramientas, terminal, wallet ni acceso a datos en vivo. La respuesta se muestra en la pestaña; evita introducir secretos.
+
+Para cambiar el origen local autorizado, establece `ASTER_SITE_ORIGIN` y reinicia el companion. El servidor no admite dominios remotos por defecto. Si se despliega una UI más adelante, su origen exacto se deberá configurar explícitamente y revisar con la política de red del navegador.
+
+QuickJS ejecuta JavaScript aislado sin módulos externos. Revisa el código antes de ejecutar; el worker tiene límite de tiempo y recursos.

@@ -101,6 +101,29 @@ const notFound = () => {
   throw new Issue("Not found", 404);
 };
 export async function start(port = Number(process.env.PORT || 4181)) {
+  const configuredOrigin = process.env.SITE_ORIGIN?.trim();
+  if (!configuredOrigin) {
+    throw Error("SITE_ORIGIN must be set to the exact Studio origin.");
+  }
+  let parsedOrigin;
+  try {
+    parsedOrigin = new URL(configuredOrigin);
+  } catch {
+    throw Error("SITE_ORIGIN must be a valid origin.");
+  }
+  if (
+    !["https:", "http:"].includes(parsedOrigin.protocol) ||
+    parsedOrigin.username ||
+    parsedOrigin.password ||
+    parsedOrigin.pathname !== "/" ||
+    parsedOrigin.search ||
+    parsedOrigin.hash ||
+    (parsedOrigin.protocol === "http:" &&
+      !["127.0.0.1", "localhost"].includes(parsedOrigin.hostname))
+  ) {
+    throw Error("SITE_ORIGIN must be HTTPS, or HTTP on loopback for local development.");
+  }
+  const origin = parsedOrigin.origin;
   const url = new URL(process.env.DATABASE_URL);
   url.search = "";
   // Session settings and migrations require a direct Neon endpoint.
@@ -117,8 +140,6 @@ export async function start(port = Number(process.env.PORT || 4181)) {
   });
   await db.query(await readFile(new URL("./002.sql", import.meta.url), "utf8"));
   const runner = queue(db);
-  const origin =
-    process.env.SITE_ORIGIN || "https://asterforge-design-preview.onrender.com";
   const counts = new Map();
   const reset = setInterval(() => counts.clear(), 60000);
   function limit(key, max) {

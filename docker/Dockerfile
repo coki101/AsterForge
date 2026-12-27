@@ -159,6 +159,8 @@ COPY --from=frontend-build /build/build /opt/agent-canvas/frontend
 
 # Copy the static-server scripts and their production runtime deps.
 COPY scripts/static-server.mjs /opt/agent-canvas/static-server.mjs
+COPY scripts/asterforge-ollama.mjs /opt/agent-canvas/asterforge-ollama.mjs
+COPY scripts/asterforge-workspace.mjs /opt/agent-canvas/asterforge-workspace.mjs
 COPY scripts/bind-host.mjs /opt/agent-canvas/bind-host.mjs
 COPY scripts/feature-policy.mjs /opt/agent-canvas/feature-policy.mjs
 # feature-policy.mjs reads ../config/features.json relative to itself.
@@ -177,6 +179,19 @@ COPY scripts/mars-session.mjs /opt/agent-canvas/mars-session.mjs
 COPY scripts/mars-guest-front.mjs /opt/agent-canvas/mars-guest-front.mjs
 COPY scripts/tunnel-client.mjs /opt/agent-canvas/tunnel-client.mjs
 COPY scripts/tunnel-registry.mjs /opt/agent-canvas/tunnel-registry.mjs
+COPY --from=frontend-build /build/node_modules/pg /opt/agent-canvas/node_modules/pg
+COPY --from=frontend-build /build/node_modules/pg-connection-string /opt/agent-canvas/node_modules/pg-connection-string
+COPY --from=frontend-build /build/node_modules/pg-int8 /opt/agent-canvas/node_modules/pg-int8
+COPY --from=frontend-build /build/node_modules/pg-pool /opt/agent-canvas/node_modules/pg-pool
+COPY --from=frontend-build /build/node_modules/pg-protocol /opt/agent-canvas/node_modules/pg-protocol
+COPY --from=frontend-build /build/node_modules/pg-types /opt/agent-canvas/node_modules/pg-types
+COPY --from=frontend-build /build/node_modules/pgpass /opt/agent-canvas/node_modules/pgpass
+COPY --from=frontend-build /build/node_modules/postgres-array /opt/agent-canvas/node_modules/postgres-array
+COPY --from=frontend-build /build/node_modules/postgres-bytea /opt/agent-canvas/node_modules/postgres-bytea
+COPY --from=frontend-build /build/node_modules/postgres-date /opt/agent-canvas/node_modules/postgres-date
+COPY --from=frontend-build /build/node_modules/postgres-interval /opt/agent-canvas/node_modules/postgres-interval
+COPY --from=frontend-build /build/node_modules/split2 /opt/agent-canvas/node_modules/split2
+COPY --from=frontend-build /build/node_modules/xtend /opt/agent-canvas/node_modules/xtend
 COPY --from=frontend-build /build/node_modules/ws /opt/agent-canvas/node_modules/ws
 COPY --from=frontend-build /build/node_modules/httpxy /opt/agent-canvas/node_modules/httpxy
 COPY --from=frontend-build /build/node_modules/sirv /opt/agent-canvas/node_modules/sirv

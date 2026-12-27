@@ -518,3 +518,40 @@ jobs:
       - name: Fail live E2E job when tests fail
         if: always() && steps.live_credential.outputs.has_key == 'true' && steps.pr_context.outputs.is_fork != 'true' && steps.latest_commit.outputs.artifact_only != 'true'
         run: exit "${{ steps.live_status.outputs.exit_code }}"
+
+
+  asterforge-browser-smoke:
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.22.1"
+          cache: npm
+
+      - name: Use pinned npm
+        run: npm install --global npm@11.12.1 --ignore-scripts --no-audit --no-fund
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run AsterForge browser smoke tests
+        run: npm run test:e2e -- --project=chromium --grep "\\[asterforge-smoke\\]"
+
+      - name: Upload browser screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asterforge-browser-smoke
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore

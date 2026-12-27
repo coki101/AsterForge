@@ -25,6 +25,9 @@
 
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { readFileSync } from "node:fs";
+import postcss from "postcss";
+import selectorParser from "postcss-selector-parser";
 
 import { FlatCompat } from "@eslint/eslintrc";
 import js from "@eslint/js";
@@ -38,6 +41,15 @@ import prettierConfig from "eslint-config-prettier";
 import queryPlugin from "oxlint-plugin-query";
 import { plugin as shadcnPlugin } from "@shadcn/lint";
 import globals from "globals";
+
+// AsterForge loads a separate plain stylesheet. Recognize only classes that
+// actually occur in its selectors, keeping unknown-class checks for typos.
+const studioSelectors = new Set();
+const collectClasses = selectorParser((root) => {
+  root.walkClasses((node) => { studioSelectors.add(node.value); });
+});
+postcss.parse(readFileSync(new URL("./src/asterforge/asterforge.css", import.meta.url), "utf8"))
+  .walkRules((rule) => { collectClasses.processSync(rule.selector); });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -572,6 +584,12 @@ export default [
     files: ["src/utils/*-classes.ts"],
     rules: {
       "shadcn/no-raw-colors": ["error", { scanAllStrings: true }],
+    },
+  },
+  {
+    files: ["src/asterforge/**/*.tsx", "src/routes/asterforge-*.tsx"],
+    rules: {
+      "shadcn/no-unknown-classes": ["error", { allow: [...studioSelectors] }],
     },
   },
   {

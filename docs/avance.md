@@ -117,3 +117,29 @@ La interfaz publicada en 1fee65c y la API se probaron juntas con Chromium, usand
 - JavaScript independiente en QuickJS WASM con worker nuevo, memoria limitada a 12 MiB, interrupción a 1,4 segundos y terminación externa a los 4 segundos. Sin archivos, red ni Phantom. No ejecuta repositorios ni otros lenguajes.
 - Reproducción desde la raíz con Node 24, dependencias instaladas y Playwright disponible. Ejecutar sh forge/build.sh y servir forge/web/dist en 127.0.0.1 puerto 4411. Ejecutar node forge/lab-check.cjs http://127.0.0.1:4411/ con CHROME apuntando al ejecutable y LIVE_LOCAL=1 para incluir el modelo. Pruebas locales de aislamiento superadas, incluido bucle infinito en Chrome a 390 y 1440 px. Vite avisa del tamaño del paquete por el WASM integrado.
 - Phantom requiere una extensión configurada y aprobación del titular. Comprobar conexión, cambio de cuenta y desconexión sin firmar ni transferir fondos.
+
+
+---
+
+## Prompt 1 — depuración profunda de la base (26 de diciembre de 2026)
+
+Se identifica que la capa inicial de AsterForge había reemplazado la configuración raíz de OpenHands Agent Canvas por una SPA Vite independiente con páginas demo/mock. El manifiesto raíz había perdido dependencias y scripts de Canvas, el lockfile se redujo de 734.029 a 165.827 bytes, y TypeScript dejó de incluir los tipos/rutas generados de React Router. El historial desde el commit upstream `eac4f8fd320e716a046b2b8fd8404c81e3239603` hasta main suma 22 commits y 81 archivos cambiados.
+
+En la rama de recuperación profunda se restauran exactamente desde el commit upstream el package.json, package-lock.json, tsconfig.json y src/index.css; se elimina la entrada duplicada de la SPA mock (index.html, vite.config.js, src/main.tsx, src/App.tsx, sus cinco páginas, mockData, tests y componentes exclusivos), además del bundle dist y el instalador destructivo incompleto. Se recupera el README upstream con marca AsterForge y se documenta el estado real.
+
+Se mantienen intactos src de OpenHands/Canvas, vite.config.ts, React Router, tests upstream, workflows y todo forge/ (Studio, API/PostgreSQL, isolate, companion y pruebas). Las ramas de variantes funcional/AAA/producción y design-preview no se eliminan: son fuentes para recuperar funcionalidades.
+
+Esta es una depuración en una rama nueva, no una fusión a main. Neon y Render no se han tocado. No se han ejecutado npm ci, lint, tests ni builds desde este entorno; son puertas obligatorias antes del merge. Véase docs/limpieza-profunda.md.
+
+
+### Depuración adicional de Forge Private
+
+Se confirmó que el Studio usa `forge/private/service.mjs`, `002.sql` (esquema `studio`), `queue.mjs` y `evidence.mjs`; su frontend obtiene el origen API de `forge/web/config.ts`. Se retiró la generación anterior `api.ts` + `api.test.ts` + `001.sql`: no tenía consumidores fuera de su propio test, utilizaba otro esquema y devolvía 503 al crear ejecuciones. Se mantiene `engine.ts` como adaptador OpenHands recuperable, sin afirmar que esté cableado al servicio activo. Se documentó la frontera en `forge/private/README.md` y se corrigió `.env.example`. Sin cambios a Neon ni a Render.
+
+
+### Configuración local por defecto, sin dependencia de Render
+
+Se han retirado del código activo los destinos Render históricos: el endpoint API del frontend ahora se configura con `VITE_API_ORIGIN`, la CSP local admite loopback para Studio (4181) y companion (4189), el companion solo autoriza por defecto `http://127.0.0.1:4411`, y el backend exige `SITE_ORIGIN` explícito y seguro. Se añadió `forge/web/.env.example` y se actualizó la guía del companion para ejecutar Studio local. Las referencias Render antiguas permanecen solo como historial en la documentación.
+
+## Fase 4/5 — Integraciones de IA (rama feature/asterforge-design-system)
+Se conserva Agent Canvas, se recupera el CSS de la fase de identidad y se añade gateway Ollama local, Neural Chat con NDJSON, perfiles OpenHands restringidos, seguimiento de sesiones y editor visual de grafos con ejecución manual. Véase [integraciones](integraciones.md) para contratos, pruebas, limitaciones y configuración. No se toca main, no se realiza despliegue, ni se avanza a persistencia definitiva.
