@@ -18,6 +18,7 @@ import { generateChat, type ChatTurn, type GenerationOptions } from "./ollama";
 import { ModuleArt } from "./artwork";
 import { AsterForgeSymbol } from "./components";
 import { AFActionButton, AFStatus, AFEmpty } from "./workspace-widgets";
+import { createLocalChatReply } from "./neural-chat-local";
 
 const generationFields = ["temperature", "top_p", "top_k", "num_ctx"] as const;
 
@@ -70,8 +71,8 @@ export function NeuralChatView() {
   async function send(e: FormEvent) {
     e.preventDefault();
     const text = composer.trim();
-    if (!active || active.demo || !text || !validModel || request.current)
-      return;
+    if (!active || active.demo || !text || request.current) return;
+    const useOllamaModel = status === "Connected" && validModel;
     const id = active.id,
       turnId = randomUUID(),
       controller = new AbortController();
@@ -84,19 +85,32 @@ export function NeuralChatView() {
       .map((m) => ({ role: m.role as "user" | "assistant", content: m.text }));
     // Do not add a failed/cancelled turn to the completed history.
     try {
-      const answer = await generateChat(
-        model,
-        [...history, { role: "user", content: text }],
-        options,
-        controller.signal,
-        (delta) => setPartial((p) => p + delta),
-      );
+      const turns = [...history, { role: "user" as const, content: text }];
+      let answer: string;
+      if (useOllamaModel) {
+        answer = await generateChat(
+          model,
+          turns,
+          options,
+          controller.signal,
+          (delta) => setPartial((p) => p + delta),
+        );
+      } else {
+        answer = createLocalChatReply(text, turns.slice(0, -1));
+        for (let offset = 0; offset < answer.length; offset += 12) {
+          if (controller.signal.aborted) {
+            throw new DOMException("Generation cancelled.", "AbortError");
+          }
+          setPartial((current) => current + answer.slice(offset, offset + 12));
+          await new Promise((resolve) => setTimeout(resolve, 16));
+        }
+      }
       setConversations((previous) =>
         previous.map((c) =>
           c.id === id
             ? {
                 ...c,
-                model,
+                model: useOllamaModel ? model : undefined,
                 updatedAt: new Date().toISOString(),
                 title: c.messages.length ? c.title : text.slice(0, 55),
                 messages: [
@@ -119,7 +133,7 @@ export function NeuralChatView() {
         ),
       );
       setComposer("");
-      setNotice("Generation complete.");
+      setNotice(useOllamaModel ? copyText.generationComplete : copyText.localResponseComplete);
     } catch (e) {
       setNotice(
         controller.signal.aborted
@@ -175,8 +189,12 @@ export function NeuralChatView() {
             ))}
         </div>
         <div className="af-ws-chat-sidebar-foot">
-          <AFStatus tone={status === "Connected" ? "success" : "warning"}>
-            {status}
+          <AFStatus
+            tone={status === "Connected" && validModel ? "success" : "info"}
+          >
+            {status === "Connected" && validModel
+              ? copyText.ollamaConnected
+              : copyText.localResponsesReady}
           </AFStatus>
           <small>{copyText.storageStatusIsShownInTheWorkspaceFooter}</small>
         </div>
@@ -290,7 +308,12 @@ export function NeuralChatView() {
             <AFEmpty
               icon={<ModuleArt variant="card" module="neural-chat" />}
               title={copyText.startAConversation}
-              description="Choose an installed Ollama model and send a message."
+              description={copyText.neuralChatEmptyDescription}
+              action={
+                <AFActionButton variant="primary" onClick={create}>
+                  <Plus size={14} /> {copyText.new}
+                </AFActionButton>
+              }
             />
           )}
         </div>
@@ -317,8 +340,12 @@ export function NeuralChatView() {
             <AFActionButton disabled={busy} onClick={() => void refresh()}>
               {copyText.refresh}
             </AFActionButton>
-            <AFStatus tone={status === "Connected" ? "success" : "warning"}>
-              {status}
+            <AFStatus
+              tone={status === "Connected" && validModel ? "success" : "info"}
+            >
+              {status === "Connected" && validModel
+                ? copyText.ollamaConnected
+                : copyText.localResponsesReady}
             </AFStatus>
           </div>
           <details>
@@ -380,9 +407,7 @@ export function NeuralChatView() {
                 <AFActionButton
                   type="submit"
                   variant="primary"
-                  disabled={
-                    !active || active.demo || !composer.trim() || !validModel
-                  }
+                  disabled={!active || active.demo || !composer.trim()}
                 >
                   {copyText.send} <ArrowRight size={14} />
                 </AFActionButton>
