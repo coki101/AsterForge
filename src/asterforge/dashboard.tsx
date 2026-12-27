@@ -90,21 +90,21 @@ function buildOperationEvents(history: ExecutionRecord[]): OperationEvent[] {
     ];
     const recorded = (record.events ?? []).map(
       (event, index): OperationEvent => {
-      const status = event.status.toLowerCase();
-      const tone: OperationTone = /fail|error/.test(status)
-        ? "danger"
-        : /complete|finish|success/.test(status)
-          ? "success"
-          : /wait|queue|approv/.test(status)
-            ? "warning"
-            : "neutral";
-      return {
-        id: record.id + ":event:" + index,
-        at: event.at,
-        title: event.node + " · " + event.status,
-        detail: record.name + " · " + record.kind,
-        tone,
-      };
+        const status = event.status.toLowerCase();
+        const tone: OperationTone = /fail|error/.test(status)
+          ? "danger"
+          : /complete|finish|success/.test(status)
+            ? "success"
+            : /wait|queue|approv/.test(status)
+              ? "warning"
+              : "neutral";
+        return {
+          id: record.id + ":event:" + index,
+          at: event.at,
+          title: event.node + " · " + event.status,
+          detail: record.name + " · " + record.kind,
+          tone,
+        };
       },
     );
     if (record.finishedAt) {
@@ -228,7 +228,7 @@ function OperationsPanel({
           tone={toneForConnection(serverStatus)}
         />
         <HealthItem
-          label="OLLAMA"
+          label={copyText.ollama}
           value={ollamaStatus}
           detail={
             modelCount === null
@@ -238,7 +238,7 @@ function OperationsPanel({
           tone={toneForConnection(ollamaStatus)}
         />
         <HealthItem
-          label="WORKSPACE"
+          label={copyText.workspace.toUpperCase()}
           value={workspaceStatus}
           detail={storage}
           tone={toneForConnection(workspaceStatus)}
@@ -274,7 +274,7 @@ function OperationsPanel({
               <strong>{copyText.localAgentServerRequired}</strong>
               <span>{copyText.liveSessionsAppearWhenRuntimeSelected}</span>
               <Link to="/app/configuration">
-                Open configuration <ArrowUpRight size={14} />
+                {copyText.openConfigurationAction} <ArrowUpRight size={14} />
               </Link>
             </div>
           ) : sessionsLoading && sessions.length === 0 ? (
@@ -348,7 +348,7 @@ function OperationsPanel({
               <span className="af-ops-section-label">
                 {copyText.eventStream}
               </span>
-              <h3>Recent activity</h3>
+              <h3>{copyText.recentActivity}</h3>
             </div>
             <span className="af-ops-stream-mark">
               <Activity size={14} aria-hidden="true" /> {copyText.recorded}
