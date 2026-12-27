@@ -118,3 +118,14 @@ Los controles usan elementos HTML nativos, etiquetas asociadas, estados visibles
 ## Próximas fases
 
 Las ocho superficies deberán consumir este mismo módulo y mantener sus responsabilidades de dominio fuera de la capa visual. Amplía componentes sólo cuando exista un caso de uso y una API reutilizable; evita variantes visuales duplicadas por sección.
+
+
+## Fase 2 — web pública y workspace
+
+- Web pública AsterForge en `/`, con hero, capacidades, vista de producto, pasos, ventajas, CTA y footer.
+- Workspace AsterForge en `/app/home`, con navegación lateral responsive y dashboard.
+- Rutas preparadas para las ocho áreas bajo `/app/*`.
+- Acceso directo al Agent Canvas original mediante `/conversations`, además de accesos contextuales a agentes y automatizaciones OpenHands.
+- Los estados sin conexión y los indicadores vacíos son explícitos; no se muestran cifras ficticias como datos reales.
+- Las pantallas interiores de las siete áreas no-home quedan como estructuras de preparación para la fase 3.
+- La demo de producto de la web es una composición de presentación; no sustituye ni duplica el Agent Canvas.

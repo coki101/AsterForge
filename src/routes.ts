@@ -6,10 +6,21 @@ import {
 } from "@react-router/dev/routes";
 
 export default [
-  // Product identity and component reference, outside the OpenHands workspace shell.
+  // Public AsterForge experience and its dedicated workspace shell.
+  index("routes/asterforge-public.tsx"),
   route("design-system", "routes/asterforge-design-system.tsx"),
+  route("app", "routes/asterforge-app-layout.tsx", [
+    index("routes/asterforge-app-section.tsx"),
+    route("home", "routes/asterforge-app-section.tsx"),
+    route("command-center", "routes/asterforge-app-section.tsx"),
+    route("neural-chat", "routes/asterforge-app-section.tsx"),
+    route("agent-builder", "routes/asterforge-app-section.tsx"),
+    route("ai-flows", "routes/asterforge-app-section.tsx"),
+    route("infrastructure", "routes/asterforge-app-section.tsx"),
+    route("library", "routes/asterforge-app-section.tsx"),
+    route("configuration", "routes/asterforge-app-section.tsx"),
+  ]),
   layout("routes/root-layout.tsx", [
-    index("routes/index-home.tsx"),
     route("conversations", "routes/home.tsx"),
     route(
       "conversations/:conversationId/panel",
