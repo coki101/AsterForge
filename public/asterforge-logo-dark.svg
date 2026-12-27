@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" fill="none">
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#8595bc"/><stop offset=".36" stop-color="#fff"/>
+      <stop offset=".58" stop-color="#a1adcc"/><stop offset=".8" stop-color="#f2f6ff"/><stop offset="1" stop-color="#737fa6"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#t)" d="M32 2 63 58 45 52 32 25 19 52 1 58Z"/>
+  <path fill="#465074" d="M32 2v23L19 52 9 54Z"/>
+  <path fill="#7881a5" d="M32 25 54 54 45 52Z"/>
+  <path fill="#a074ff" d="m32 32 4 10 10 4-10 4-4 11-4-11-10-4 10-4Z"/>
+  <path fill="white" d="m32 39 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
+<text x="78" y="43" fill="#17172A" font-family="Inter,Arial,sans-serif" font-size="31" font-weight="700" letter-spacing="-1.7">AsterForge</text></svg>

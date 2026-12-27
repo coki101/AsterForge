@@ -7,6 +7,7 @@ import {
   Scripts,
   ScrollRestoration,
   useLocation,
+  useMatches,
   useNavigate,
   useNavigation as useRouterNavigation,
 } from "react-router";
@@ -23,6 +24,7 @@ import {
 import {
   getLockedCloudAuthMode,
   getLockedCloudHost,
+  isAuthRequired,
   isAuthRequiredAndMissing,
   isSameCloudHost,
 } from "#/api/agent-server-config";
@@ -327,11 +329,44 @@ export const links: LinksFunction = () => [
 ];
 
 export const meta: MetaFunction = () => [
-  { title: "OpenHands" },
-  { name: "description", content: "Let's Start Building!" },
+  { title: "AsterForge — AI Agent Platform" },
+  {
+    name: "description",
+    content: "Build, orchestrate and scale AI agents with AsterForge.",
+  },
 ];
 
+// These routes are the independent AsterForge shell. Their services probe
+// availability individually and render disconnected/empty states without an
+// Agent Server. Match actual route IDs, not URL prefixes, so the upstream
+// Canvas routes (including unknown paths) retain their bootstrap/auth gates.
+const ASTERFORGE_STANDALONE_ROUTE_IDS = new Set([
+  "routes/asterforge-public",
+  "routes/asterforge-design-system",
+  "routes/asterforge-app-layout",
+]);
+
 export default function App() {
+  const matches = useMatches();
+  const isStandaloneAsterForge = matches.some(({ id }) =>
+    ASTERFORGE_STANDALONE_ROUTE_IDS.has(id),
+  );
+
+  // Explicit session-key or locked-Cloud deployments keep their original
+  // protection. The public Render deployment has neither enabled and must
+  // not be forced into the upstream backend wizard on a first visit.
+  if (
+    isStandaloneAsterForge &&
+    !isAuthRequired() &&
+    getLockedCloudHost() === null
+  ) {
+    return <Outlet />;
+  }
+
+  return <NativeCanvasBootstrap />;
+}
+
+function NativeCanvasBootstrap() {
   // Flag-based gate: in public mode (VITE_AUTH_REQUIRED=true) with no
   // session key yet, show the auth screen immediately — no network
   // round-trip needed.

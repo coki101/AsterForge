@@ -29,6 +29,8 @@ ipcRenderer.on("window:full-screen", (_event, value) => {
 
 contextBridge.exposeInMainWorld("desktopShell", {
   platform: process.platform,
+  /** Read-only host and desktop-process metrics from the main process. */
+  getSystemTelemetry: () => ipcRenderer.invoke("asterforge:system-telemetry"),
   /** The window's current fullscreen state. */
   isFullScreen: () => isFullScreen,
   /**

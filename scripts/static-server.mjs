@@ -40,6 +40,8 @@ import {
   isForeignLoopbackRequest,
 } from "./bind-host.mjs";
 import { resolveFeaturePolicy } from "./feature-policy.mjs";
+import { createWorkspaceGateway } from "./asterforge-workspace.mjs";
+import { createOllamaGateway } from "./asterforge-ollama.mjs";
 import { mountMarsWebBridge } from "./mars-web-bridge.mjs";
 import {
   createProxyHandlers,
@@ -740,6 +742,8 @@ export function startStaticServer(config) {
     basePath,
   });
 
+  const ollama = createOllamaGateway({ sessionApiKey: config.sessionApiKey, basePath });
+  const workspace = createWorkspaceGateway({ sessionApiKey: config.sessionApiKey, basePath });
   const server = createServer((req, res) => {
     if (isForeignLoopbackRequest(req, host)) {
       res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
@@ -747,6 +751,7 @@ export function startStaticServer(config) {
       return;
     }
     const url = req.url ?? "/";
+    if (workspace(req, res) || ollama(req, res)) return;
     if (marsWeb?.handleHttp(req, res)) return;
     const backend = route(url);
     if (backend) {
