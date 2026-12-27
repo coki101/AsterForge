@@ -1,0 +1,19 @@
+# OpenHands — integración fase 4
+
+Se conserva OpenHands Agent Canvas 1.57.0 y SDK TypeScript 1.73.1 (Agent Server fijado a 1.73.1 en config/defaults.json). Se reutilizan AgentProfilesService, ProfilesService, SettingsService, AgentServerConversationService, ConversationClient y EventService. No hay endpoints de OpenHands inventados ni servicio paralelo. `forge/private/engine.ts`, `forge/private/service.mjs`, `forge/companion`, `forge/isolate` y el Studio anterior permanecen intactos. La nueva interfaz utiliza la sesión del backend activo en Canvas.
+
+## Configuración local
+1. Instala Node 24, uv y Docker Desktop / Docker Engine. Ejecuta `npm ci` y `npm run dev` según README y config/defaults.json. Configura un **Agent Server local que anuncie runtime Docker**, no el runtime host.
+2. En la configuración nativa de modelos, crea un perfil LLM Ollama con un modelo realmente instalado, nombre de proveedor `ollama/<modelo>` o `ollama_chat/<modelo>`, base URL explícita local. Para Docker en Mac, `http://host.docker.internal:11434` puede ser necesario si el motor reside dentro del contenedor; comprueba conectividad en tu topología, sin publicar Ollama. Evita cualquier proveedor de pago o modelo remoto.
+3. En Agent Profiles, crea un perfil OpenHands restringido con referencia a ese LLM. Configura herramientas = lista vacía, MCP = lista vacía, secretos = lista vacía, integraciones = lista vacía; sin router automático ni critic externo, sin perfiles LLM adicionales. El controlador rechaza los perfiles no restringidos. Si el título usa perfil LLM, usa el mismo. En seguridad/runtime activa confirmación **para todas las acciones**, y el límite de iteraciones 1–50.
+4. En Agent Builder duplica una plantilla si procede, completa nombre, objetivo, instrucciones, selecciona el perfil y modelo, introduce la tarea, confirma. El sistema verifica catálogo Ollama, perfil nativo, configuración, backend y runtime Docker antes del inicio. No lanza acciones de shell en el servidor principal.
+5. El monitor muestra identificador, estado real, últimos 30 eventos, resultado de FinishAction cuando está disponible y acción Pause. El enlace a la conversación nativa permite ver eventos completos, aprobar acciones y recuperar la sesión desde el servidor.
+
+## Seguridad y límites
+- No se permite selección de perfiles Cloud/ACP ni ejecución host en esta integración; el runtime nativo conserva su autenticación y su flujo de confirmación.
+- Los perfiles de agente son administrados por el servidor; el borrador AsterForge es browser-local. Los parámetros efectivos, límites y permisos son los del perfil y configuración nativos, no las preferencias visuales de los borradores. La asignación dinámica de herramientas nativas a borradores está bloqueada para no conceder permisos no verificados. El Tool Execution de AI Flows ejecuta únicamente dos transformaciones de texto sin permisos de host.
+- El seguimiento depende del backend actualmente seleccionado; se comprueba su identidad. Pause no equivale a destrucción de sesión. El resultado solo se usa con estado finished y evento FinishAction confirmado.
+- El polling de AI Flows tiene máximo de cinco minutos por nodo agente y solicita pausa ante cancelación/timeout. No es un orquestador durable: cerrar el proceso/navegador no garantiza que el runtime remoto haya terminado. Revisa y pausa en Canvas si fuese necesario.
+- No se ejecutó una sesión real de Agent Server/Docker/Ollama en el entorno de validación porque faltan esos servicios. Los contratos compilan contra el SDK exacto fijado en el lockfile. No se realiza despliegue Render ni acceso a base de datos de producción.
+
+Referencias: https://docs.openhands.dev/overview/introduction ; https://docs.openhands.dev/sdk/arch/conversation ; https://docs.openhands.dev/sdk/guides/convo-pause-and-resume ; https://docs.openhands.dev/sdk/guides/convo-persistence .

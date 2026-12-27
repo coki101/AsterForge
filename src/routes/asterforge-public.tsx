@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight, Bot, Boxes, BrainCircuit, Command, Cpu, Database, Network, Play, Server, Workflow, Zap } from "lucide-react";
 import { Link } from "react-router";
 import { AsterForgeBrand, AsterForgeSymbol } from "#/asterforge/components";
-import "./asterforge.css";
+import "#/asterforge/asterforge.css";
 
 export const meta = () => [
   { title: "AsterForge — Build. Orchestrate. Intelligence." },

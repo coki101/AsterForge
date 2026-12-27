@@ -140,3 +140,6 @@ Se confirmó que el Studio usa `forge/private/service.mjs`, `002.sql` (esquema `
 ### Configuración local por defecto, sin dependencia de Render
 
 Se han retirado del código activo los destinos Render históricos: el endpoint API del frontend ahora se configura con `VITE_API_ORIGIN`, la CSP local admite loopback para Studio (4181) y companion (4189), el companion solo autoriza por defecto `http://127.0.0.1:4411`, y el backend exige `SITE_ORIGIN` explícito y seguro. Se añadió `forge/web/.env.example` y se actualizó la guía del companion para ejecutar Studio local. Las referencias Render antiguas permanecen solo como historial en la documentación.
+
+## Fase 4/5 — Integraciones de IA (rama feature/asterforge-design-system)
+Se conserva Agent Canvas, se recupera el CSS de la fase de identidad y se añade gateway Ollama local, Neural Chat con NDJSON, perfiles OpenHands restringidos, seguimiento de sesiones y editor visual de grafos con ejecución manual. Véase [integraciones](integraciones.md) para contratos, pruebas, limitaciones y configuración. No se toca main, no se realiza despliegue, ni se avanza a persistencia definitiva.

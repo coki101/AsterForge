@@ -10,7 +10,7 @@ import {
   AFButton, AFCard, AFEmptyState, AFFeedback, AFMetricCard, AFSectionHeader, AFStatusPill,
   AsterForgeBrand, AsterForgeSymbol,
 } from "#/asterforge/components";
-import "./asterforge.css";
+import "#/asterforge/asterforge.css";
 
 export const meta: MetaFunction = () => [
   { title: "AsterForge Design System — Visual Foundations" },

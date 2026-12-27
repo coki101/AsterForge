@@ -159,6 +159,7 @@ COPY --from=frontend-build /build/build /opt/agent-canvas/frontend
 
 # Copy the static-server scripts and their production runtime deps.
 COPY scripts/static-server.mjs /opt/agent-canvas/static-server.mjs
+COPY scripts/asterforge-ollama.mjs /opt/agent-canvas/asterforge-ollama.mjs
 COPY scripts/bind-host.mjs /opt/agent-canvas/bind-host.mjs
 COPY scripts/feature-policy.mjs /opt/agent-canvas/feature-policy.mjs
 # feature-policy.mjs reads ../config/features.json relative to itself.
