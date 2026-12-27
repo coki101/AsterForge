@@ -6,7 +6,7 @@ export type LocalChatTurn = {
 function isSpanish(text: string) {
   return (
     /[¿¡áéíóúñü]/i.test(text) ||
-    /\\b(hola|buenas|gracias|quiero|necesito|puedes|ayuda|proyecto|como|qué|por qué|también|entonces|vale)\\b/i.test(
+    /\b(hola|buenas|gracias|quiero|necesito|puedes|ayuda|proyecto|como|qué|por qué|también|entonces|vale)\b/i.test(
       text,
     )
   );
