@@ -133,7 +133,8 @@ export function NeuralChatView() {
         ),
       );
       setComposer("");
-      setNotice(useOllamaModel ? copyText.generationComplete : copyText.localResponseComplete);
+      setNotice(useOllamaModel ? copyText.generationComplete
+        : copyText.localResponseComplete);
     } catch (e) {
       setNotice(
         controller.signal.aborted
@@ -326,7 +327,7 @@ export function NeuralChatView() {
                 disabled={busy}
                 onChange={(e) => setModel(e.target.value)}
               >
-                <option value="">{copyText.selectInstalledModel}</option>
+                <option value="">{copyText.localResponsesReady}</option>
                 {model && !validModel && (
                   <option value={model}>
                     {model} {copyText.unavailable}
