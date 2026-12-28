@@ -20,7 +20,7 @@ import {
   findPool,
   price,
 } from "./pools";
-import { preset } from "./economy-schema";
+import { identity, upgradeNames } from "./identities";
 import { advance, history, indicators, last, random } from "./market";
 import { schema, type State, type Agent, type Launch } from "./schema";
 export type { Agent, State, Launch } from "./schema";
@@ -88,6 +88,10 @@ export function log(
   s.events.unshift({
     id: ++s.seq,
     at: s.time,
+    marketAt:
+      price && a?.asset === "SOL" && s.spot
+        ? Math.floor(s.spot.at / 1000)
+        : undefined,
     owner: a?.id ?? 0,
     agent: a?.name ?? "Treasury",
     role: a?.role ?? "Treasury",
@@ -184,6 +188,7 @@ export function restore(raw: unknown) {
     raw.version === 2;
   const s = schema.parse(old ? { ...raw, economy: community() } : raw);
   if (old) migrate(s);
+  upgradeNames(s);
   reconcile(s);
   const ids = [...s.agents, ...s.projects, ...s.events].map((x) => x.id);
   ensure(new Set(ids).size === ids.length && ids.every((id) => id <= s.seq));
@@ -197,7 +202,8 @@ export function restore(raw: unknown) {
       const bars = s.prices[asset][p];
       ensure(
         bars.length >= 60 &&
-          bars.at(-1)!.time === s.time - (s.time % periods[p]) &&
+          (asset === "SOL" ||
+            bars.at(-1)!.time === s.time - (s.time % periods[p])) &&
           bars.every(
             (b, i) =>
               b.time % periods[p] === 0 &&
@@ -350,7 +356,8 @@ function trade(s: State, aDraft: Agent) {
     return;
   }
   if (s.time < a.next) return;
-  const bars = s.prices[a.asset]["1m"];
+  const bars =
+    a.asset === "SOL" && s.spot ? s.spot.bars : s.prices[a.asset]["1m"];
   if (bars.length < 51) {
     activity(s, a, "Collecting market data");
     return;
@@ -625,13 +632,20 @@ export function create(sDraft: State, draft: Agent) {
   transfer(s, null, agent, draft.cash);
   log(s, agent, "Agent created", agent.strategy);
 }
-export function tick(sDraft: State) {
+export function tick(
+  sDraft: State,
+  sol: "live" | "offline" | "waiting" = "offline",
+) {
   const s = sDraft;
   if (s.paused) return;
   s.time++;
-  if (s.time % 2 === 0) advance(s);
+  if (s.time % 2 === 0) advance(s, sol !== "offline");
   for (const a of s.agents) {
     if (!running(s, a) || s.time % a.frequency) continue;
+    if (a.role === "Trading" && a.asset === "SOL" && sol === "waiting") {
+      a.task = "Waiting for SOL/USDC";
+      continue;
+    }
     if (holdings(s, a) <= a.floor) {
       if (
         a.role === "Launchpad" &&
@@ -697,19 +711,8 @@ export function start(now = Date.now()): State {
     log(s, a, "Capital allocated", money(a.cash), a.cash);
   const genesis = s.agents[2];
   genesis.next = time + 180;
-  for (const [i, name] of [
-    "Halo",
-    "Velora",
-    "Nymra",
-    "Fluxia",
-    "Aeris",
-    "Kairo",
-    "Orbit",
-  ].entries()) {
-    const c = preset(
-      name.slice(0, 5).toUpperCase(),
-      name + " " + ["Labs", "Grid", "AI"][i % 3],
-    );
+  for (let i = 0; i < 7; i++) {
+    const c = identity(i);
     c.category = categories[i];
     c.description = "Open " + c.category + " tools for creators.";
     c.delay = i === 4 ? 120 : i === 5 ? 240 : 0;
@@ -727,6 +730,6 @@ export function start(now = Date.now()): State {
 // Replay 75 seconds using the same rules as the interactive clock.
 export function warmStart(now = Date.now()) {
   const state = start(now - 75000);
-  for (let i = 0; i < 75; i++) tick(state);
+  for (let i = 0; i < 75; i++) tick(state, "waiting");
   return state;
 }

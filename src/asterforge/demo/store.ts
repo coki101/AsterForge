@@ -1,3 +1,4 @@
+import { applySpot, fetchSeries, fresh, type Series } from "./sol";
 import { useSyncExternalStore } from "react";
 import { warmStart, reconcile, restore, tick, type State } from "./engine";
 import { quotes, type Quotes } from "./quotes";
@@ -17,6 +18,24 @@ let interval: ReturnType<typeof setInterval>;
 let active = false;
 let revision = -1;
 let memory = false;
+let live: Series | undefined;
+let lastRequest = 0;
+let pendingSpot = false;
+async function refreshSol() {
+  if (pendingSpot || document.hidden || Date.now() - lastRequest < 12000)
+    return;
+  pendingSpot = true;
+  lastRequest = Date.now();
+  try {
+    live = await fetchSeries("1m");
+    if (listeners.size && (db || memory) && !recovery) await commit(() => {});
+  } catch {
+    /* Outages leave the most recent timestamp visible. */
+  } finally {
+    pendingSpot = false;
+  }
+}
+
 let recovery = false;
 function load() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -31,8 +50,16 @@ function load() {
 }
 function update(previous: State, action?: Action) {
   const s = structuredClone(previous);
+  if (live) applySpot(s, live);
   if (action) action(s);
-  else for (let i = 0; i < s.speed; i++) tick(s);
+  else
+    for (let i = 0; i < s.speed; i++)
+      tick(
+        s,
+        live && fresh(live.at) && s.spot && fresh(s.spot.at)
+          ? "live"
+          : "waiting",
+      );
   reconcile(s);
   return s;
 }
@@ -143,6 +170,13 @@ function commit(action?: Action, onlyRead = false, replacement?: State) {
 }
 async function run() {
   if (active || document.hidden || recovery) return;
+  void refreshSol();
+  if (
+    snapshot.s.spot &&
+    fresh(snapshot.s.spot.at, snapshot.now) &&
+    !fresh(snapshot.s.spot.at)
+  )
+    publish({});
   active = true;
   try {
     if (navigator.locks)
@@ -187,6 +221,7 @@ function listen(fn: () => void) {
         /* Always usable without quotes. */
       }
     }
+    void refreshSol();
     if (!db && !memory && !recovery) {
       load()
         .then((connection) => {
@@ -251,7 +286,11 @@ export async function change(action: Action) {
   }
 }
 export async function replaceState(raw: unknown) {
-  await commit(undefined, false, restore(raw));
+  const restored = restore(raw);
+  if (restored.spot)
+    restored.spot.at = Math.min(restored.spot.at, Date.now() - 45001);
+  if (live) applySpot(restored, live);
+  await commit(undefined, false, restored);
 }
 export function exportFile(filename: string, body: string, type: string) {
   const a = document.createElement("a");

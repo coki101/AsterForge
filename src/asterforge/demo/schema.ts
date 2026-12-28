@@ -129,6 +129,7 @@ export type Launch = z.infer<typeof project>;
 const event = z.object({
   id: count,
   at: count,
+  marketAt: count.optional(),
   agent: text,
   owner: count,
   role: text,
@@ -154,6 +155,25 @@ export const schema = z.object({
   events: z.array(event).max(400),
   projects: z.array(project).max(90),
   prices: z.record(asset, series),
+  spot: z
+    .object({
+      bars: z
+        .array(bar)
+        .min(60)
+        .max(240)
+        .refine((rows) =>
+          rows.every(
+            (b, i) =>
+              b.time % 60 === 0 &&
+              (!i || b.time - rows[i - 1].time === 60) &&
+              b.low > 0.01 &&
+              b.high < 1e6,
+          ),
+        ),
+      source: z.enum(["Binance", "Kraken"]),
+      at: z.int().positive(),
+    })
+    .optional(),
   base: signed,
   tradeNet: signed,
   mineNet: signed,

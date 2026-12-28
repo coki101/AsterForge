@@ -6,6 +6,7 @@ export function random(sDraft: { seed: number }) {
   return s.seed / 4294967296;
 }
 export function last(s: State, asset: Asset) {
+  if (asset === "SOL" && s.spot) return s.spot.bars.at(-1)!.close;
   return s.prices[asset]["1m"].at(-1)!.close;
 }
 function record(
@@ -59,8 +60,9 @@ export function history(time: number) {
   });
   return prices;
 }
-export function advance(s: State) {
+export function advance(s: State, real = false) {
   for (const asset of markets) {
+    if (asset === "SOL" && (s.spot || real)) continue;
     const open = last(s, asset),
       anchor = [148, 65000, 3200][markets.indexOf(asset)];
     const close = Math.max(

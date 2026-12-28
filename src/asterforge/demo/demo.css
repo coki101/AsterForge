@@ -1664,3 +1664,86 @@
 .df-eco-split .df-eco-pairs > div:nth-child(5) {
   --segment: #a6a6b9;
 }
+.df .df-wallet {
+  border: 1px solid #625575;
+  border-radius: 0.55em;
+  padding: 0.6em 0.8em;
+  color: #e3c9ff;
+  background: #221a2d;
+  font-size: 0.94em;
+}
+.df .df-key {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  user-select: all;
+  display: block;
+  padding: 1em;
+  background: #090a10;
+  border-radius: 0.5em;
+}
+.df .df-badge small {
+  font-size: 0.84em;
+  color: #ded9e7;
+  padding-left: 0.6em;
+  border-left: 1px solid var(--line);
+}
+.df .df-badge[data-status="online"]:before {
+  background: #45dfad;
+}
+.df .df-badge[data-status="down"]:before {
+  background: #fa8569;
+}
+.df-shell .df-badge {
+  font-size: 0.8em;
+}
+.df-shell .df-clock {
+  gap: 0.32em;
+}
+@media (max-width: 1350px) {
+  .df-shell .df-wallet span {
+    display: none;
+  }
+  .df-shell .df-wallet {
+    padding: 0.52em;
+  }
+  .df-shell main > header {
+    gap: 0.62em;
+  }
+}
+@media (max-width: 1150px) {
+  .df-shell main > header {
+    flex-wrap: wrap;
+  }
+  .df-site .df-wallet span {
+    display: none;
+  }
+  .df-site .df-wallet {
+    padding: 0.4em;
+  }
+}
+@media (max-width: 760px) {
+  .df .df-wallet {
+    padding: 0.48em;
+  }
+  .df-site > header > div {
+    gap: 0.38em;
+  }
+  .df-shell header .df-badge {
+    font-size: 10px;
+  }
+  .df-shell .df-clock {
+    margin-left: 0;
+  }
+  .df-shell header .df-primary {
+    font-size: 11px;
+  }
+  .df-site .df-brand {
+    font-size: 3.85vw;
+  }
+  .df .df-badge small {
+    font-size: 9px;
+  }
+  .df-site .df-strip .df-row {
+    flex-wrap: wrap;
+  }
+}

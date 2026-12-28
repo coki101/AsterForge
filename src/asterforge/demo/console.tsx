@@ -1,3 +1,5 @@
+import { WalletButton } from "#/asterforge/demo/wallet";
+import { fresh } from "./sol";
 import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { Mining, Portfolio, rewardValue, Coin } from "./mining";
 import { Launches } from "./launchpad";
@@ -474,7 +476,8 @@ function Editor({ initial, done }: { initial?: Agent; done: () => void }) {
 type Context = { s: State; a: Agent };
 function Trading({ a, s }: Context) {
   const { quotes, now } = useSimulation();
-  const b = s.prices[a.asset]["1m"],
+  const sol = a.asset === "SOL";
+  const b = sol && s.spot ? s.spot.bars : s.prices[a.asset]["1m"],
     m = indicators(b),
     ref = quotes[a.asset];
   const data = ref && now - ref.at < 600000 ? ref : null;
@@ -500,40 +503,63 @@ function Trading({ a, s }: Context) {
               log(x, agent, copyPhase.strategyChanged, v);
             }),
           )}
-          <p>{copyPhase.syntheticMarketData01Fee005SlippagePerS}</p>
-          <p>
-            {data
-              ? (data.source === "DexScreener"
-                  ? copyPhase.dexSnapshot
-                  : now - data.at > 120000
-                    ? copyPhase.delayedMarketData
-                    : copyPhase.liveMarketData) +
-                " · " +
-                data.source +
-                " · " +
-                a.asset +
-                copyPhase.uSDCAlt +
-                usd(data.price) +
-                " · " +
-                clock(data.at / 1000) +
-                " UTC"
-              : copyPhase.externalQuoteUnavailable}
-            <small>{copyPhase.referenceOnlySimulationUsesItsOwnPriceS}</small>
-          </p>
+          {sol ? (
+            <p>
+              {s.spot && fresh(s.spot.at, now)
+                ? copyPhase.spotTrades
+                : copyPhase.spotWaiting}
+            </p>
+          ) : (
+            <>
+              <p>{copyPhase.syntheticMarketData01Fee005SlippagePerS}</p>
+              <p>
+                {data
+                  ? (data.source === "DexScreener"
+                      ? copyPhase.dexSnapshot
+                      : now - data.at > 120000
+                        ? copyPhase.delayedMarketData
+                        : copyPhase.liveMarketData) +
+                    " · " +
+                    data.source +
+                    " · " +
+                    a.asset +
+                    copyPhase.uSDCAlt +
+                    usd(data.price) +
+                    " · " +
+                    clock(data.at / 1000) +
+                    " UTC"
+                  : copyPhase.externalQuoteUnavailable}
+                <small>
+                  {copyPhase.referenceOnlySimulationUsesItsOwnPriceS}
+                </small>
+              </p>
+            </>
+          )}
         </Panel>
         <Panel title={copyPhase.label1mSignals}>
-          <Rows
-            rows={[
-              ["RSI 14", m.rsi.toFixed(2), "ATR 14", m.atr.toFixed(2)],
-              [
-                "EMA 9 / 20 / 50",
-                [m.ema9, m.ema20, m.ema50].map((n) => n.toFixed(2)).join(" / "),
-              ],
-              ["MACD / Signal", m.macd.toFixed(3), m.signal.toFixed(3)],
-              ["Range", usd(m.low), usd(m.high)],
-              ["Change", m.change.toFixed(2) + "%", "Volume", b.at(-1)!.volume],
-            ]}
-          />
+          {sol && !s.spot ? (
+            <p>{copyPhase.spotWaiting}</p>
+          ) : (
+            <Rows
+              rows={[
+                ["RSI 14", m.rsi.toFixed(2), "ATR 14", m.atr.toFixed(2)],
+                [
+                  "EMA 9 / 20 / 50",
+                  [m.ema9, m.ema20, m.ema50]
+                    .map((n) => n.toFixed(2))
+                    .join(" / "),
+                ],
+                ["MACD / Signal", m.macd.toFixed(3), m.signal.toFixed(3)],
+                ["Range", usd(m.low), usd(m.high)],
+                [
+                  "Change",
+                  m.change.toFixed(2) + "%",
+                  "Volume",
+                  b.at(-1)!.volume,
+                ],
+              ]}
+            />
+          )}
         </Panel>
         <Panel title={copyPhase.openPositions}>
           {s.agents
@@ -552,6 +578,9 @@ function Trading({ a, s }: Context) {
                   {usd(agent.position!.target)}
                 </p>
                 <button
+                  disabled={
+                    agent.asset === "SOL" && !fresh(s.spot?.at ?? 0, now)
+                  }
                   onClick={() =>
                     change((x) => close(x, lookup(x, agent.id), "Manual close"))
                   }
@@ -1098,6 +1127,7 @@ export function Demo() {
               {copyPhase.resetIcon}
             </button>
           </div>
+          <WalletButton />
           <button className="df-primary" onClick={() => edit(undefined)}>
             <Plus />
             {copyPhase.createAgent}

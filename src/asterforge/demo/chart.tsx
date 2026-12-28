@@ -1,3 +1,5 @@
+import { useSimulation } from "./store";
+import { fetchSeries, fresh, type Series } from "./sol";
 import { copyPhase } from "#/asterforge/demo/copyPhase";
 import { useEffect, useState, useRef } from "react";
 import {
@@ -13,10 +15,39 @@ import { periods, usd, type Period } from "./data";
 import type { Asset, State } from "./schema";
 import { last } from "./market";
 export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
-  const sync = useRef<(state: State) => void>(() => {});
+  const sync = useRef<(state: State, real?: Series["bars"]) => void>(() => {});
   const host = useRef<HTMLDivElement>(null);
   const [period, setPeriod] = useState<Period>("1h");
   const [tip, setTip] = useState("");
+  const { now } = useSimulation();
+  const [external, save] = useState<{ period: Period; data: Series }>();
+  const spot = asset === "SOL" ? s.spot : undefined;
+  const current = spot && fresh(spot.at, now);
+  const bars =
+    period === "1m"
+      ? spot?.bars
+      : external?.period === period
+        ? external.data.bars
+        : undefined;
+  useEffect(() => {
+    if (asset !== "SOL" || period === "1m") return undefined;
+    let disposed = false;
+    const load = () => {
+      if (!document.hidden)
+        void fetchSeries(period)
+          .then((data) => {
+            if (!disposed) save({ period, data });
+          })
+          .catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, 30000);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+    };
+  }, [period, asset]);
+
   useEffect(() => {
     if (!host.current) return undefined;
     const line = { color: "#ffffff0d" };
@@ -61,11 +92,22 @@ export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
       .applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
     const markers = createSeriesMarkers(series, []);
     let lines: ReturnType<typeof series.createPriceLine>[] = [];
-    sync.current = (state) => {
-      const data = state.prices[asset][period].map((b) => ({
+    sync.current = (state, real) => {
+      const source =
+        asset !== "SOL" ? state.prices[asset][period] : (real ?? []);
+      const data = source.map((b) => ({
         ...b,
         time: b.time as UTCTimestamp,
       }));
+      if (asset === "SOL" && state.spot && data.length) {
+        const latest = state.spot.bars.at(-1)!,
+          c = data.at(-1)!;
+        if (latest.time >= c.time && latest.time < c.time + periods[period]) {
+          c.close = latest.close;
+          c.high = Math.max(c.high, c.close);
+          c.low = Math.min(c.low, c.close);
+        }
+      }
       series.setData(data);
       volumes.setData(
         data.map((c) => ({
@@ -75,9 +117,14 @@ export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
         })),
       );
       markers.setMarkers(
-        state.events
+        (data.length ? state.events : [])
+          .map((e) => ({
+            ...e,
+            at: asset === "SOL" ? (e.marketAt ?? 0) : e.at,
+          }))
           .filter((e) => e.price && e.asset === asset && e.at >= data[0].time)
           .reverse()
+          .sort((a, b) => a.at - b.at)
           .map((e) => ({
             time: (e.at - (e.at % periods[period])) as UTCTimestamp,
             position: e.amount < 0 ? "belowBar" : "aboveBar",
@@ -91,7 +138,7 @@ export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
       const pos = state.agents.find(
         (a) => a.asset === asset && a.position,
       )?.position;
-      if (pos)
+      if (pos && data.length && (asset !== "SOL" || state.spot))
         lines = [pos.entry, pos.stop, pos.target].map((price, i) =>
           series.createPriceLine({
             price,
@@ -120,7 +167,7 @@ export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
     });
     return () => chart.remove();
   }, [period, asset]);
-  useEffect(() => sync.current(s), [s, asset, period]);
+  useEffect(() => sync.current(s, bars), [s, asset, period, bars]);
   return (
     <section className="df-panel df-market">
       <div className="df-row">
@@ -128,7 +175,7 @@ export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
           {asset === "SOL" && <SiSolana />}
           {asset}
           {copyPhase.uSDC}
-          <em>{usd(last(s, asset))}</em>
+          <em>{asset === "SOL" && !spot ? "—" : usd(last(s, asset))}</em>
         </b>
         <div>
           {(Object.keys(periods) as Period[]).map((k) => (
@@ -143,7 +190,25 @@ export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
         </div>
       </div>
       <div className="df-plot" ref={host} />
-      <small>{tip || copyPhase.syntheticMarketData}</small>
+      <small>
+        {tip ||
+          (asset !== "SOL"
+            ? copyPhase.syntheticMarketData
+            : spot
+              ? [
+                  current ? copyPhase.spot : copyPhase.lastQuote,
+                  spot.source,
+                  new Date(spot.at).toISOString().slice(11, 19) + " UTC",
+                  !bars
+                    ? copyPhase.loadingBars
+                    : period !== "1m" && external?.data.source !== spot.source
+                      ? external?.data.source + copyPhase.candleSuffix
+                      : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+              : copyPhase.waitForSpot)}
+      </small>
     </section>
   );
 }

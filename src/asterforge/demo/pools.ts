@@ -1,3 +1,4 @@
+import { suggestion } from "./identities";
 import type { State, Agent, Launch } from "./schema";
 import {
   type Config,
@@ -483,16 +484,7 @@ export function operate(s: State, aDraft: Agent) {
   );
   if (liquidity < 10) return;
   const index = s.seq + 1,
-    symbol = "A" + index.toString(36).toUpperCase();
-  if (s.projects.some((x) => x.symbol === symbol)) return;
-  const c = preset(
-    symbol,
-    ["Astral", "Ferro", "Vela", "Kyra", "Cirra"][index % 5] +
-      " " +
-      ["Grid", "Protocol", "Works", "Lab"][index % 4] +
-      " " +
-      symbol,
-  );
+    c = suggestion(s);
   c.liquidity = liquidity;
   c.duration = 300 + (index % 8) * 60;
   c.supply = 1e6 * (1 + (index % 12));

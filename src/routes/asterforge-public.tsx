@@ -1,3 +1,4 @@
+import { WalletButton } from "#/asterforge/demo/wallet";
 import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { labels } from "#/asterforge/demo/labels";
 import { useState } from "react";
@@ -102,6 +103,7 @@ export default function Landing() {
               <XSocial />
             </button>
           )}
+          <WalletButton />
           {openApp}
           <button
             className="df-menu"

@@ -3,7 +3,7 @@ export const miningLabels = {
   miningRewards: "Mining Rewards",
   miningStrategy: "Mining strategy",
   label04: " / 04 · ",
-  solana: "Solana ·",
+  solana: "Solana Testnet · Local launch · ",
   configureYourSimulatedToken: "Configure your simulated token.",
   localTemplateBasedOnYourBudgetAllFields:
     "Local template based on your budget. All fields are editable.",

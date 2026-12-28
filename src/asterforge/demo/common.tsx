@@ -1,5 +1,6 @@
+import { testnetSlot } from "./sol";
 import { labels } from "#/asterforge/demo/labels";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import { X } from "../icons";
 import { project } from "./data";
@@ -17,7 +18,42 @@ export function Brand() {
   );
 }
 export function Badge() {
-  return <span className="df-badge">{labels.simulationMode}</span>;
+  const [slot, set] = useState<number>();
+  useEffect(() => {
+    let mounted = true;
+    const load = () => {
+      if (!document.hidden)
+        void testnetSlot()
+          .then((v) => {
+            if (mounted) set(v);
+          })
+          .catch(() => {
+            if (mounted) set(0);
+          });
+    };
+    load();
+    const timer = setInterval(load, 60000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, []);
+  return (
+    <span
+      className="df-badge"
+      data-status={slot === 0 ? "down" : slot ? "online" : "checking"}
+      title={
+        slot === undefined
+          ? labels.rpcWait
+          : slot
+            ? labels.slotPrefix + slot
+            : labels.rpcDown
+      }
+    >
+      {labels.simulationMode}
+      <small>{labels.localOnly}</small>
+    </span>
+  );
 }
 export function Portrait({ avatar }: { avatar: string }) {
   const base = "/asterforge/demo/" + avatar;

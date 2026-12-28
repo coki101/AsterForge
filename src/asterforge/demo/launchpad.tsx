@@ -1,7 +1,8 @@
+import { suggestion } from "./identities";
 import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { useState } from "react";
 import { type Props, Coin, Pairs, Tabs, duration, pct } from "./mining";
-import { token, preset, type Config, type Pool } from "./economy-schema";
+import { token, type Config, type Pool } from "./economy-schema";
 import {
   issue,
   listing,
@@ -71,7 +72,7 @@ function Wizard({
   draft,
 }: Props & { exit: () => void; draft?: Config }) {
   const [step, go] = useState(0),
-    [c, set] = useState(draft ?? preset("N" + s.seq, "Nova " + s.seq)),
+    [c, set] = useState(() => draft ?? suggestion(s)),
     [mode, select] = useState("Manual"),
     [error, fail] = useState("");
   const write = (key: keyof Config, v: string | number) =>

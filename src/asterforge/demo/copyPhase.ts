@@ -1,4 +1,14 @@
 export const copyPhase = {
+  spot: "Spot",
+  lastQuote: "Last quote",
+  loadingBars: "Loading candles",
+  candleSuffix: " candles",
+  waitForSpot: "Waiting for SOL/USDC",
+
+  spotTrades:
+    "SOL/USDC spot · Local orders · 0.1% fee + 0.05% slippage per side",
+  spotWaiting: "SOL orders paused until a fresh market quote arrives.",
+
   uSDC: " / USDC",
   syntheticMarketData: "Synthetic market data",
   portfolioValue: "Portfolio value",
