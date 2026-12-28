@@ -169,9 +169,9 @@ export const miningLabels = {
   noActivePoolsCreateALaunch: "No active pools · Create a launch →",
   liveDistribution: "Live distribution",
   simulatedParticipantsUTC: "Simulated participants · UTC",
-  launchNetwork: "AI TOKEN LAUNCHPAD · SOLANA TESTNET",
-  launchHeadline: "One stake.",
-  launchSubhead: "A share of every launch.",
+  launchNetwork: "AI TOKEN LAUNCHPAD ON SOLANA",
+  launchHeadline: "Every launch.",
+  launchSubhead: "10% for stakers.",
   launchOverview: (ticker: string) =>
-    `Every project on our Testnet launchpad reserves 10% of its tokens for ${ticker} stakers. Auto Mining spreads your stake across all active pools.`,
+    `The AsterForge model sets aside a share of each new token’s supply for ${ticker} stakers. Pick the projects you believe in or follow them all automatically.`,
 } as const;

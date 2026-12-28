@@ -10,16 +10,16 @@ import { useSimulation } from "#/asterforge/demo/store";
 import { project, roles, details, paths } from "#/asterforge/demo/data";
 
 export const meta = () => [
-  { title: "AsterForge | AI Token Launchpad on Solana Testnet" },
+  { title: "AsterForge | AI Token Launchpad on Solana" },
   {
     name: "description",
     content:
-      "Explore AsterForge on Solana Testnet. Four AI agents manage token launches, screen risk, simulate trades and distribute virtual rewards to stakers.",
+      "Discover the AsterForge launch model. Four AI agents manage token launches, risk screening, trading and distribution, with 10% of each supply reserved for stakers.",
   },
 ];
 const topics = {
   Platform:
-    "AsterForge connects token creators with stakers on Solana Testnet. Creators choose the supply, fees and liquidity. Stakers can follow every launch or select individual projects. Trades and rewards are simulated.",
+    "Creators set the terms of each launch. GENESIS brings the token to market, SENTINEL screens it for risk, and NEXUS trades eligible tokens. HELIOS distributes the staking allocation over time. Current trades and rewards are virtual.",
   Agents: "Choose an agent to see its current task and explore its decisions.",
   "How Mining Works": `A launch of one million tokens reserves 100,000 for ${project.ticker} stakers. HELIOS releases them over time. If you hold 2% of the stake in that pool, you receive 2% of each release while that share holds. All rewards are virtual.`,
   "Quick Start":
