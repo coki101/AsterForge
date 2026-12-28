@@ -80,3 +80,13 @@ Additional workflows run optional live end-to-end QA.
 ## Security posture
 
 Local operation can give agents access to user workspaces. The README and self-hosting guide call out this risk and recommend Docker sandbox mode for laptop usage. Self-hosted deployments should use normal server hardening practices, authentication, HTTPS, firewall rules, and careful workspace scoping.
+
+## ASTER CORE · etapa 1
+
+La consola existente incorpora /app/prometheus en src/asterforge/demo/console.tsx. WalletButton solicita una firma, core-client.ts mantiene la sesión en memoria con cookie HttpOnly y core-panel.tsx recupera recursos privados. IndexedDB y el espacio local de Canvas conservan sus propios datos. Solo se importa explícitamente la preferencia de movimiento.
+
+El servidor Node existente forge/private/service.mjs monta /api/v1 mediante core/api.ts. Orígenes exactos, sesión y límites preceden al acceso a recursos. El registro y los planes se encuentran en core/registry.ts. POST /runs requiere Idempotency-Key UUID y un cuerpo con prompt, steps y opcionalmente project, conversation y parent. Cada paso indica agent, action (context, chat o structured), after con índices anteriores desde cero y opcionalmente approval, needsInput o whenContains.
+
+La misma transacción persiste el plan, sus tareas y eventos. El worker usa pg-boss para despertar consumidores y LangGraph para seleccionar la acción. La tarea persistida es el punto de recuperación. Los eventos se leen por propietario en GET /events/stream o GET /events?after=0. Los módulos futuros responden 501 hasta su implementación.
+
+Node 24. Instalar la raíz y forge/private con sus respectivos lockfiles. Desde la raíz, dev y build conservan Canvas, start sirve los estáticos. dev:api y start:api abren el servidor. dev:worker y start:worker requieren WORKER_ENABLED=true en un proceso persistente separado. Para Namecheap utilizar solo estáticos. Configurar APP_URL o SITE_ORIGIN y VITE_API_ORIGIN. Preferir un mismo sitio para cookies. CROSS_SITE_COOKIE exige HTTPS y depende de la política del navegador.

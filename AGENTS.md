@@ -134,3 +134,11 @@ When reproducing release E2E locally, unset `OH_AGENT_SERVER_LOCAL_PATH` and
 versions rather than developer checkouts. Confirm the package versions in the
 runtime log. On a running Canvas host, use isolated backend/automation/ingress
 ports and a dedicated state directory; never stop the host stack to free ports.
+
+## AsterForge · etapa 1 · prompts 1–7
+
+Continuar desde la punta de feature/asterforge-design-system y leer docs/progress.md y docs/pending.md antes de editar. Conservar main, historial, OpenHands, componentes, identidad y funciones locales. Priorizar código existente, SDK oficiales y paquetes mantenidos con versión exacta y licencia registrada. No reconstruir ni duplicar servicios.
+
+AsterForge usa React Router, forge/private/service.mjs, core TypeScript, PostgreSQL compartido y un worker. Reutilizar sesiones Phantom, permisos, eventos, archivos y cola. Única autoridad del contrato en src/asterforge/token-config.ts, AFORGE 7S7gMwPN7gaHjTbd1KiJ3vcKYk8AYvbVnfsfBmfDpump. No migrar fondos locales ni activar envíos Mainnet, recompensas o trading. Mantener la interfaz en inglés y documentación en español. Sin secretos, pagos obligatorios, despliegues ni GitHub Actions.
+
+Durante etapa 1 prevalece el desarrollo sin pruebas, lint, comprobación de tipos, compilaciones de verificación, auditorías, capturas ni rediseño. Reservar validación para etapa 2. Actualizar progreso y pendientes al finalizar cada prompt. Orden de trabajo: Core, The Forge, Development Studio, Sentinel, Nexus, Genesis y Helios.
