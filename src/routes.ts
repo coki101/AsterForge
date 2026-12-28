@@ -43,9 +43,7 @@ export default [
       route("verification", "routes/verification-settings.tsx"),
       route("conversation-limits", "routes/conversation-limits-settings.tsx"),
       route("runtime", "routes/runtime-settings.tsx"),
-      ...(!local ? [route("app/:section?", "routes/asterforge-core.tsx"), route("*","routes/asterforge-redirect.tsx")] : [
-  route("design-system", "routes/asterforge-design-system.tsx"),
-  route("app", "routes/app-settings.tsx"),
+      route("app", "routes/app-settings.tsx"),
       route("experimental", "routes/experimental-settings.tsx"),
       route("secrets", "routes/secrets-settings.tsx"),
     ]),
