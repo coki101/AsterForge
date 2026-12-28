@@ -61,7 +61,7 @@ export const categories = [
   "Energy",
 ];
 export const details = [
-  "Automate trading strategies and manage your mining rewards.",
-  "Stake AsterForge and earn a share of new token launches.",
-  "Create and launch tokens with built-in community rewards.",
+  "NEXUS prioritizes launches that pass screening. Set your trading limits and review each simulated entry, exit and result.",
+  "HELIOS distributes new tokens to stakers over time. Choose your pools and track the virtual rewards available to claim.",
+  "GENESIS lets you set the token supply, liquidity and fees. Review the allocation before you launch on Testnet.",
 ];

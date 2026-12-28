@@ -10,20 +10,27 @@ import { useSimulation } from "#/asterforge/demo/store";
 import { project, roles, details, paths } from "#/asterforge/demo/data";
 
 export const meta = () => [
-  { title: "AsterForge — The Autonomous Crypto Economy" },
+  { title: "AsterForge | AI Token Launchpad on Solana Testnet" },
   {
     name: "description",
     content:
-      "Explore virtual trading, mining and token launches with four agents in one simulated economy.",
+      "Explore AsterForge on Solana Testnet. Four AI agents manage token launches, screen risk, simulate trades and distribute virtual rewards to stakers.",
   },
 ];
 const topics = {
   Platform:
-    "Explore a shared portfolio in Command Center. Each agent has its own role and controls. The first visit replays 75 virtual seconds. The simulation runs locally in this browser.",
-  Agents: "Select an agent to explore its workspace.",
-  "How Mining Works":
-    "1. Stake AsterForge.  2. Discover new launches.  3. Mine new tokens.  4. Claim rewards. In this simulation, each launch reserves 10% of its supply for stakers. Your share depends on your stake in each pool. No real funds or device mining.",
-  Docs: "Open the dashboard to inspect a chart, filter activity or configure an agent. This browser saves simulation progress locally. Workspace opens the original AsterForge tools.",
+    "AsterForge connects token creators with stakers on Solana Testnet. Creators choose the supply, fees and liquidity. Stakers can follow every launch or select individual projects. Trades and rewards are simulated.",
+  Agents: "Choose an agent to see its current task and explore its decisions.",
+  "How Mining Works": `A launch of one million tokens reserves 100,000 for ${project.ticker} stakers. HELIOS releases them over time. If you hold 2% of the stake in that pool, you receive 2% of each release while that share holds. All rewards are virtual.`,
+  "Quick Start":
+    "Open Launchpad, choose Create Token and set your supply, fees and liquidity. After launch, check the project in Security Center and follow its trades in Trading Terminal. Your progress stays in this browser. You can start without a wallet.",
+};
+const activityTitle = "Agents in action";
+const navigation = {
+  mining: "Open Mining Center",
+  launchpad: "Open Launchpad",
+  home: "Open Command Center",
+  trading: "Open Trading Terminal",
 };
 function Token() {
   const [message, setMessage] = useState("");
@@ -74,6 +81,13 @@ export default function Landing() {
     .filter((a) => !!a);
   const selected = featured.find((a) => String(a.id) === panel);
   const role = selected ? roles.indexOf(selected.role) : -1;
+  const destination =
+    paths[role] ??
+    (panel === "How Mining Works"
+      ? "mining"
+      : panel === "Quick Start"
+        ? "launchpad"
+        : "home");
   const openApp = (
     <Link className="df-primary" to="/app/home">
       {labels.launchApp}
@@ -128,13 +142,13 @@ export default function Landing() {
           />
         </div>
         <div className="df-copy">
-          <strong>{miningLabels.label10OFEVERYTOKENLAUNCH}</strong>
+          <strong>{miningLabels.launchNetwork}</strong>
           <h1>
-            {miningLabels.threeAIAgents}
+            {miningLabels.launchHeadline}
             <br />
-            <span>{miningLabels.oneAutonomousEconomy}</span>
+            <span>{miningLabels.launchSubhead}</span>
           </h1>
-          <p>{miningLabels.launchProjectsStakeAsterForgeAndMineNew}</p>
+          <p>{miningLabels.launchOverview(project.ticker)}</p>
           <div>
             {openApp}
             <button className="df-outline" onClick={() => setPanel("Agents")}>
@@ -146,7 +160,7 @@ export default function Landing() {
       <Token />
       <section className="df-strip" id="capabilities">
         <div className="df-row">
-          <h2>{labels.agentActivity}</h2>
+          <h2>{activityTitle}</h2>
           <Badge />
         </div>
         <div className="df-grid">
@@ -180,16 +194,8 @@ export default function Landing() {
                   <SentinelCard s={s} mini />
                 </>
               ) : (
-                <Link
-                  className="df-primary"
-                  to={
-                    "/app/" +
-                    (paths[role] ||
-                      (panel === "How Mining Works" ? "mining" : "home"))
-                  }
-                >
-                  {labels.open}
-                  {selected?.role || labels.workspaceAlt}
+                <Link className="df-primary" to={"/app/" + destination}>
+                  {navigation[destination as keyof typeof navigation]}
                   <ArrowUpRight />
                 </Link>
               )}
