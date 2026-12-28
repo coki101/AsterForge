@@ -1,3 +1,16 @@
+import { SentinelCard, Security, LaunchTrading } from "./sentinel";
+import { floating } from "./screening";
+import {
+  PiShieldCheck,
+  PiPause,
+  PiPlay,
+  PiSidebar,
+  PiChartLineUp,
+  PiChartLineDown,
+  PiChartLine,
+  PiPencilSimple,
+  PiUsersThree,
+} from "react-icons/pi";
 import { WalletButton } from "#/asterforge/demo/wallet";
 import { fresh } from "./sol";
 import { miningLabels } from "#/asterforge/demo/miningLabels";
@@ -8,16 +21,6 @@ import { modes } from "./economy-schema";
 import { copyPhase } from "#/asterforge/demo/copyPhase";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useSearchParams } from "react-router";
-import {
-  PiPause,
-  PiPlay,
-  PiSidebar,
-  PiChartLineUp,
-  PiChartLineDown,
-  PiChartLine,
-  PiPencilSimple,
-  PiUsersThree,
-} from "react-icons/pi";
 import {
   Bot,
   LayoutDashboard,
@@ -69,6 +72,7 @@ const nav = [
   ["trading", "Trading Terminal", PiChartLine],
   ["mining", "Mining Center", Cpu],
   ["launchpad", "Launchpad", Rocket],
+  ["security", "Security Center", PiShieldCheck],
   ["treasury", "Treasury", Wallet],
   ["activity", "Activity", Activity],
   ["settings", "Settings", Settings2],
@@ -123,7 +127,10 @@ function Metrics({ s }: { s: State }) {
       money(m.trading),
       fmt(s.economy.people.reduce((n, u) => n + u.stake, 0)),
       money(rewardValue(s)),
-      m.active + " / " + s.agents.length,
+      m.active +
+        Number(s.desk.enabled && !s.paused) +
+        " / " +
+        (s.agents.length + 1),
     ];
   return (
     <div className="df-metrics">
@@ -168,7 +175,7 @@ function Feed({
   const source = compact
     ? [
         ...new Set([
-          ...roles
+          ...[...roles, "Security"]
             .map((role) => s.events.find((e) => e.role === role))
             .filter((e) => !!e),
           ...s.events,
@@ -192,15 +199,17 @@ function Feed({
       <h3>{copyPhase.activityFeed}</h3>
       {events.map((e) => {
         const Icon =
-          e.role === "Mining"
-            ? Cpu
-            : e.role === "Launchpad"
-              ? Rocket
-              : e.role === "Treasury"
-                ? Wallet
-                : e.amount < 0
-                  ? PiChartLineDown
-                  : PiChartLineUp;
+          e.role === "Security"
+            ? PiShieldCheck
+            : e.role === "Mining"
+              ? Cpu
+              : e.role === "Launchpad"
+                ? Rocket
+                : e.role === "Treasury"
+                  ? Wallet
+                  : e.amount < 0
+                    ? PiChartLineDown
+                    : PiChartLineUp;
         return (
           <div key={e.id} data-role={e.role}>
             <Icon />
@@ -239,7 +248,7 @@ function Card({ s, a, manage }: { s: State; a: Agent; manage: () => void }) {
   const statsList = [
     [
       "PnL",
-      money(pnl(s, a)),
+      money(pnl(s, a) + floating(s, a.id)),
       "Win rate",
       a.trades ? ((100 * a.wins) / a.trades).toFixed(1) + "%" : "—",
     ],
@@ -916,6 +925,7 @@ function Section({
         </div>
         {page === "trading" ? (
           <>
+            <LaunchTrading a={agent} s={s} />
             <Trading a={agent} s={s} />
             <Portfolio s={s} a={agent} />
           </>
@@ -929,6 +939,8 @@ function Section({
       <p>{copyPhase.createAnAgentToStartThisWorkspace}</p>
     );
   switch (page) {
+    case "security":
+      return <Security s={s} />;
     case "settings":
       return <Settings s={s} />;
     case "my-agents":
@@ -968,6 +980,9 @@ function Section({
                   </small>
                 </div>
               ))}
+            {"sentinel security".includes(q.toLowerCase()) && (
+              <SentinelCard s={s} />
+            )}
           </div>
         </>
       );
@@ -1008,6 +1023,7 @@ function Section({
               .filter((a) => a.status !== "Archived")
               .slice(0, 3)
               .map(card)}
+            <SentinelCard s={s} />
           </div>
         </>
       );
@@ -1042,13 +1058,13 @@ export function Demo() {
     >
       <aside>
         <Brand />
-        {navItems.slice(0, 7)}
+        {navItems.slice(0, 8)}
         <footer>
           <Link to="/app/workspace" title={copyPhase.workspace}>
             <Boxes />
             <span>{copyPhase.workspace}</span>
           </Link>
-          {navItems[7]}
+          {navItems[8]}
           <Link to="/" title={copyPhase.backToHome}>
             <Home />
             <span>{copyPhase.backToHome}</span>

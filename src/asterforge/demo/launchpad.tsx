@@ -1,3 +1,6 @@
+import { Link } from "react-router";
+import { PiShieldCheck } from "react-icons/pi";
+import { inspect } from "./screening";
 import { suggestion } from "./identities";
 import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { useState } from "react";
@@ -504,6 +507,22 @@ export function Launches({ s, a }: Props) {
                   </div>
                   <strong>{status}</strong>
                 </div>
+                {liquid(x) && (
+                  <Link data-verdict={inspect(s, p).verdict} to="/app/security">
+                    <PiShieldCheck />
+                    <strong>
+                      {s.desk.enabled
+                        ? !s.desk.reports.some((r) => r.id === p.id)
+                          ? miningLabels.sentinelWaiting
+                          : miningLabels.sentinelPrefix +
+                            inspect(s, p).verdict +
+                            " · " +
+                            inspect(s, p).score +
+                            "/100"
+                        : miningLabels.sentinelOff}
+                    </strong>
+                  </Link>
+                )}
                 <Pairs
                   rows={[
                     [

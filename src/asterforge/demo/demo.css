@@ -1747,3 +1747,110 @@
     flex-wrap: wrap;
   }
 }
+.df [data-role="Security"] {
+  --tone: #75c7ff;
+}
+.df [data-verdict="Eligible"] {
+  --tone: #40e9ac;
+}
+.df [data-verdict="Watch"] {
+  --tone: #ffbf69;
+}
+.df [data-verdict="Blocked"] {
+  --tone: #ff848a;
+}
+.df .df-check,
+.df .df-market-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  border-top: 1px solid var(--line);
+  padding-top: 0.68em;
+}
+.df .df-check b,
+.df .df-market-row strong {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.df-check svg {
+  color: #ffa375;
+}
+.df-check[data-pass="true"] svg {
+  color: var(--green);
+}
+.df .df-market-row {
+  flex-wrap: wrap;
+  font-size: 0.94em;
+}
+.df .df-market-row .df-spark {
+  width: 5em;
+  height: 2em;
+  color: var(--tone);
+}
+.df .df-market-row span:nth-child(2) {
+  min-width: 6em;
+  flex: 1;
+}
+.df .df-eco-economy [data-verdict] strong {
+  color: var(--tone);
+}
+.df .df-mini[data-role="Security"] {
+  justify-content: flex-start;
+}
+.df .df-inner .df-card[data-role="Security"] {
+  align-self: start;
+}
+@media (min-width: 901px) {
+  .df-home > .df-grid,
+  .df-strip > .df-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .df-home > .df-grid .df-card {
+    font-size: 0.87em;
+  }
+  .df-home > .df-grid .df-card > div {
+    width: 61%;
+    padding-right: 0.6em;
+  }
+  .df-home > .df-grid .df-face {
+    width: 44%;
+    left: -5%;
+  }
+  .df-home > .df-grid .df-card footer {
+    flex-wrap: wrap;
+    gap: 0.35em;
+  }
+  .df-home .df-progress {
+    flex-wrap: wrap;
+  }
+  .df-strip .df-mini {
+    font-size: 0.92em;
+    padding-left: 34%;
+  }
+  .df-strip .df-mini .df-face {
+    width: 39%;
+  }
+  .df-strip .df-mini .df-spark {
+    width: 15%;
+  }
+}
+@media (min-width: 901px) and (max-width: 1160px) {
+  .df-home > .df-grid .df-card {
+    font-size: 11px;
+  }
+  .df-home > .df-grid .df-card .df-row a {
+    font-size: 1em;
+  }
+  .df-strip .df-mini .df-spark {
+    display: none;
+  }
+  .df-strip .df-mini > span {
+    max-width: 97%;
+  }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .df-strip > .df-grid,
+  .df-home > .df-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

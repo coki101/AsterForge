@@ -1,3 +1,13 @@
+import { newDesk } from "./schema";
+import {
+  validateDesk,
+  review,
+  scan,
+  unwind,
+  exposure,
+  floating,
+  proceeds,
+} from "./screening";
 import {
   usd,
   roles,
@@ -133,6 +143,8 @@ export function holdings(s: State, a: Agent) {
   return (
     a.cash +
     a.unpaid +
+    exposure(s, a.id) +
+    floating(s, a.id) +
     value(s, a) +
     s.projects.reduce(
       (n, p) => n + (p.owner === a.id ? p.locked + mark(s, p) : 0),
@@ -154,6 +166,12 @@ export function stats(s: State) {
     floating += gain;
     trading += gain;
   }
+  for (const h of s.desk.positions) {
+    book += h.cost;
+    const n = proceeds(s, h) - h.cost;
+    floating += n;
+    trading += n;
+  }
   for (const p of s.projects) {
     book += p.locked + p.invested;
     locked += p.locked;
@@ -171,6 +189,7 @@ export function stats(s: State) {
 }
 export function reconcile(s: State) {
   validatePools(s);
+  validateDesk(s);
   const { book } = stats(s);
   ensure(
     Number.isSafeInteger(book) &&
@@ -323,7 +342,10 @@ function trade(s: State, aDraft: Agent) {
         Math.min(
           a.cash,
           a.initial * 0.05,
-          a.limit - pos.cost,
+          Math.min(
+            a.limit - exposure(s, a.id),
+            s.desk.priority ? Math.min(a.initial, a.limit) * 0.35 : a.limit,
+          ) - pos.cost,
           cap * a.initial - pos.cost,
           (a.initial * risk) / (sl + 0.002) - pos.cost,
         ),
@@ -351,6 +373,7 @@ function trade(s: State, aDraft: Agent) {
     return;
   }
   if (a.loss >= a.initial * daily) {
+    if (exposure(s, a.id)) return;
     a.status = "Paused";
     activity(s, a, "Daily loss limit");
     return;
@@ -378,12 +401,16 @@ function trade(s: State, aDraft: Agent) {
   const cost = Math.floor(
     Math.min(
       a.cash * cap,
-      a.limit,
+      Math.min(
+        a.limit - exposure(s, a.id),
+        s.desk.priority ? Math.min(a.initial, a.limit) * 0.35 : a.limit,
+      ),
       (a.cash * risk) / (sl + 0.002),
       a.cash * (i === 4 ? 0.1 : 1),
     ),
   );
   if (cost < 100) {
+    if (exposure(s, a.id)) return;
     a.status = "Paused";
     activity(s, a, "Insufficient balance");
     return;
@@ -520,8 +547,16 @@ export function deal(
         (c ? (manual ? (units > 0 ? c.buy : c.sell) : c.creator) : 1)) /
         100,
     );
-  if (pool && !manual) {
-    ensure(units > 0, "Only primary purchases are simulated");
+  if (pool && !manual && units < 0) {
+    // Slot zero belongs to the trading desk. External sellers can only use their own lots.
+    const seller = pool.bids.findIndex((lots, i) => i > 0 && lots >= -units);
+    ensure(
+      seller > 0 &&
+        -units <= pool.c.transaction * 100 &&
+        pool.c.type !== "Presale",
+    );
+    pool.bids[seller] += units;
+  } else if (pool && !manual) {
     let left = units;
     const first = Math.floor(random(s) * (pool.bids.length - 1));
     const changes = [];
@@ -588,6 +623,8 @@ export function settle(
   const a = aDraft;
   if (["Settled", "Expired", "Failed"].includes(p.stage)) return;
   const pool = findPool(s, p.id);
+  for (const h of [...s.desk.positions])
+    if (h.id === p.id) unwind(s, h, "Settlement");
   if (pool && !pool.opened) pool.cancelled = true;
   if (p.held) deal(s, a, p, -p.held, true);
   a.cash += p.locked;
@@ -606,6 +643,8 @@ export function stop(s: State, aDraft: Agent, status: Agent["status"]) {
     ),
     "Wait for liquidity to unlock before closing the agent",
   );
+  for (const h of [...s.desk.positions])
+    if (h.owner === a.id) unwind(s, h, "Agent stopped");
   close(s, a, "Manual close");
   collect(s, a);
   for (const p of s.projects)
@@ -639,13 +678,11 @@ export function tick(
   const s = sDraft;
   if (s.paused) return;
   s.time++;
+  review(s);
   if (s.time % 2 === 0) advance(s, sol !== "offline");
   for (const a of s.agents) {
     if (!running(s, a) || s.time % a.frequency) continue;
-    if (a.role === "Trading" && a.asset === "SOL" && sol === "waiting") {
-      a.task = "Waiting for SOL/USDC";
-      continue;
-    }
+
     if (holdings(s, a) <= a.floor) {
       if (
         a.role === "Launchpad" &&
@@ -662,8 +699,18 @@ export function tick(
       stop(s, a, "Stopped");
       continue;
     }
-    if (a.role === "Trading") trade(s, a);
-    else if (a.role === "Launchpad") operate(s, a);
+    if (a.role === "Trading") {
+      if (a.day !== Math.floor(s.time / 86400)) {
+        a.day = Math.floor(s.time / 86400);
+        a.loss = 0;
+      }
+      scan(s, a);
+      if (a.asset === "SOL" && sol === "waiting")
+        a.task = "Waiting for SOL/USDC";
+      else trade(s, a);
+      const h = s.desk.positions.find((t) => t.owner === a.id);
+      if (h) a.task = "Trading " + findPool(s, h.id).c.symbol;
+    } else if (a.role === "Launchpad") operate(s, a);
   }
   runPools(s);
   if (s.time % 3 === 0) {
@@ -675,7 +722,7 @@ export function tick(
       push(
         a.history,
         a.role === "Trading"
-          ? pnl(s, a)
+          ? pnl(s, a) + floating(s, a.id)
           : a.role === "Mining"
             ? s.economy.people[0].stake
             : (s.projects.find((p) => p.owner === a.id)?.sold ?? 0),
@@ -688,6 +735,7 @@ export function start(now = Date.now()): State {
     time,
     prices: history(time),
     version: 3,
+    desk: newDesk(),
     economy: community(),
     seed: 42,
     seq: 3,
@@ -719,6 +767,14 @@ export function start(now = Date.now()): State {
     c.duration = [30, 240, 480, 720, 360, 600, 900][i];
     c.supply = (i + 1) * 1e6;
     c.price = 0.0002 * (i + 1);
+    c.wallet = 8;
+    c.transaction = 5;
+    c.lock = c.duration + 120;
+    if (i === 1) c.sell = 9;
+    if (i === 2) {
+      c.team = 25;
+      c.public = 50;
+    }
     if (i < 4) c.target = 25;
     issue(s, genesis, c, false);
   }

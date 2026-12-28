@@ -1,4 +1,7 @@
 export const miningLabels = {
+  sentinelPrefix: "SENTINEL · ",
+  sentinelOff: "SENTINEL · Paused",
+  sentinelWaiting: "SENTINEL · Pending",
   totalStaked: "Total Staked",
   miningRewards: "Mining Rewards",
   miningStrategy: "Mining strategy",
@@ -167,8 +170,8 @@ export const miningLabels = {
   liveDistribution: "Live distribution",
   simulatedParticipantsUTC: "Simulated participants · UTC",
   label10OFEVERYTOKENLAUNCH: "10% OF EVERY TOKEN LAUNCH",
-  threeAIAgents: "Three AI Agents.",
+  threeAIAgents: "Four AI Agents.",
   oneAutonomousEconomy: "One Autonomous Economy.",
   launchProjectsStakeAsterForgeAndMineNew:
-    "Launch projects, stake AsterForge and mine new tokens. In this demo, stakers share 10% of every launch.",
+    "Launch, screen and trade new tokens. Stake AsterForge to share 10% of each simulated launch.",
 } as const;

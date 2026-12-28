@@ -459,7 +459,13 @@ export function operate(s: State, aDraft: Agent) {
       p.c.transaction * 100,
       Math.floor(90 + random(s) * 600),
     );
-    if (n) deal(s, a, x, n, false);
+    const seller =
+      x.round % 5 === 0 && p.c.type !== "Presale"
+        ? p.bids.find((lots, i) => i > 0 && lots >= 100)
+        : 0;
+    if (seller)
+      deal(s, a, x, -Math.min(seller, p.c.transaction * 100, 350), false);
+    else if (n) deal(s, a, x, n, false);
     if (x.sold >= p.c.target * 100) {
       x.stage = "Graduated";
       p.graduated = true;
@@ -488,6 +494,10 @@ export function operate(s: State, aDraft: Agent) {
   c.liquidity = liquidity;
   c.duration = 300 + (index % 8) * 60;
   c.supply = 1e6 * (1 + (index % 12));
+  c.wallet = 8;
+  c.transaction = 5;
+  c.lock = c.duration + 120;
+  if (index % 5 === 0) c.sell = 8;
   c.category = ["Gaming", "DeFi", "AI Agents", "Privacy"][index % 4];
   c.description = "Community-owned " + c.category + " infrastructure.";
   issue(s, a, c, false);

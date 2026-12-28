@@ -141,7 +141,49 @@ const event = z.object({
   price: num,
 });
 export type Entry = z.infer<typeof event>;
+export const deskSchema = z.object({
+  enabled: z.boolean(),
+  priority: z.boolean(),
+  minimum: count.min(60).max(100),
+  next: count,
+  entry: count,
+  realized: signed,
+  visited: z.array(count).max(90),
+  positions: z
+    .array(
+      z.object({
+        id: count,
+        owner: count,
+        lots: count.positive().max(10000),
+        cost: count.positive(),
+        opened: count,
+      }),
+    )
+    .max(3),
+  reports: z
+    .array(
+      z.object({
+        id: count,
+        score: count.max(100),
+        at: count,
+        verdict: z.enum(["Eligible", "Blocked", "Watch", "Closed", "Pending"]),
+      }),
+    )
+    .max(90),
+});
+export const newDesk = (): z.infer<typeof deskSchema> => ({
+  enabled: true,
+  priority: true,
+  minimum: 80,
+  next: 0,
+  entry: 0,
+  realized: 0,
+  visited: [],
+  positions: [],
+  reports: [],
+});
 export const schema = z.object({
+  desk: deskSchema.default(newDesk),
   version: z.union([z.literal(2), z.literal(3)]),
   economy,
   time: count.min(1000000000).max(4102444800),

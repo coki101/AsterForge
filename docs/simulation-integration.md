@@ -17,3 +17,9 @@ Las compras externas usan demanda generada con semilla y generan la comisión de
 ## Alcance
 
 No hay contratos inteligentes ni custodia. El perfil local no sirve para demostrar titularidad ni rendimiento. Las clasificaciones corresponden a participantes generados, no a usuarios reales. No se debe utilizar este estado modificable por el cliente para operaciones financieras.
+
+## Revisión local y posiciones
+
+screening.ts comprueba liquidez (20), bloqueo (15), equipo y tesorería (15), comisiones (15), concentración (15), actividad (10) y límites de distribución (10). Se exige un informe vigente y se repiten los controles al entrar. La liquidez mínima de 100 dólares virtuales, tres compradores, 25 de volumen, concentración máxima del 45 % y 30 segundos restantes de bloqueo son supuestos de esta demo.
+
+La posición del agente ocupa el índice cero de bids. Las compras y ventas del público usan los demás índices. Los lotes de NEXUS alteran la misma curva y el mismo volumen. Se limita cada compra al 25 % de la profundidad y se aplica la comisión correspondiente más 0,05 %. El cierre por objetivo, pérdida, bloqueo crítico, liquidación o 90 segundos virtuales libera los lotes. La sesión anterior recibe un escritorio vacío al restaurarse. Los controles se prueban en screening.test.ts.

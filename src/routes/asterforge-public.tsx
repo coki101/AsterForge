@@ -1,3 +1,4 @@
+import { SentinelCard } from "#/asterforge/demo/sentinel";
 import { WalletButton } from "#/asterforge/demo/wallet";
 import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { labels } from "#/asterforge/demo/labels";
@@ -13,7 +14,7 @@ export const meta = () => [
   {
     name: "description",
     content:
-      "Explore virtual trading, mining and token launches with three agents in one simulated economy.",
+      "Explore virtual trading, mining and token launches with four agents in one simulated economy.",
   },
 ];
 const topics = {
@@ -156,6 +157,7 @@ export default function Landing() {
               open={() => setPanel(String(a.id))}
             />
           ))}
+          <SentinelCard s={s} mini />
         </div>
       </section>
       {panel && (
@@ -166,13 +168,17 @@ export default function Landing() {
             <>
               <p>{details[role] || topics[panel as keyof typeof topics]}</p>
               {panel === "Agents" ? (
-                featured.map((a) => (
-                  <Mini
-                    key={a.id}
-                    agent={s.paused ? { ...a, status: "Paused" } : a}
-                    open={() => setPanel(String(a.id))}
-                  />
-                ))
+                <>
+                  {" "}
+                  {featured.map((a) => (
+                    <Mini
+                      key={a.id}
+                      agent={s.paused ? { ...a, status: "Paused" } : a}
+                      open={() => setPanel(String(a.id))}
+                    />
+                  ))}
+                  <SentinelCard s={s} mini />
+                </>
               ) : (
                 <Link
                   className="df-primary"

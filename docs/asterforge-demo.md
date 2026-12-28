@@ -31,10 +31,16 @@ Con el servidor local activo, Python con Playwright y CHROMIUM apuntando al bina
 
 ## Límites
 
-El modo local depende del almacenamiento del navegador. Se muestran avisos si IndexedDB no está disponible. Conservar una exportación antes de borrar datos del sitio. El visor de la demo sirve los archivos estáticos y no levanta los servicios de OpenHands. No se ha añadido una conexión a Phantom ni se han utilizado claves o servicios de pago. La web no ofrece ejecución financiera ni funciona en segundo plano las 24 horas.
+El modo local depende del almacenamiento del navegador. Se muestran avisos si IndexedDB no está disponible. Conservar una exportación antes de borrar datos del sitio. El visor de la demo sirve los archivos estáticos y no levanta los servicios de OpenHands. La conexión opcional a Phantom es de solo lectura y no requiere servicios de pago. La web no ofrece ejecución financiera ni funciona en segundo plano las 24 horas.
 
 ## Solana Testnet y Phantom
 
 Connect Wallet está disponible en la portada y en la aplicación. En móvil aparece como un icono de cartera. Al conectar, Phantom solicita compartir la dirección pública. La aplicación consulta su saldo en api.testnet.solana.com, aunque el usuario tenga otra red elegida en Phantom. No solicita claves ni firmas y no cambia la red de la extensión. Se puede consultar la cuenta en el explorador, copiar su dirección o desconectar. El indicador de red usa getSlot con compromiso confirmed y se actualiza cada minuto. El saldo se consulta al abrir el panel y cada 30 segundos mientras esté visible. La dirección no forma parte del estado exportado. No se convierte SOL de prueba en créditos de la demo.
 
 SOL/USDC muestra el cierre más reciente de la vela de un minuto de Binance spot con Kraken como alternativa. Las velas históricas se solicitan por intervalo. El reloj virtual no acelera el mercado. Se solicitan nuevos datos aproximadamente cada 12 segundos mientras la página está visible. Tras 45 segundos sin cotización reciente se suspenden las decisiones automáticas de SOL. El precio anterior queda identificado como última lectura y en una cuenta nueva sin conexión se muestra un guion. En el primer cambio a mercado se ajustan las unidades y los niveles de las posiciones antiguas conservando su valoración virtual. Los otros mercados siguen siendo sintéticos. Los nombres de los proyectos se generan con un catálogo local ficticio y no indican afiliación ni lanzamiento real.
+
+## SENTINEL y NEXUS
+
+En /app/security consulta los motivos de cada resultado. SENTINEL revisa los proyectos cada 10 segundos virtuales. Puedes cambiar el mínimo inicial de 80 sobre 100, revisar al instante o pausar las entradas. El informe usa los datos simulados de la demo. No verifica contratos, identidades ni activos en la cadena.
+
+En /app/trading, Launch priority reserva hasta un 65 % del presupuesto para lanzamientos y limita el mercado secundario al 35 %. NEXUS elige primero las puntuaciones más altas y, en caso de empate, el lanzamiento más reciente. Solo compra una vez por proyecto, con un máximo de tres posiciones simultáneas de Launchpad. Excluye preventas y proyectos ya graduados de las nuevas entradas. Close trade permite cerrar una posición. Al desactivar la prioridad o pausar SENTINEL, NEXUS sigue gestionando las salidas mientras permanezca activo. La venta de recompensas minadas se configura por separado.
