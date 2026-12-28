@@ -150,3 +150,7 @@ Se integra la nueva portada y la interfaz financiera de demostración en la apli
 ## 28 de diciembre de 2026 · AsterForge demo 2/2
 
 Continuación del commit 5f42f4d. Motor de reglas y tesorería virtual en el navegador, datos de referencia independientes, reloj compartido, recuperación local y exportación. Se conservan personajes, estilos y Workspace. Se actualizaron DOMPurify, es-toolkit, hast-util-raw, moment y Zod en versiones compatibles. La resolución actual de parse5 elimina la dependencia transitiva antigua. Monaco Editor permanece en la versión existente con DOMPurify corregido. Ver docs/asterforge-demo.md y docs/simulation-integration.md.
+
+## 28 de diciembre de 2026 · Economía de lanzamientos
+
+GENESIS, HELIOS y NEXUS comparten la emisión, el staking y la cartera de tokens virtuales. El modelo anterior de equipos se retira con liquidación de créditos pendientes. La guía de uso está en docs/asterforge-demo.md y el modelo contable en docs/simulation-integration.md. La configuración de producción y las dependencias se mantienen.

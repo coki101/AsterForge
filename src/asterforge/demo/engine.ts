@@ -1,23 +1,28 @@
 import {
+  usd,
   roles,
   names,
   strategies,
   risks,
   categories,
   money,
-  usd,
   markets,
   intervals,
   periods,
 } from "./data";
-import { advance, history, indicators, last, random } from "./market";
 import {
-  schema,
-  type State,
-  type Agent,
-  type Rig,
-  type Launch,
-} from "./schema";
+  community,
+  issue,
+  operate,
+  runPools,
+  migrate,
+  validatePools,
+  findPool,
+  price,
+} from "./pools";
+import { preset } from "./economy-schema";
+import { advance, history, indicators, last, random } from "./market";
+import { schema, type State, type Agent, type Launch } from "./schema";
 export type { Agent, State, Launch } from "./schema";
 export const profiles = [
   [0.005, 0.2, 0.02, 0.04, 0.03],
@@ -30,17 +35,6 @@ export function ensure(
 ): asserts condition {
   if (!condition) throw Error(message);
 }
-export function rig(): Rig {
-  return {
-    power: 32,
-    temp: 32,
-    wear: 0,
-    enabled: true,
-    until: 0,
-    seconds: 0,
-    sats: 0,
-  };
-}
 export function template(i: number, cash = 100000): Agent {
   return {
     id: 0,
@@ -49,7 +43,7 @@ export function template(i: number, cash = 100000): Agent {
     avatar: names[i],
     asset: "SOL",
     risk: "Balanced",
-    strategy: strategies[i][i === 1 ? 1 : 0],
+    strategy: strategies[i][0],
     status: "Active",
     task: "Initializing",
     frequency: 5,
@@ -65,7 +59,7 @@ export function template(i: number, cash = 100000): Agent {
     wins: 0,
     day: 0,
     loss: 0,
-    rigs: i === 1 ? Array.from({ length: 4 }, rig) : [],
+    rigs: [],
     sats: 0,
     unpaid: 0,
     earned: 0,
@@ -116,18 +110,17 @@ export function activity(s: State, aDraft: Agent, task: string) {
 export function running(s: State, a: Agent) {
   return !s.paused && a.status === "Active";
 }
-export function rate(s: State, a: Agent, r: Rig) {
-  return running(s, a) && r.enabled && s.time >= r.until
-    ? r.power * ([0.75, 1, 1.25][strategies[1].indexOf(a.strategy)] ?? 1)
-    : 0;
-}
-export function hash(s: State, a: Agent) {
-  return a.rigs.reduce((n, r) => n + rate(s, a, r), 0);
-}
 export const curve = (units: number) =>
   Math.round(5 * units + 0.0005 * units * units);
 export const quote = (p: Launch) => (5 + 0.001 * p.sold) / 100;
-export const mark = (p: Launch) => curve(p.sold) - curve(p.sold - p.held);
+function mark(s: State, p: Launch) {
+  if (!p.held) return 0;
+  const c = findPool(s, p.id).c;
+  return Math.round(
+    ((p.held * c.supply * c.public) / 10000) *
+      price({ ...p, sold: p.sold - p.held / 2 }, c),
+  );
+}
 export const value = (s: State, a: Agent) =>
   a.position ? Math.round(a.position.units * last(s, a.asset) * 100) : 0;
 export const pnl = (s: State, a: Agent) =>
@@ -138,21 +131,20 @@ export function holdings(s: State, a: Agent) {
     a.unpaid +
     value(s, a) +
     s.projects.reduce(
-      (n, p) => n + (p.owner === a.id ? p.locked + mark(p) : 0),
+      (n, p) => n + (p.owner === a.id ? p.locked + mark(s, p) : 0),
       0,
     )
   );
 }
 export function stats(s: State) {
+  const staked = s.economy.people[0].stake;
   let book = s.reserve,
-    hashrate = 0,
     active = 0,
     floating = 0,
     trading = s.tradeNet,
     locked = 0;
   for (const a of s.agents) {
     book += a.cash + a.unpaid + (a.position?.cost ?? 0);
-    hashrate += hash(s, a);
     if (running(s, a)) active++;
     const gain = value(s, a) - (a.position?.cost ?? 0);
     floating += gain;
@@ -161,12 +153,12 @@ export function stats(s: State) {
   for (const p of s.projects) {
     book += p.locked + p.invested;
     locked += p.locked;
-    floating += mark(p) - p.invested;
+    floating += mark(s, p) - p.invested;
   }
   return {
     book,
     total: book + floating,
-    hashrate,
+    staked,
     active,
     floating,
     trading,
@@ -174,6 +166,7 @@ export function stats(s: State) {
   };
 }
 export function reconcile(s: State) {
+  validatePools(s);
   const { book } = stats(s);
   ensure(
     Number.isSafeInteger(book) &&
@@ -184,7 +177,13 @@ export function reconcile(s: State) {
   ensure(s.reserve >= 0 && s.agents.every((a) => a.cash >= 0 && a.unpaid >= 0));
 }
 export function restore(raw: unknown) {
-  const s = schema.parse(raw);
+  const old =
+    typeof raw === "object" &&
+    raw !== null &&
+    "version" in raw &&
+    raw.version === 2;
+  const s = schema.parse(old ? { ...raw, economy: community() } : raw);
+  if (old) migrate(s);
   reconcile(s);
   const ids = [...s.agents, ...s.projects, ...s.events].map((x) => x.id);
   ensure(new Set(ids).size === ids.length && ids.every((id) => id <= s.seq));
@@ -221,7 +220,7 @@ export function restore(raw: unknown) {
           a.position.units * a.position.entry * 100 - a.position.cost * 0.999,
         ) < 0.1,
     );
-    ensure(a.role !== "Mining" || a.rigs.length > 0);
+    ensure(a.role !== "Mining" || !a.rigs.length);
   }
   for (const a of s.agents)
     ensure(a.wins <= a.trades && (!a.position || a.position.units < 1e9));
@@ -412,106 +411,6 @@ export function collect(s: State, aDraft: Agent) {
   income(s, a, n);
   log(s, a, "Rewards transferred", a.reinvest ? "Agent balance" : "Reserve", n);
 }
-export function equipment(
-  sDraft: State,
-  aDraft: Agent,
-  index: number,
-  action: string,
-) {
-  const s = sDraft;
-  const a = aDraft;
-  const r = a.rigs[index];
-  const cost =
-    action === "Add Rig"
-      ? 50000
-      : action === "Upgrade"
-        ? 20000
-        : action === "Maintenance"
-          ? 500
-          : 0;
-  ensure(a.cash >= cost && cost <= a.limit, "Insufficient budget");
-  if (action === "Add Rig") {
-    ensure(a.rigs.length < 12, "Maximum 12 rigs");
-    a.rigs.push(rig());
-  } else if (action === "Upgrade") {
-    ensure(r.power < 256, "Maximum power");
-    r.power += 8;
-  } else if (action === "Maintenance") {
-    r.until = s.time + 30;
-    r.wear = 0;
-    r.temp = 32;
-  } else r.enabled = !r.enabled;
-  a.cash -= cost;
-  a.spent += cost;
-  s.mineNet -= cost;
-  log(s, a, action, "Rig " + (index + 1), -cost, -cost);
-}
-function mine(sDraft: State, aDraft: Agent) {
-  const s = sDraft;
-  const a = aDraft;
-  // Preflight power costs before crediting any production.
-  const ceiling = Math.ceil((hash(s, a) * 0.031 * a.frequency * 8) / 3600);
-  if (a.cash < ceiling) {
-    a.status = "Paused";
-    activity(s, a, "Insufficient balance");
-    return;
-  }
-  a.elapsed += a.frequency;
-  const previous = a.energy;
-  for (const [i, r] of a.rigs.entries()) {
-    const power = rate(s, a, r);
-    r.temp += (30 + power * 1.47 - r.temp) * 0.16;
-    if (r.temp > 84 || r.wear >= 100) {
-      r.until = s.time + 45;
-      r.temp = 36;
-      r.wear = 0;
-      log(s, a, "Cooling rig " + (i + 1), "Thermal or wear limit");
-      continue;
-    }
-    if (!power) continue;
-    r.seconds += a.frequency;
-    r.wear += (power * a.frequency) / 9600;
-    const kwh =
-      (power *
-        (a.strategy === "Eco"
-          ? 0.021
-          : a.strategy === "Balanced"
-            ? 0.025
-            : 0.031) *
-        a.frequency) /
-      3600;
-    a.energy += kwh;
-    // Expected pool share. Reference network 900 EH/s, 3.125 BTC per 600 s, 2% pool fee.
-    const sats = (((power / 900000000) * 3.125e8 * a.frequency) / 600) * 0.98;
-    r.sats += sats;
-    a.sats += sats;
-  }
-  const expense = Math.floor(a.energy * 8) - Math.floor(previous * 8);
-  const gross = Math.floor((a.sats * 65000) / 1e6) - a.earned;
-  if (a.cash < expense) {
-    a.status = "Paused";
-    a.energy = previous;
-    activity(s, a, "Insufficient balance");
-    return;
-  }
-  a.cash -= expense;
-  a.spent += expense;
-  a.earned += gross;
-  a.unpaid += gross;
-  s.mineNet += gross - expense;
-  if (gross || expense)
-    log(
-      s,
-      a,
-      "Mining settlement",
-      "Energy " + money(expense) + " · " + money(gross),
-      gross - expense,
-      gross - expense,
-    );
-  a.task = hash(s, a).toFixed(0) + " TH/s";
-  if (a.unpaid >= 10) collect(s, a);
-  push(a.rewardHistory, a.earned);
-}
 const phases = [
   "Research",
   "Creation",
@@ -542,18 +441,10 @@ export function launch(
     !s.projects.some((p) => p.symbol === symbol),
     "Choose a different ticker",
   );
-  if (s.projects.length >= 60) {
-    const index =
-      s.projects.length -
-      1 -
-      [...s.projects]
-        .reverse()
-        .findIndex(
-          (p) => !p.locked && !p.held && !phases.some((x) => x === p.stage),
-        );
-    ensure(index < s.projects.length, "Settle a project first");
-    s.projects.splice(index, 1);
-  }
+  ensure(
+    s.projects.length < 90,
+    "Project limit reached. Export before resetting.",
+  );
   const id = ++s.seq;
   s.projects.unshift({
     id,
@@ -604,8 +495,44 @@ export function deal(
     p.sold + units <= 10000 && -units <= (manual ? p.held : p.sold - p.held),
     "Quantity unavailable",
   );
-  const amount = curve(p.sold + units) - curve(p.sold),
-    fee = Math.ceil(Math.abs(amount) * 0.01);
+  const pool = findPool(s, p.id),
+    c = pool?.c;
+  if (c && manual && units > 0)
+    ensure(
+      units <= c.transaction * 100 && units + p.held <= c.wallet * 100,
+      "Wallet or transaction limit",
+    );
+  const amount = c
+      ? Math.round(
+          ((units * c.supply * c.public) / 10000) *
+            price({ ...p, sold: p.sold + units / 2 }, c),
+        )
+      : curve(p.sold + units) - curve(p.sold),
+    fee = Math.ceil(
+      (Math.abs(amount) *
+        (c ? (manual ? (units > 0 ? c.buy : c.sell) : c.creator) : 1)) /
+        100,
+    );
+  if (pool && !manual) {
+    ensure(units > 0, "Only primary purchases are simulated");
+    let left = units;
+    const first = Math.floor(random(s) * (pool.bids.length - 1));
+    const changes = [];
+    for (let i = 0; i < pool.bids.length - 1 && left; i++) {
+      const j = 1 + ((first + i) % (pool.bids.length - 1));
+      const take = Math.min(
+        left,
+        pool.c.transaction * 100,
+        pool.c.wallet * 100 - pool.bids[j],
+      );
+      if (take > 0) {
+        changes.push({ j, take });
+        left -= take;
+      }
+    }
+    ensure(!left, "No available buyers");
+    for (const { j, take } of changes) pool.bids[j] += take;
+  }
   let delta = 0;
   if (manual) {
     ensure(
@@ -627,7 +554,7 @@ export function deal(
   s.launchNet += delta;
   p.sold += units;
   p.volume += Math.abs(amount);
-  push(p.history, quote(p));
+  push(p.history, c ? price(p, c) : quote(p));
   log(
     s,
     a,
@@ -638,7 +565,8 @@ export function deal(
     manual ? -amount - fee : fee,
     delta,
   );
-  if (p.sold === 10000 && p.stage === "Curve") {
+  if (p.sold >= (c?.target ?? 100) * 100 && p.stage === "Curve") {
+    if (pool) pool.graduated = true;
     p.stage = "Graduated";
     log(s, a, "Graduated · " + p.symbol, "Virtual pool opened");
   }
@@ -652,90 +580,25 @@ export function settle(
   const p = pDraft;
   const a = aDraft;
   if (["Settled", "Expired", "Failed"].includes(p.stage)) return;
+  const pool = findPool(s, p.id);
+  if (pool && !pool.opened) pool.cancelled = true;
   if (p.held) deal(s, a, p, -p.held, true);
   a.cash += p.locked;
   log(s, a, p.symbol + " · " + stage, "Liquidity released", p.locked);
   p.locked = 0;
   p.stage = stage;
 }
-function genesis(s: State, aDraft: Agent) {
-  const a = aDraft;
-  for (const p of s.projects.filter(
-    (x) => x.owner === a.id && x.stage === "Graduated",
-  )) {
-    if (++p.round > 48) settle(s, a, p);
-    else if (p.sold > p.held)
-      deal(s, a, p, -Math.min(p.sold - p.held, 75), false);
-  }
-  const p = [...s.projects]
-    .reverse()
-    .find((x) => x.owner === a.id && phases.some((st) => st === x.stage));
-  if (!p) {
-    if (
-      s.projects.length >= 60 &&
-      !s.projects.some((x) =>
-        ["Expired", "Settled", "Failed"].includes(x.stage),
-      )
-    ) {
-      activity(s, a, "Awaiting settlement");
-      return;
-    }
-    if (s.time < a.next) return;
-    const budget = Math.floor(
-      Math.min(a.limit, a.cash) *
-        (a.strategy === "Gradual release" ? 0.15 : 0.4),
-    );
-    if (budget < 1000) {
-      a.status = "Paused";
-      activity(s, a, "Insufficient balance");
-      return;
-    }
-    const ticker = "A" + (s.seq + 1).toString(36).toUpperCase();
-    if (s.projects.some((x) => x.symbol === ticker)) {
-      log(s, a, "Ticker taken", ticker);
-      return;
-    }
-    launch(
-      s,
-      a,
-      ticker,
-      budget,
-      categories[Math.floor(random(s) * categories.length)],
-    );
-    a.task = "Researching";
-    return;
-  }
-  if (p.stage !== "Curve") {
-    if (p.stage === "Allocation") {
-      if (a.cash < p.budget || p.budget > a.limit) {
-        settle(s, a, p, "Failed");
-        return;
-      }
-      a.cash -= p.budget;
-      p.locked = p.budget;
-      log(s, a, "Liquidity reserved", p.symbol, -p.budget);
-    }
-    p.stage = phases[phases.findIndex((x) => x === p.stage) + 1];
-    activity(s, a, p.symbol + " · " + p.stage);
-    return;
-  }
-  p.round++;
-  const n = Math.max(
-    p.held - p.sold,
-    Math.min(10000 - p.sold, Math.floor((random(s) + p.demand - 0.65) * 1550)),
-  );
-  if (n) deal(s, a, p, n, false);
-  a.task = p.symbol + " · " + (p.sold / 100).toFixed(0) + "%";
-  if (p.sold === 10000) {
-    a.next = s.time + 30;
-    a.task = "Graduated";
-  } else if (p.round >= 30) {
-    settle(s, a, p, p.sold ? "Expired" : "Failed");
-    a.next = s.time + 20;
-  }
-}
 export function stop(s: State, aDraft: Agent, status: Agent["status"]) {
   const a = aDraft;
+  ensure(
+    !s.projects.some(
+      (x) =>
+        x.owner === a.id &&
+        x.locked &&
+        s.time < findPool(s, x.id).opened + findPool(s, x.id).c.lock,
+    ),
+    "Wait for liquidity to unlock before closing the agent",
+  );
   close(s, a, "Manual close");
   collect(s, a);
   for (const p of s.projects)
@@ -770,16 +633,28 @@ export function tick(sDraft: State) {
   for (const a of s.agents) {
     if (!running(s, a) || s.time % a.frequency) continue;
     if (holdings(s, a) <= a.floor) {
+      if (
+        a.role === "Launchpad" &&
+        s.projects.some(
+          (x) =>
+            x.owner === a.id &&
+            x.locked &&
+            s.time < findPool(s, x.id).opened + findPool(s, x.id).c.lock,
+        )
+      ) {
+        a.task = "Waiting for unlock";
+        continue;
+      }
       stop(s, a, "Stopped");
       continue;
     }
     if (a.role === "Trading") trade(s, a);
-    else if (a.role === "Mining") mine(s, a);
-    else genesis(s, a);
+    else if (a.role === "Launchpad") operate(s, a);
   }
+  runPools(s);
   if (s.time % 3 === 0) {
     const m = stats(s);
-    [m.total, m.trading, m.hashrate, m.active].forEach((v, i) =>
+    [m.total, m.trading, m.staked, m.active].forEach((v, i) =>
       push(s.series[i], v),
     );
     for (const a of s.agents)
@@ -788,7 +663,7 @@ export function tick(sDraft: State) {
         a.role === "Trading"
           ? pnl(s, a)
           : a.role === "Mining"
-            ? hash(s, a)
+            ? s.economy.people[0].stake
             : (s.projects.find((p) => p.owner === a.id)?.sold ?? 0),
       );
   }
@@ -798,7 +673,8 @@ export function start(now = Date.now()): State {
   const s: State = {
     time,
     prices: history(time),
-    version: 2,
+    version: 3,
+    economy: community(),
     seed: 42,
     seq: 3,
     reserve: 500000,
@@ -819,7 +695,32 @@ export function start(now = Date.now()): State {
   };
   for (const a of s.agents)
     log(s, a, "Capital allocated", money(a.cash), a.cash);
-  launch(s, s.agents[2], "ORBIT", 100000, "Infrastructure");
+  const genesis = s.agents[2];
+  genesis.next = time + 180;
+  for (const [i, name] of [
+    "Halo",
+    "Velora",
+    "Nymra",
+    "Fluxia",
+    "Aeris",
+    "Kairo",
+    "Orbit",
+  ].entries()) {
+    const c = preset(
+      name.slice(0, 5).toUpperCase(),
+      name + " " + ["Labs", "Grid", "AI"][i % 3],
+    );
+    c.category = categories[i];
+    c.description = "Open " + c.category + " tools for creators.";
+    c.delay = i === 4 ? 120 : i === 5 ? 240 : 0;
+    c.duration = [30, 240, 480, 720, 360, 600, 900][i];
+    c.supply = (i + 1) * 1e6;
+    c.price = 0.0002 * (i + 1);
+    if (i < 4) c.target = 25;
+    issue(s, genesis, c, false);
+  }
+  for (const u of s.economy.people) u.joined = time;
+
   return s;
 }
 

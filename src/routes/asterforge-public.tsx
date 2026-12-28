@@ -1,3 +1,4 @@
+import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { labels } from "#/asterforge/demo/labels";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -18,8 +19,8 @@ const topics = {
   Platform:
     "Explore a shared portfolio in Command Center. Each agent has its own role and controls. The first visit replays 75 virtual seconds. The simulation runs locally in this browser.",
   Agents: "Select an agent to explore its workspace.",
-  Economy:
-    "Trading positions, virtual mining rewards and liquidity reserves share one treasury. All balances are illustrative. No funds move and no device performs mining.",
+  "How Mining Works":
+    "1. Stake AsterForge.  2. Discover new launches.  3. Mine new tokens.  4. Claim rewards. In this simulation, each launch reserves 10% of its supply for stakers. Your share depends on your stake in each pool. No real funds or device mining.",
   Docs: "Open the dashboard to inspect a chart, filter activity or configure an agent. This browser saves simulation progress locally. Workspace opens the original AsterForge tools.",
 };
 function Token() {
@@ -124,13 +125,13 @@ export default function Landing() {
           />
         </div>
         <div className="df-copy">
-          <strong>{labels.aIAGENTPLATFORM}</strong>
+          <strong>{miningLabels.label10OFEVERYTOKENLAUNCH}</strong>
           <h1>
-            {labels.theAutonomous}
+            {miningLabels.threeAIAgents}
             <br />
-            <span>{labels.cryptoEconomy}</span>
+            <span>{miningLabels.oneAutonomousEconomy}</span>
           </h1>
-          <p>{labels.deployAIAgentsToTradeMineAndLaunchDigit}</p>
+          <p>{miningLabels.launchProjectsStakeAsterForgeAndMineNew}</p>
           <div>
             {openApp}
             <button className="df-outline" onClick={() => setPanel("Agents")}>
@@ -175,7 +176,8 @@ export default function Landing() {
                   className="df-primary"
                   to={
                     "/app/" +
-                    (paths[role] || (panel === "Economy" ? "treasury" : "home"))
+                    (paths[role] ||
+                      (panel === "How Mining Works" ? "mining" : "home"))
                   }
                 >
                   {labels.open}

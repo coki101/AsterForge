@@ -1,18 +1,17 @@
-# AsterForge · Demo 2/2
+# AsterForge · Economía de lanzamientos
 
-En la portada, Launch App abre /app/home. Workspace conserva el anterior panel de Agent Canvas. Todos los agentes de esta demo usan reglas locales. Ningún agente puede firmar operaciones, minar con el equipo o crear tokens en cadena.
+La demo es local. No requiere cuenta ni wallet. No hay transacciones, minería física, rentabilidad real ni servicios nuevos. Los agentes usan reglas deterministas. La moneda provisional, el nombre y los enlaces se resuelven desde src/asterforge/demo/data.ts. El contrato se importa de src/asterforge/token-config.ts y puede configurarse ejecutando npm run set:ca -- seguido del contrato verificado. X utiliza VITE_ASTERFORGE_X_URL.
 
-## Primer recorrido
+## Recorrido de dos minutos
 
-1. Observa NEXUS, HELIOS y GENESIS. En la primera visita se reproducen 75 segundos virtuales de actividad. El reloj avanza con la página visible. No se calcula actividad retroactiva al cerrar.
-2. Cambia la velocidad entre 1×, 2×, 5× y 10×. Pause All congela la evolución automática. Los botones manuales siguen disponibles.
-3. En My Agents crea, edita o duplica un perfil. El capital se retira de la reserva. Pausar conserva la posición y suspende incluso las reglas de salida. Stop y Archive liquidan las posiciones. Delete devuelve los fondos restantes a la reserva.
-4. En Trading Terminal, compara SOL, BTC o ETH frente a USDC. Las velas, el volumen y las órdenes del simulador son sintéticos. Los precios externos se muestran por separado. Cierra una posición antes de cambiar el activo.
-5. Mining Center permite gestionar equipos virtuales. Launchpad permite crear propuestas en cola, participar en la curva y liquidar el proyecto. Las compras y ventas manuales utilizan el saldo del agente.
-6. Treasury permite asignar y retirar efectivo, igualar fondos líquidos entre reserva y agentes activos, reinvertir y exportar movimientos. Activity permite filtrar el historial.
-7. Settings permite exportar JSON antes de borrar datos locales. Una importación reemplaza la simulación de ese navegador. No hay sincronización entre dispositivos.
+1. Abre /app/home. Las cuentas nuevas tienen 50.000 unidades virtuales del token nativo, de las que 10.000 ya están en staking. El saldo en USDC de los agentes es independiente.
+2. En Launchpad elige Create Token. Puedes editar la identidad y aportar un logo de hasta 2 MB. Configura el 90 % de la oferta. El 10 % restante se reserva siempre. Los porcentajes son enteros y el suministro debe ser múltiplo de 100. Elige un plazo de 90 segundos, distribución cada 5 y lanzamiento inmediato. Confirma con Launch Token.
+3. En Mining Center elige Stake, 25% y Stake Tokens. Auto Mining reparte entre todas las piscinas activas. Selective Mining permite seleccionar varias a partes iguales. Smart Mining elige las dos de mayor puntuación. Usa View details para ver tu parte y Leaderboard para comparar cuentas ficticias.
+4. En Trading Terminal, al final, elige una estrategia y confirma Apply to future claims. La opción inicial mantiene los tokens. Custom Strategy permite, por ejemplo, vender un 30 %, reinvertir un 20 % y conservar el resto.
+5. Vuelve a Mining Center, selecciona 10× y pulsa Claim o Claim All. En All rewards siguen disponibles los proyectos terminados. Consulta la cartera en Treasury. La venta depende de que el mercado continúe abierto y de que haya contrapartida. Un proyecto liquidado puede seguir entregando tokens que ya no son negociables.
+6. Settings exporta o importa toda la sesión en JSON. Export history guarda los últimos movimientos en CSV. Reset sustituye la sesión después de confirmarlo. El progreso solo avanza con una pestaña visible. No se sincroniza entre dispositivos.
 
-El CA permanece vacío y el ticker es provisional. Usar npm run set:ca -- seguido del contrato verificado y recompilar. Se mantiene VITE_ASTERFORGE_X_URL para perfiles oficiales. No se requiere Phantom.
+Los antiguos saldos de minería se liquidan una vez. No se deposita automáticamente el saldo nativo de una cuenta migrada. La configuración de staking es compartida y la controla un solo agente minero. Cambiar la estrategia desde otro agente le transfiere el control. El interruptor Autonomous controla la creación de proyectos por plantilla. Las operaciones manuales siguen disponibles con Pause All.
 
 ## Ejecución y pruebas
 
@@ -28,7 +27,7 @@ npm audit --omit=dev
 node scripts/static-server.mjs --host 127.0.0.1 --port 4610 --dir build --disable-telemetry --reject-prefix /api --reject-prefix /server_info
 ```
 
-Con el servidor local activo, Python con Playwright y CHROMIUM apuntando al binario, ejecutar `python scripts/tests/asterforge-demo-browser.py`. La prueba usa un contexto aislado y reemplaza solo sus datos virtuales. Para comprobar resoluciones se incluye QA/v2.py en la entrega. No se ha certificado Safari, Firefox, Edge ni hardware móvil real.
+Con el servidor local activo, Python con Playwright y CHROMIUM apuntando al binario, ejecutar `python scripts/tests/asterforge-demo-browser.py`. La prueba usa un contexto aislado y reemplaza solo sus datos virtuales. Para comprobar resoluciones se incluye QA/res3.py en la entrega. No se ha certificado Safari, Firefox, Edge ni hardware móvil real.
 
 ## Límites
 

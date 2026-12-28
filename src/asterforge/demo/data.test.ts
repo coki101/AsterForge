@@ -36,7 +36,8 @@ describe("Simulation invariants", () => {
       p = s.projects[0];
     for (let i = 0; i < 20; i++) tick(s);
     deal(s, a, p, 300, true);
-    deal(s, a, p, 9700, false);
+    expect(() => deal(s, a, p, 10001 - p.sold, false)).toThrow();
+    deal(s, a, p, 10000 - p.sold, false);
     expect(p.stage).toBe("Graduated");
     deal(s, a, p, -100, true);
     settle(s, a, p);

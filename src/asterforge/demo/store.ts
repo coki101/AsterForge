@@ -111,7 +111,15 @@ function commit(action?: Action, onlyRead = false, replacement?: State) {
           next =
             replacement ?? (action || step ? update(state, action) : state);
           requestPrice = !onlyRead && now - prev.quoteAt > cooldown;
-          write = !!action || !!replacement || step || !prev.rev;
+          write =
+            !!action ||
+            !!replacement ||
+            step ||
+            !prev.rev ||
+            (!!raw &&
+              typeof raw === "object" &&
+              "version" in raw &&
+              raw.version === 2);
           if (write) {
             rev++;
             store.put(next, "state");

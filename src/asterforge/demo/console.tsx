@@ -1,3 +1,8 @@
+import { miningLabels } from "#/asterforge/demo/miningLabels";
+import { Mining, Portfolio, rewardValue, Coin } from "./mining";
+import { Launches } from "./launchpad";
+import { active, fmt, findPool, reserve } from "./pools";
+import { modes } from "./economy-schema";
 import { copyPhase } from "#/asterforge/demo/copyPhase";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useSearchParams } from "react-router";
@@ -27,6 +32,7 @@ import {
 } from "../icons";
 import { Badge, Brand, Modal, Portrait, Spark } from "./common";
 import {
+  project,
   money,
   names,
   roles,
@@ -35,7 +41,6 @@ import {
   risks,
   markets,
   usd,
-  categories,
 } from "./data";
 import { change, useSimulation, replaceState, exportFile, csv } from "./store";
 import {
@@ -47,20 +52,12 @@ import {
   holdings,
   collect,
   close,
-  hash,
-  rate,
-  equipment,
-  deal,
-  launch,
-  settle,
   log,
-  quote,
   ensure,
   pnl,
-  start,
+  warmStart,
   type Agent,
   type State,
-  type Launch,
 } from "./engine";
 import { indicators } from "./market";
 import { Market } from "./chart";
@@ -122,12 +119,13 @@ function Metrics({ s }: { s: State }) {
     values = [
       money(m.total),
       money(m.trading),
-      m.hashrate + " TH/s",
+      fmt(s.economy.people.reduce((n, u) => n + u.stake, 0)),
+      money(rewardValue(s)),
       m.active + " / " + s.agents.length,
     ];
   return (
     <div className="df-metrics">
-      {[Wallet, PiChartLineUp, Cpu, PiUsersThree].map((Icon, i) => (
+      {[Wallet, PiChartLineUp, Cpu, Boxes, PiUsersThree].map((Icon, i) => (
         <div
           className="df-panel"
           key={i}
@@ -139,13 +137,14 @@ function Metrics({ s }: { s: State }) {
               [
                 copyPhase.portfolioValue,
                 copyPhase.tradingPnL,
-                copyPhase.hashrate,
+                miningLabels.totalStaked,
+                miningLabels.miningRewards,
                 copyPhase.activeAgents,
               ][i]
             }
           </small>
           <b>{values[i]}</b>
-          <Spark values={s.series[i]} />
+          {i < 2 && <Spark values={s.series[i]} />}
         </div>
       ))}
     </div>
@@ -164,7 +163,19 @@ function Feed({
   owner?: number;
   compact?: boolean;
 }) {
-  const events = s.events
+  const source = compact
+    ? [
+        ...new Set([
+          ...roles
+            .map((role) => s.events.find((e) => e.role === role))
+            .filter((e) => !!e),
+          ...s.events,
+        ]),
+      ]
+        .slice(0, 5)
+        .sort((a, b) => b.id - a.id)
+    : s.events;
+  const events = source
     .filter(
       (e) =>
         (!owner || e.owner === owner) &&
@@ -209,7 +220,8 @@ function Feed({
   );
 }
 function toggle(id: number) {
-  return change((s) => {
+  return change((sDraft) => {
+    const s = sDraft;
     const a = lookup(s, id);
     a.status = a.status === "Active" ? "Paused" : "Active";
     a.task = a.status;
@@ -220,7 +232,7 @@ function Card({ s, a, manage }: { s: State; a: Agent; manage: () => void }) {
   const i = roles.indexOf(a.role),
     paused = a.status !== "Active",
     projects = s.projects.filter((p) => p.owner === a.id),
-    p = projects[0],
+    p = projects.find((x) => x.stage === "Curve") ?? projects[0],
     pct = (p?.sold ?? 0) / 100;
   const statsList = [
     [
@@ -229,12 +241,17 @@ function Card({ s, a, manage }: { s: State; a: Agent; manage: () => void }) {
       "Win rate",
       a.trades ? ((100 * a.wins) / a.trades).toFixed(1) + "%" : "—",
     ],
-    ["BTC mined", (a.sats / 1e8).toFixed(9), "Uptime", uptime(a)],
     [
-      "Pools",
+      "Staked",
+      fmt(s.economy.people[0].stake),
+      "Rewards",
+      money(rewardValue(s)),
+    ],
+    [
+      "Graduated",
       projects.filter((x) => x.stage === "Graduated").length,
-      "Locked",
-      money(projects.reduce((n, x) => n + x.locked, 0)),
+      "To miners",
+      "10%",
     ],
   ][i];
   return (
@@ -261,13 +278,34 @@ function Card({ s, a, manage }: { s: State; a: Agent; manage: () => void }) {
         <strong>
           {s.paused ? copyPhase.simulationPaused : paused ? a.status : a.task}
         </strong>
-        {i === 2 ? (
+        {i === 1 ? (
           <div className="df-progress">
+            {s.economy.pools
+              .filter(active)
+              .slice(0, 3)
+              .map((item) => (
+                <Coin key={item.id} c={item.c} />
+              ))}
+            <progress
+              max={100}
+              value={
+                s.economy.pools
+                  .filter(active)
+                  .reduce(
+                    (n, item) => n + (100 * item.issued) / reserve(item),
+                    0,
+                  ) / Math.max(1, s.economy.pools.filter(active).length)
+              }
+            />
+          </div>
+        ) : i === 2 ? (
+          <div className="df-progress">
+            {p && <Coin c={findPool(s, p.id).c} />}
             <progress value={pct} max={100} />
             {pct.toFixed(0)}%
           </div>
         ) : (
-          <Spark values={a.history} bars={i === 1} />
+          <Spark values={a.history} />
         )}
         <footer>
           <span>
@@ -282,14 +320,6 @@ function Card({ s, a, manage }: { s: State; a: Agent; manage: () => void }) {
       </div>
     </article>
   );
-}
-function uptime(a: Agent) {
-  return a.elapsed
-    ? (
-        (100 * a.rigs.reduce((n, r) => n + r.seconds, 0)) /
-        (a.elapsed * a.rigs.length)
-      ).toFixed(1) + "%"
-    : "—";
 }
 function Editor({ initial, done }: { initial?: Agent; done: () => void }) {
   const [a, set] = useState<Agent>(initial ?? { ...template(0), name: "" });
@@ -322,7 +352,8 @@ function Editor({ initial, done }: { initial?: Agent; done: () => void }) {
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        const ok = await change((s) => {
+        const ok = await change((sDraft) => {
+          const s = sDraft;
           const name = a.name.trim();
           ensure(
             name &&
@@ -360,6 +391,10 @@ function Editor({ initial, done }: { initial?: Agent; done: () => void }) {
               floor,
               avatar,
             });
+            if (a.role === "Mining") {
+              s.economy.miner = current.id;
+              s.economy.people[0].mode = strategy as (typeof modes)[number];
+            }
             log(s, current, "Configuration updated", strategy);
           }
         });
@@ -393,7 +428,7 @@ function Editor({ initial, done }: { initial?: Agent; done: () => void }) {
         </>
       )}
       {choice(
-        a.role === "Mining" ? copyPhase.performanceMode : copyPhase.strategy,
+        a.role === "Mining" ? miningLabels.miningStrategy : copyPhase.strategy,
         strategies[roles.indexOf(a.role)],
         a.strategy,
         (v) => set({ ...a, strategy: v }),
@@ -449,7 +484,8 @@ function Trading({ a, s }: Context) {
       <div className="df-columns">
         <Panel title={copyPhase.tradingRules}>
           {choice(copyPhase.market, markets, a.asset, (asset) =>
-            change((x) => {
+            change((xDraft) => {
+              const x = xDraft;
               const agent = lookup(x, a.id);
               ensure(!agent.position, copyPhase.closePositionBeforeSwitching);
               agent.asset = asset;
@@ -457,7 +493,8 @@ function Trading({ a, s }: Context) {
             }),
           )}
           {choice(copyPhase.strategy, strategies[0], a.strategy, (v) =>
-            change((x) => {
+            change((xDraft) => {
+              const x = xDraft;
               const agent = lookup(x, a.id);
               agent.strategy = v;
               log(x, agent, copyPhase.strategyChanged, v);
@@ -539,233 +576,6 @@ function Trading({ a, s }: Context) {
               ])}
           />
         </Panel>
-      </div>
-    </>
-  );
-}
-function Mining({ s, a }: Context) {
-  function control(i: number, op: string) {
-    return (
-      <button
-        onClick={() => change((x) => equipment(x, lookup(x, a.id), i, op))}
-      >
-        {op}
-      </button>
-    );
-  }
-  return (
-    <div className="df-columns">
-      <Panel title={a.name + " · " + hash(s, a) + copyPhase.tHS}>
-        {choice(copyPhase.performanceMode, strategies[1], a.strategy, (v) =>
-          change((x) => {
-            const agent = lookup(x, a.id);
-            agent.strategy = v;
-            log(x, agent, copyPhase.modeChanged, v);
-          }),
-        )}
-        <Spark values={a.history} bars />
-        <div>
-          {a.rigs.map((r, i) => (
-            <div className="df-rig" key={i}>
-              <b>
-                {copyPhase.rig}
-                {i + 1} ·{" "}
-                {r.until > s.time
-                  ? copyPhase.cooling
-                  : rate(s, a, r) + copyPhase.tHS}
-              </b>
-              <small>
-                {r.temp.toFixed(1)}
-                {copyPhase.c}
-                {r.wear.toFixed(2)}
-                {copyPhase.wear}
-                {r.seconds}
-                {copyPhase.s}
-                {r.sats.toFixed(2)}
-                {copyPhase.sat}{" "}
-                {a.strategy === "Eco"
-                  ? 21
-                  : a.strategy === "Balanced"
-                    ? 25
-                    : 31}{" "}
-                {copyPhase.jTH}
-              </small>
-              {control(i, r.enabled ? copyPhase.pauseAlt : copyPhase.start)}{" "}
-              {control(i, copyPhase.upgrade)}{" "}
-              {control(i, copyPhase.maintenance)}
-            </div>
-          ))}
-        </div>
-        <p>{copyPhase.upgrade200Maintenance5AddRig500}</p>
-        {control(a.rigs.length, copyPhase.addRig)}
-      </Panel>
-      <Panel title={copyPhase.virtualPoolRewards}>
-        <Spark values={a.rewardHistory} />
-        <Rows
-          rows={[
-            ["BTC mined", (a.sats / 1e8).toFixed(10)],
-            ["Power used", a.energy.toFixed(4) + " kWh"],
-            ["Energy cost", money(Math.floor(a.energy * 8))],
-            ["Uptime", uptime(a)],
-            ["Net after expenses", money(a.earned - a.spent)],
-            ["Pending rewards", money(a.unpaid)],
-          ]}
-        />
-        <progress max={600} value={a.elapsed % 600} />
-        <small>{copyPhase.poolCycle600s2Fee008KWhBTCConversionFix}</small>
-        <button
-          disabled={!a.unpaid}
-          onClick={() => change((x) => collect(x, lookup(x, a.id)))}
-        >
-          {copyPhase.transferRewards}
-        </button>
-        <button onClick={() => toggle(a.id)}>
-          {a.status === "Active"
-            ? copyPhase.pauseMining
-            : copyPhase.startMining}
-        </button>
-        <p>{copyPhase.virtualRigsOnlyYourDeviceDoesNotMine}</p>
-      </Panel>
-    </div>
-  );
-}
-function Launches({ s, a }: Context) {
-  const [symbol, setSymbol] = useState(""),
-    [budget, setBudget] = useState(100),
-    [category, setCategory] = useState(categories[0]),
-    [filter, setFilter] = useState("Newest"),
-    [units, setUnits] = useState(100);
-  const projects = s.projects.filter(
-    (p) =>
-      p.owner === a.id &&
-      (filter === "Graduated"
-        ? p.stage === "Graduated"
-        : filter === "Active"
-          ? p.stage === "Curve"
-          : true),
-  );
-  if (filter === "Trending") projects.sort((x, y) => y.volume - x.volume);
-  function act(p: Launch, n: number) {
-    return change((x) => {
-      const item = x.projects.find((v) => v.id === p.id);
-      ensure(item);
-      const agent = lookup(x, a.id);
-      if (n) deal(x, agent, item, n, true);
-      else settle(x, agent, item);
-    });
-  }
-  return (
-    <>
-      <Panel title={copyPhase.createToken}>
-        <div className="df-tools">
-          <label>
-            {copyPhase.tokenSymbol}
-            <input
-              value={symbol}
-              maxLength={8}
-              onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-            />
-          </label>
-          {choice(copyPhase.category, categories, category, setCategory)}
-          <label>
-            {copyPhase.liquidityUSDC}
-            <input
-              type="number"
-              min={10}
-              value={budget}
-              onChange={(e) => setBudget(Number(e.target.value))}
-            />
-          </label>
-          <button
-            onClick={async () => {
-              if (
-                await change((x) =>
-                  launch(
-                    x,
-                    lookup(x, a.id),
-                    symbol,
-                    Math.round(budget * 100),
-                    category,
-                  ),
-                )
-              ) {
-                setSymbol("");
-                setFilter("Newest");
-              }
-            }}
-          >
-            {copyPhase.createToken}
-          </button>
-        </div>
-        <small>{copyPhase.virtualProjects10000UnitsOnALinearBondi}</small>
-      </Panel>
-      <div className="df-tools">
-        {choice(
-          copyPhase.launchHistory,
-          [
-            copyPhase.newest,
-            copyPhase.active,
-            copyPhase.trending,
-            copyPhase.graduated,
-            copyPhase.all,
-          ],
-          filter,
-          setFilter,
-        )}
-        <label>
-          {copyPhase.tradeSizeUnits}
-          <input
-            type="number"
-            min={1}
-            max={10000}
-            value={units}
-            onChange={(e) => setUnits(Number(e.target.value))}
-          />
-        </label>
-        <span>
-          {copyPhase.virtualFees}
-          {money(a.fees)}
-        </span>
-      </div>
-      <div className="df-columns">
-        {projects.map((p) => (
-          <Panel key={p.id} title={p.name + " · " + p.stage}>
-            <div className="df-row">
-              <b>
-                SIM-{p.id} · {p.category}
-              </b>
-              <time>
-                {new Date(p.created * 1000).toISOString().slice(0, 19)}
-              </time>
-            </div>
-            <small>{p.description}</small>
-            <Spark values={p.history} />
-            <progress max={10000} value={p.sold} />
-            <Rows
-              rows={[
-                ["Curve", p.sold / 100 + "%", "Held", p.held],
-                [
-                  "Price",
-                  "$" + quote(p).toFixed(5),
-                  "Market cap",
-                  usd(quote(p) * 10000),
-                ],
-                ["Liquidity pool", money(p.locked), "Volume", money(p.volume)],
-              ]}
-            />
-            {["Curve", "Graduated"].includes(p.stage) && (
-              <div className="df-tools">
-                <button onClick={() => act(p, units)}>
-                  {copyPhase.simulateBuy}
-                </button>
-                <button disabled={!p.held} onClick={() => act(p, -units)}>
-                  {copyPhase.simulateSell}
-                </button>
-                <button onClick={() => act(p, 0)}>{copyPhase.settle}</button>
-              </div>
-            )}
-          </Panel>
-        ))}
       </div>
     </>
   );
@@ -860,7 +670,8 @@ function Treasury({ s }: { s: State }) {
           </label>
           <button
             onClick={() =>
-              change((x) => {
+              change((xDraft) => {
+                const x = xDraft;
                 const pick = (v: string) =>
                   v === "Reserve" ? null : lookup(x, parseInt(v, 10));
                 transfer(x, pick(from), pick(to), Math.round(amount * 100));
@@ -871,7 +682,8 @@ function Treasury({ s }: { s: State }) {
           </button>
           <button
             onClick={() =>
-              change((x) => {
+              change((xDraft) => {
+                const x = xDraft;
                 const list = x.agents.filter((a) => a.status === "Active");
                 const equal = Math.floor(
                   (x.reserve + list.reduce((v, a) => v + a.cash, 0)) /
@@ -888,7 +700,8 @@ function Treasury({ s }: { s: State }) {
           </button>
           <button
             onClick={() =>
-              change((x) => {
+              change((xDraft) => {
+                const x = xDraft;
                 for (const a of x.agents) {
                   a.reinvest = true;
                   collect(x, a);
@@ -923,7 +736,7 @@ function Treasury({ s }: { s: State }) {
 async function recover(data?: File) {
   try {
     if (data) ensure(data.size < 5000000, "File exceeds 5 MB");
-    const raw = data ? JSON.parse(await data.text()) : start();
+    const raw = data ? JSON.parse(await data.text()) : warmStart();
     if (window.confirm("Replace all local simulation progress?"))
       await replaceState(raw);
   } catch {
@@ -1059,7 +872,10 @@ function Section({
               setParams({ agent: String(list.find((x) => x.name === v)!.id) }),
           )}
           <span>
-            {agent.task} · {money(agent.cash)}
+            {agent.task} ·{" "}
+            {agent.role === "Mining"
+              ? fmt(s.economy.people[0].balance) + " " + project.ticker
+              : money(agent.cash)}
             {copyPhase.available}
           </span>
           <button onClick={() => edit(agent)}>{copyPhase.configure}</button>
@@ -1070,7 +886,10 @@ function Section({
           </button>
         </div>
         {page === "trading" ? (
-          <Trading a={agent} s={s} />
+          <>
+            <Trading a={agent} s={s} />
+            <Portfolio s={s} a={agent} />
+          </>
         ) : page === "mining" ? (
           <Mining a={agent} s={s} />
         ) : (
@@ -1134,7 +953,12 @@ function Section({
         </>
       );
     case "treasury":
-      return <Treasury s={s} />;
+      return (
+        <>
+          <Portfolio s={s} />
+          <Treasury s={s} />
+        </>
+      );
     default:
       return (
         <>

@@ -44,7 +44,7 @@ export const paths = ["trading", "mining", "launchpad"];
 export const markets = ["SOL", "BTC", "ETH"] as const;
 export const strategies = [
   ["Momentum", "Mean Reversion", "Trend Following", "Breakout", "DCA"],
-  ["Eco", "Balanced", "Performance"],
+  ["Auto Mining", "Selective Mining", "Smart Mining"],
   ["Gradual release", "Fixed allocation"],
 ];
 export const risks = ["Conservative", "Balanced", "Aggressive"] as const;
@@ -61,7 +61,7 @@ export const categories = [
   "Energy",
 ];
 export const details = [
-  "Trades virtual positions using price signals and exposure limits.",
-  "Optimizes simulated rigs, energy and pool rewards.",
-  "Creates virtual projects and manages liquidity on a bonding curve.",
+  "Automate trading strategies and manage your mining rewards.",
+  "Stake AsterForge and earn a share of new token launches.",
+  "Create and launch tokens with built-in community rewards.",
 ];

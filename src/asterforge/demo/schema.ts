@@ -1,3 +1,4 @@
+import { economy } from "./economy-schema";
 import { z } from "zod";
 import { names, roles, markets, risks, strategies, intervals } from "./data";
 const num = z.number().finite().min(0).max(1e14),
@@ -86,7 +87,9 @@ const agentSchema = z
   })
   .refine(
     (a) =>
-      strategies[roles.indexOf(a.role)].includes(a.strategy) &&
+      (strategies[roles.indexOf(a.role)].includes(a.strategy) ||
+        (a.role === "Mining" &&
+          ["Eco", "Balanced", "Performance"].includes(a.strategy))) &&
       (!a.position || a.role === "Trading") &&
       (a.role === "Mining" || !a.rigs.length),
   );
@@ -138,7 +141,8 @@ const event = z.object({
 });
 export type Entry = z.infer<typeof event>;
 export const schema = z.object({
-  version: z.literal(2),
+  version: z.union([z.literal(2), z.literal(3)]),
+  economy,
   time: count.min(1000000000).max(4102444800),
   seed: count,
   seq: count,
@@ -148,7 +152,7 @@ export const schema = z.object({
   speed: z.union([z.literal(1), z.literal(2), z.literal(5), z.literal(10)]),
   agents: z.array(agentSchema).max(18),
   events: z.array(event).max(400),
-  projects: z.array(project).max(60),
+  projects: z.array(project).max(90),
   prices: z.record(asset, series),
   base: signed,
   tradeNet: signed,
