@@ -318,6 +318,10 @@ function FirstRunOnboardingSequence({
 
 export const links: LinksFunction = () => [
   {
+    rel: "apple-touch-icon",
+    href: buildAgentCanvasPath("/apple-touch-icon.png"),
+  },
+  {
     rel: "icon",
     type: "image/svg+xml",
     href: buildAgentCanvasPath("/favicon.svg"),

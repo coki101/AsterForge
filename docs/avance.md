@@ -143,3 +143,6 @@ Se han retirado del código activo los destinos Render históricos: el endpoint 
 
 ## Fase 4/5 — Integraciones de IA (rama feature/asterforge-design-system)
 Se conserva Agent Canvas, se recupera el CSS de la fase de identidad y se añade gateway Ollama local, Neural Chat con NDJSON, perfiles OpenHands restringidos, seguimiento de sesiones y editor visual de grafos con ejecución manual. Véase [integraciones](integraciones.md) para contratos, pruebas, limitaciones y configuración. No se toca main, no se realiza despliegue, ni se avanza a persistencia definitiva.
+
+## 28 de diciembre de 2026 · AsterForge demo 1/2
+Se integra la nueva portada y la interfaz financiera de demostración en la aplicación de React Router. Workspace conserva el panel previo. Se actualiza la identidad con protagonistas de rasgos humanos. Véanse asterforge-demo.md, design-system.md y simulation-integration.md. El motor de simulación, IndexedDB y el despliegue corresponden a la siguiente fase.

@@ -48,6 +48,7 @@ const studioSelectors = new Set();
 const collectClasses = selectorParser((root) => {
   root.walkClasses((node) => { studioSelectors.add(node.value); });
 });
+postcss.parse(readFileSync(new URL("./src/asterforge/demo/demo.css", import.meta.url), "utf8")).walkRules((rule) => { collectClasses.processSync(rule.selector); });
 postcss.parse(readFileSync(new URL("./src/asterforge/asterforge.css", import.meta.url), "utf8"))
   .walkRules((rule) => { collectClasses.processSync(rule.selector); });
 

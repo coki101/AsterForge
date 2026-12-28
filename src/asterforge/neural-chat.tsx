@@ -133,8 +133,11 @@ export function NeuralChatView() {
         ),
       );
       setComposer("");
-      setNotice(useOllamaModel ? copyText.generationComplete
-        : copyText.localResponseComplete);
+      setNotice(
+        useOllamaModel
+          ? copyText.generationComplete
+          : copyText.localResponseComplete,
+      );
     } catch (e) {
       setNotice(
         controller.signal.aborted

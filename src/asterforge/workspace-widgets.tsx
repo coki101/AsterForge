@@ -83,7 +83,13 @@ export function AFStat({
     <article className={"af-ws-stat af-ws-stat--" + tone}>
       <div className="af-ws-stat-top">
         <span>{label}</span>
-        <i className="af-icon-well af-icon-well--stat" data-af-icon="true" aria-hidden="true">{icon}</i>
+        <i
+          className="af-icon-well af-icon-well--stat"
+          data-af-icon="true"
+          aria-hidden="true"
+        >
+          {icon}
+        </i>
       </div>
       <strong>{value}</strong>
       <small>{detail}</small>
@@ -103,7 +109,13 @@ export function AFEmpty({
 }) {
   return (
     <div className="af-ws-empty">
-      <span className="af-icon-well af-icon-well--empty" data-af-icon="true" aria-hidden="true">{icon}</span>
+      <span
+        className="af-icon-well af-icon-well--empty"
+        data-af-icon="true"
+        aria-hidden="true"
+      >
+        {icon}
+      </span>
       <h3>{title}</h3>
       <p>{description}</p>
       {action}
