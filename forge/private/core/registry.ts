@@ -1,3 +1,4 @@
+import { studioReady } from "./studio.ts";
 import { z } from "zod";
 import { configured, provider, providers, keys } from "./providers.ts";
 import { env } from "./db.ts";
@@ -55,6 +56,37 @@ export function config(id: string, fallback = false) {
     model: env[prefix + "MODEL"] || (!fallback && env.AI_DEFAULT_MODEL) || "",
   };
 }
+function capability(name: string) {
+  if (["code generation", "development orchestration"].includes(name))
+    return studioReady() ? "REQUIRES_APPROVAL" : "NOT_CONFIGURED";
+  if (["strategy execution", "distribution management"].includes(name))
+    return "DISABLED";
+  if (
+    [
+      "market research",
+      "project management",
+      "token analysis",
+      "security reporting",
+      "market analysis",
+      "wallet tracking",
+      "market discovery",
+      "launch monitoring",
+      "reward allocation",
+      "risk assessment",
+    ].includes(name)
+  )
+    return "AVAILABLE";
+  if (
+    [
+      "staking management",
+      "token creation",
+      "launch configuration",
+      "claim tracking",
+    ].includes(name)
+  )
+    return "REQUIRES_APPROVAL";
+  return "NOT_IMPLEMENTED";
+}
 export const agents = () =>
   agent.options.map((id) => {
     const [role, module, list] = catalog[id],
@@ -73,7 +105,7 @@ export const agents = () =>
               ? "AVAILABLE"
               : "NOT_CONFIGURED",
         },
-        ...list.split(",").map((name) => ({ name, status: "NOT_IMPLEMENTED" })),
+        ...list.split(",").map((name) => ({ name, status: capability(name) })),
       ],
     };
   });
@@ -126,7 +158,12 @@ export function connectors() {
         ["chat", "structured"],
       ),
     ),
-    connector("Phantom", "CLIENT_REQUIRED", [], ["signMessage"]),
+    connector(
+      "Phantom",
+      "CLIENT_REQUIRED",
+      [],
+      ["solana:signIn", "signMessage"],
+    ),
     connector("GitHub", "CONFIGURED", [], ["public repository metadata"]),
     connector(
       "Solana RPC",
@@ -160,15 +197,37 @@ export function connectors() {
         : "NOT_CONFIGURED",
       ["S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY"],
     ),
-    ...[
+    connector(
       "OpenHands",
+      studioReady() ? "CONFIGURED" : "NOT_CONFIGURED",
+      ["OPENHANDS_API_KEY"],
+      ["isolated workspace"],
+    ),
+    connector(
       "Meteora DBC",
-      "Meteora DAMM v2",
+      "CONFIGURED",
+      [],
+      ["devnet pool preparation", "pool state"],
+    ),
+    connector("DexScreener", "CONFIGURED", [], ["pairs"]),
+    connector(
       "Jupiter",
-      "DexScreener",
+      env.JUPITER_API_KEY ? "CONFIGURED" : "NOT_CONFIGURED",
+      ["JUPITER_API_KEY"],
+      ["quote"],
+    ),
+    connector(
+      "SPL Token Staking",
+      "CONFIGURED",
+      [],
+      ["receipts", "devnet preparation"],
+    ),
+    ...[
+      "Meteora DAMM v2",
+
       "Pump.fun",
       "RugCheck",
-      "SPL Token Staking",
+
       "Solana Foundation Rewards",
       "Web Research",
       "Render API",

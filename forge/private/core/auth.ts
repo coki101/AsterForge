@@ -103,13 +103,14 @@ export async function login(
   const token = randomBytes(32).toString("hex");
   if (previous)
     await c.query("delete from sessions where digest=$1", [digest(previous)]);
-  await c.query(
-    "insert into sessions(owner,digest,device,expires) values($1,$2,$3,now()+interval '7 days')",
+  const deviceRow = await one(
+    c,
+    "insert into sessions(owner,digest,device,expires) values($1,$2,$3,now()+interval '7 days') returning id",
     [user.id, digest(token), device.slice(0, 160)],
   );
   if (user.fresh) await emit(c, user.id, "user.created", {});
   await emit(c, user.id, "wallet.connected", {});
-  return { user, token };
+  return { user: { ...user, device: deviceRow.id }, token };
 }
 export async function session(c: DB, token: string) {
   if (!token) fail(401, "Sign in required");

@@ -89,8 +89,7 @@ export function api(db: Pool, site: string) {
           });
         if (path === "providers") return send(connectors());
       }
-      if (modules.some((m) => path.split("/")[0] === m))
-        fail(501, "Module not implemented");
+
       const token =
         req.headers.cookie
           ?.split(/;\s*/)

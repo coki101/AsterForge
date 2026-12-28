@@ -1,3 +1,4 @@
+import { models } from "./models.ts";
 import { z } from "zod";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { records, one, type DB } from "./db.ts";
@@ -108,6 +109,7 @@ export async function append(
   input: z.input<typeof record>,
 ) {
   const { asset, ...r } = record.parse(input);
+  r.body = models[r.kind].strict().parse(r.body);
   await c.query("select pg_advisory_xact_lock(hashtextextended($1,1))", [
     owner,
   ]);

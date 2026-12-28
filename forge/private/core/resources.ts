@@ -1,3 +1,5 @@
+import { engines } from "./engines.ts";
+import { modules } from "./registry.ts";
 import { organizations } from "./organizations.ts";
 import { append, revisions } from "./domain.ts";
 import { z } from "zod";
@@ -74,6 +76,17 @@ export async function resource(
           .parse(b.name),
       ],
     );
+  if (modules.some((m) => m === group)) {
+    const restricted = env.AFORGE_HOLDER_FEATURES?.split(",") || [];
+    if (
+      (restricted.includes(group) ||
+        restricted.includes(path) ||
+        (path === "forge/plan" && restricted.includes("runs"))) &&
+      !(await access(u.wallet, u.roles)).levels.includes("HOLDER")
+    )
+      fail(403, "Holder access required");
+    return engines(c, u, method, path, b, q, request);
+  }
   switch (route) {
     case "GET runs/partials":
       return (

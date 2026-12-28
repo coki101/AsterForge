@@ -1,3 +1,4 @@
+import { studio, studioReady } from "./studio.ts";
 import PgBoss from "pg-boss";
 import { Annotation, StateGraph, START, END } from "@langchain/langgraph";
 import { pool, tx, env, one, emit, type DB } from "./db.ts";
@@ -283,9 +284,14 @@ async function maintenance() {
 async function deliver() {
   await db.query(`with batch as (select id from aster.events where processed is null order by id limit 500 for update skip locked),
  sent as (update aster.events set processed=now() where id in(select id from batch) returning *)
- insert into aster.notifications(id,owner,type) select id,owner,type from sent where type in ('agent.completed','agent.failed','agent.waiting_for_approval','transaction.confirmed','transaction.failed') on conflict do nothing`);
+ insert into aster.notifications(id,owner,type) select id,owner,type from sent where type in ('agent.completed','agent.failed','agent.waiting_for_approval','transaction.confirmed','transaction.failed','organization.invitation','organization.role','roles.changed','development.finished','security.risk.detected','signal.generated') on conflict do nothing`);
 }
 await boss.start();
+if (studioReady()) {
+  await boss.createQueue("project.build");
+  await boss.work("project.build", () => studio(db));
+  await boss.schedule("project.build", "* * * * *");
+}
 const concurrency = Math.max(
   1,
   Math.min(8, parseInt(env.WORKER_CONCURRENCY || "2") || 2),

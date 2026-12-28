@@ -137,6 +137,15 @@ export async function access(wallet: string, roles: string[]) {
   }
   const min = env.AFORGE_MIN_RAW;
   const levels = ["PUBLIC", "AUTHENTICATED"];
+  if (env.AFORGE_STAKING_POOL) {
+    const { stakes } = await import("./protocols.ts");
+    const position = await stakes(
+      wallet,
+      "mainnet-beta",
+      env.AFORGE_STAKING_POOL,
+    );
+    if (BigInt(position.total) > 0n) levels.push("STAKER");
+  }
   if (roles.includes("Creator")) levels.push("CREATOR");
   if (min && /^[1-9]\d*$/.test(min) && amount >= BigInt(min))
     levels.push("HOLDER");

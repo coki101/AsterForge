@@ -1,3 +1,4 @@
+import { AccountPanel } from "./account-panel";
 import { useEffect, useState, useRef } from "react";
 import { api, subscribe, useSession, logout, type User } from "./core-client";
 type Agent = {
@@ -155,6 +156,7 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
   const selected = agents.find((a) => a.id === agent);
   return (
     <>
+      <AccountPanel user={user} />
       <section className="df-panel df-info">
         <h3>
           {user.profile.displayName || user.wallet.slice(0, 8)} ·{" "}
