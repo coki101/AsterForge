@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { ArrowUpRight, Copy, Menu, XSocial, Check } from "#/asterforge/icons";
 import { Badge, Brand, Mini, Modal } from "#/asterforge/demo/common";
-import { sample, project } from "#/asterforge/demo/data";
+import { useSimulation } from "#/asterforge/demo/store";
+import { project, roles, details, paths } from "#/asterforge/demo/data";
 
 export const meta = () => [
   { title: "AsterForge — The Autonomous Crypto Economy" },
@@ -15,11 +16,11 @@ export const meta = () => [
 ];
 const topics = {
   Platform:
-    "Explore a shared portfolio in Command Center. Each agent has its own role and controls. The demo uses an illustrative snapshot.",
+    "Explore a shared portfolio in Command Center. Each agent has its own role and controls. The first visit replays 75 virtual seconds. The simulation runs locally in this browser.",
   Agents: "Select an agent to explore its workspace.",
   Economy:
     "Trading positions, virtual mining rewards and liquidity reserves share one treasury. All balances are illustrative. No funds move and no device performs mining.",
-  Docs: "Open the dashboard to inspect a chart, filter activity or create a preview agent. Changes last until you leave the demo. Workspace opens the original AsterForge tools.",
+  Docs: "Open the dashboard to inspect a chart, filter activity or configure an agent. This browser saves simulation progress locally. Workspace opens the original AsterForge tools.",
 };
 function Token() {
   const [message, setMessage] = useState("");
@@ -62,7 +63,14 @@ function Token() {
 }
 export default function Landing() {
   const [panel, setPanel] = useState("");
-  const selected = sample.agents.find((a) => a.name === panel);
+  const { s } = useSimulation();
+  const featured = roles
+    .map((role) =>
+      s.agents.find((a) => a.role === role && a.status !== "Archived"),
+    )
+    .filter((a) => !!a);
+  const selected = featured.find((a) => String(a.id) === panel);
+  const role = selected ? roles.indexOf(selected.role) : -1;
   const openApp = (
     <Link className="df-primary" to="/app/home">
       {labels.launchApp}
@@ -138,29 +146,36 @@ export default function Landing() {
           <Badge />
         </div>
         <div className="df-grid">
-          {sample.agents.map((a) => (
-            <Mini key={a.id} agent={a} open={() => setPanel(a.name)} />
+          {featured.map((a) => (
+            <Mini
+              key={a.id}
+              agent={s.paused ? { ...a, status: "Paused" } : a}
+              open={() => setPanel(String(a.id))}
+            />
           ))}
         </div>
       </section>
       {panel && (
-        <Modal title={panel} close={() => setPanel("")}>
+        <Modal title={selected?.name ?? panel} close={() => setPanel("")}>
           {panel === "Menu" ? (
             <nav>{nav}</nav>
           ) : (
             <>
-              <p>{selected?.detail || topics[panel as keyof typeof topics]}</p>
+              <p>{details[role] || topics[panel as keyof typeof topics]}</p>
               {panel === "Agents" ? (
-                sample.agents.map((a) => (
-                  <Mini key={a.id} agent={a} open={() => setPanel(a.name)} />
+                featured.map((a) => (
+                  <Mini
+                    key={a.id}
+                    agent={s.paused ? { ...a, status: "Paused" } : a}
+                    open={() => setPanel(String(a.id))}
+                  />
                 ))
               ) : (
                 <Link
                   className="df-primary"
                   to={
                     "/app/" +
-                    (selected?.path ||
-                      (panel === "Economy" ? "treasury" : "home"))
+                    (paths[role] || (panel === "Economy" ? "treasury" : "home"))
                   }
                 >
                   {labels.open}

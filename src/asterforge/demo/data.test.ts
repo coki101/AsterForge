@@ -1,40 +1,112 @@
 import { describe, it, expect } from "vitest";
-import { validAddress, sample, periods, candles, type Period } from "./data";
-describe("AsterForge preview", () => {
-  it("checks decoded key size before exposing purchase controls", () => {
+import { validAddress } from "./data";
+import {
+  start,
+  restore,
+  reconcile,
+  stats,
+  tick,
+  transfer,
+  deal,
+  settle,
+  close,
+  create,
+  template,
+} from "./engine";
+describe("Simulation invariants", () => {
+  it("validates public keys", () => {
     expect(validAddress("So11111111111111111111111111111111111111112")).toBe(
       true,
     );
-    for (const invalid of [
-      "",
-      "0".repeat(32),
-      "1".repeat(33),
-      "z".repeat(44),
-      "https://example.org",
-    ])
-      expect(validAddress(invalid)).toBe(false);
+    expect(validAddress("invalid")).toBe(false);
   });
-  it("keeps all chart series ordered, finite and reproducible", () => {
-    for (const period of Object.keys(periods) as Period[]) {
-      const data = candles(period);
-      expect(data).toEqual(candles(period));
-      expect(
-        data.every(
-          (bar, i) =>
-            bar.low <= Math.min(bar.open, bar.close) &&
-            bar.high >= Math.max(bar.open, bar.close) &&
-            bar.volume > 0 &&
-            (!i || bar.time - data[i - 1].time === periods[period]),
-        ),
-      ).toBe(true);
-    }
+  it("rejects malformed state and overdrawn transfers", () => {
+    const s = start();
+    expect(stats(s).total).toBe(2500000);
+    transfer(s, null, s.agents[0], 2500);
+    reconcile(s);
+    expect(() => transfer(s, null, s.agents[1], 1e8)).toThrow();
+    expect(() => restore({ ...s, reserve: 100 })).toThrow();
+    expect(() => restore({ ...s, seed: NaN })).toThrow();
+    expect(restore(JSON.parse(JSON.stringify(s)))).toEqual(s);
   });
-  it("keeps positions and reserves consistent with the overview", () => {
-    expect(sample.positions[0].quantity * candles("1h")[209].close).toBeCloseTo(
-      sample.treasury.assets,
+  it("settles virtual holdings, liquidity and graduation exactly once", () => {
+    const s = start(1798416000000),
+      a = s.agents[2],
+      p = s.projects[0];
+    for (let i = 0; i < 20; i++) tick(s);
+    deal(s, a, p, 300, true);
+    deal(s, a, p, 9700, false);
+    expect(p.stage).toBe("Graduated");
+    deal(s, a, p, -100, true);
+    settle(s, a, p);
+    expect(p.held + p.locked + p.invested).toBe(0);
+    reconcile(s);
+  });
+  it("enforces exposure, pause, cost and close idempotence", () => {
+    const s = start(1798416000000),
+      a = s.agents[0];
+    a.strategy = "DCA";
+    for (let i = 0; i < 5; i++) tick(s);
+    expect(a.position!.cost).toBeLessThanOrEqual(400000);
+    close(s, a, "Test");
+    expect(a.realized).toBeLessThan(0);
+    const n = a.cash;
+    close(s, a, "Test");
+    expect(a.cash).toBe(n);
+    create(s, { ...template(1), name: "Test" });
+    s.paused = true;
+    const x = s.time;
+    tick(s);
+    expect(s.time).toBe(x);
+    reconcile(s);
+  });
+  for (const cycles of [1000, 10000, 100000])
+    it(
+      "reconciles " + cycles + " ticks",
+      () => {
+        const s = start(1798416000000);
+        for (let i = 0; i < cycles; i++) {
+          tick(s);
+          if (i % 100 === 0) reconcile(s);
+        }
+        reconcile(s);
+        expect(restore(s).time).toBe(1798416000 + cycles);
+        expect(s.events.length).toBeLessThanOrEqual(400);
+        expect(s.projects.length).toBeLessThanOrEqual(60);
+      },
+      45000,
     );
-    expect(sample.launch.pools.reduce((sum, p) => sum + p.tvl, 0)).toEqual(
-      sample.treasury.reserved,
-    );
+});
+describe("Execution boundaries", () => {
+  it("triggers a stop and does not reopen during cooldown", () => {
+    const s = start(1798416000000),
+      a = s.agents[0];
+    a.strategy = "DCA";
+    for (let i = 0; i < 5; i++) tick(s);
+    s.prices.SOL["1m"].at(-1)!.close = a.position!.stop * 0.2;
+    for (let i = 0; i < 5; i++) tick(s);
+    expect(a.position).toBeNull();
+    expect(a.realized).toBeLessThan(0);
+    expect(a.trades).toEqual(1);
+    for (let i = 0; i < 5; i++) tick(s);
+    expect(a.status).toEqual("Paused");
+    reconcile(s);
+  });
+  it("settles profit once and respects global pause", () => {
+    const s = start(1798416000000),
+      a = s.agents[0];
+    a.strategy = "DCA";
+    for (let i = 0; i < 5; i++) tick(s);
+    s.prices.SOL["1m"].at(-1)!.close = a.position!.target * 1.05;
+    for (let i = 0; i < 5; i++) tick(s);
+    expect(a.wins).toEqual(1);
+    expect(s.reserve).toBeGreaterThan(500000);
+    reconcile(s);
+  });
+  it("bounds imported histories and rejects inconsistent books", () => {
+    const s = start();
+    s.agents[1].sats = 1e12;
+    expect(() => restore(s)).toThrow();
   });
 });

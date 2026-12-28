@@ -1162,3 +1162,141 @@
     font-size: 0.83em;
   }
 }
+.df-clock,
+.df-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  flex-wrap: wrap;
+}
+.df .df-clock select {
+  width: auto;
+  margin: 0;
+  padding: 0.3em;
+}
+.df-clock {
+  font-size: 0.87em;
+  margin-left: auto;
+}
+.df .df-clock button,
+.df .df-info button,
+.df .df-tools button,
+.df .df-tools a,
+.df-inner > button {
+  padding: 0.44em 0.72em;
+  border: 1px solid var(--line);
+  border-radius: 0.5em;
+  background: #201c2a;
+  color: #e3c8ff;
+  font-size: 0.94em;
+}
+.df .df-tools {
+  padding: 0.6em 0;
+  align-items: end;
+}
+.df-tools label {
+  flex: 1;
+  min-width: 110px;
+}
+.df .df-manage {
+  justify-content: start;
+  color: var(--muted);
+  font-size: 0.89em;
+}
+.df .df-manage svg {
+  width: 1em;
+}
+.df .df-ring {
+  height: 150px;
+  width: 100%;
+}
+.df .df-rig {
+  padding: 1em 0;
+  border-top: 1px solid var(--line);
+}
+.df-rig small {
+  margin: 0.65em 0;
+}
+.df .df-info {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.df .df-info .df-row {
+  flex-wrap: wrap;
+}
+.df .df-info button {
+  white-space: normal;
+}
+.df [data-negative="true"] b {
+  color: #ff857e;
+}
+.df .df-card strong,
+.df .df-mini small,
+.df .df-feed b,
+.df .df-feed small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.df-mini > span {
+  max-width: 62%;
+  overflow: hidden;
+}
+.df .df-mini b {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.df .df-feed span {
+  min-width: 0;
+  flex: 1;
+}
+.df .df-feed time {
+  font-size: 0.78em;
+}
+.df-notice {
+  position: fixed;
+  bottom: 1em;
+  right: 2em;
+  padding: 1em;
+  background: #21182c;
+  z-index: 25;
+}
+.df .df-modal {
+  overscroll-behavior: contain;
+}
+.df .df-plot + small {
+  background: #121219db;
+  pointer-events: none;
+}
+.df .df-card .df-row > a {
+  font-size: 1.13em;
+}
+.df .df-inner .df-feed b,
+.df .df-inner .df-feed small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .df-shell header .df-clock {
+    order: 5;
+    font-size: 12px;
+  }
+  .df-shell header .df-badge {
+    font-size: 10px;
+  }
+  .df-shell .df-market > small {
+    top: 8.2em;
+  }
+  .df .df-inner .df-grid > div {
+    min-width: 0;
+  }
+  .df .df-tools {
+    font-size: 13px;
+  }
+  .df-market b {
+    font-size: 1.22em;
+  }
+}

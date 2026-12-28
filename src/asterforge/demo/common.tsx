@@ -2,7 +2,8 @@ import { labels } from "#/asterforge/demo/labels";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "react-router";
 import { X } from "../icons";
-import { project, type Agent } from "./data";
+import { project } from "./data";
+import type { Agent } from "./schema";
 import "@fontsource-variable/geist/index.css";
 import "@fontsource-variable/geist-mono/index.css";
 import "./demo.css";
@@ -67,20 +68,22 @@ export function Modal({
   );
 }
 export function Spark({
-  seed = 0,
+  values,
   bars = false,
 }: {
-  seed?: number;
+  values: number[];
   bars?: boolean;
 }) {
+  const low = Math.min(...values),
+    high = Math.max(...values);
   const data = Array.from(
     { length: 32 },
     (_, i) =>
       6 +
-      i * 0.77 +
-      4 * Math.sin(i * 0.48 + seed) +
-      3 * Math.cos(i * 2.7 + seed),
+      (((values[Math.floor((i * values.length) / 32)] ?? 0) - low) * 28) /
+        (high - low || 1),
   );
+  if (!values.length) return <svg className="df-spark" aria-hidden />;
   return (
     <svg
       className="df-spark"
@@ -118,9 +121,9 @@ export function Mini({ agent, open }: { agent: Agent; open: () => void }) {
       <span>
         <b>{agent.name}</b>
         <small>AI {agent.role}</small>
-        <small>{agent.task}</small>
+        <small>{agent.status === "Active" ? agent.task : agent.status}</small>
       </span>
-      <Spark seed={agent.name.length} />
+      <Spark values={agent.history} />
     </button>
   );
 }

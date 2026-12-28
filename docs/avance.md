@@ -146,3 +146,7 @@ Se conserva Agent Canvas, se recupera el CSS de la fase de identidad y se añade
 
 ## 28 de diciembre de 2026 · AsterForge demo 1/2
 Se integra la nueva portada y la interfaz financiera de demostración en la aplicación de React Router. Workspace conserva el panel previo. Se actualiza la identidad con protagonistas de rasgos humanos. Véanse asterforge-demo.md, design-system.md y simulation-integration.md. El motor de simulación, IndexedDB y el despliegue corresponden a la siguiente fase.
+
+## 28 de diciembre de 2026 · AsterForge demo 2/2
+
+Continuación del commit 5f42f4d. Motor de reglas y tesorería virtual en el navegador, datos de referencia independientes, reloj compartido, recuperación local y exportación. Se conservan personajes, estilos y Workspace. Se actualizaron DOMPurify, es-toolkit, hast-util-raw, moment y Zod en versiones compatibles. La resolución actual de parse5 elimina la dependencia transitiva antigua. Monaco Editor permanece en la versión existente con DOMPurify corregido. Ver docs/asterforge-demo.md y docs/simulation-integration.md.
