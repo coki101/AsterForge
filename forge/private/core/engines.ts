@@ -6,8 +6,14 @@ import { append, revisions, type kinds } from "./domain.ts";
 import { models } from "./models.ts";
 import { read, network } from "./solana.ts";
 import { enqueue } from "./runs.ts";
-import { genesis, stakes, stakeOperation, allocation } from "./protocols.ts";
-import { identity } from "../../../src/asterforge/public-config.ts";
+import {
+  liquidity,
+  genesis,
+  stakes,
+  stakeOperation,
+  allocation,
+} from "./protocols.ts";
+import { alert, units } from "./monitor.ts";
 import { studioReady } from "./studio.ts";
 const now = () => new Date().toISOString();
 const title = z.string().trim().min(1).max(120);
@@ -142,23 +148,55 @@ export async function engines(
       await emit(c, owner, "idea.created", { id: idea.id }, project);
       return idea;
     }
+    case "POST forge/discussions": {
+      if (!project) fail();
+      const query = title.parse(b.query);
+      const data = await json(
+        "https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=10&query=" +
+          encodeURIComponent(query),
+      );
+      const sources: string[] = [],
+        observed = now();
+      for (const hit of data.hits) {
+        if (!hit.title || !/^\d+$/.test(hit.objectID)) continue;
+        const source = "https://news.ycombinator.com/item?id=" + hit.objectID;
+        await save("project_sources", "hn:" + hit.objectID, {
+          title: String(hit.title).slice(0, 120),
+          observed,
+          source,
+        });
+        sources.push(source);
+      }
+      const report = await save("project_research", "hn:" + query, {
+        query,
+        observed,
+        sources,
+        summary:
+          sources.length +
+          " public discussions found. Assess demand separately.",
+      });
+      await emit(c, owner, "research.completed", { id: report.id }, project);
+      return report;
+    }
     case "POST forge/research": {
       if (!project) fail();
       const query = title.parse(b.query);
       const data = await json(
         "https://api.github.com/search/repositories?per_page=8&q=" +
           encodeURIComponent(query),
-        env.GITHUB_TOKEN ? { Authorization: "Bearer " + env.GITHUB_TOKEN } : {},
+        {},
       );
       const observed = now(),
         sources: string[] = [];
-      for (const item of data.items) {
+      for (const item of data.items.filter(
+        (repo: any) => repo.private === false,
+      )) {
         const url = z
           .string()
           .startsWith("https://github.com/")
           .parse(item.html_url);
         await save("project_sources", String(item.id), {
-          title: item.full_name,
+          title: item.full_name.slice(0, 120),
           source: url,
           observed,
         });
@@ -223,8 +261,11 @@ export async function engines(
     case "GET forge/community":
       return (
         await c.query(
-          `select p.project,p.title,p.summary,p.published,p.owner=$1 as mine,count(*) filter(where i.kind='vote') votes,count(*) filter(where i.kind='follow') followers,coalesce(jsonb_agg(i.content) filter(where i.kind='comment'),'[]') comments from publications p left join interactions i on i.project=p.project group by p.project order by p.published desc limit 50`,
-          [owner],
+          `select p.project,p.title,p.summary,p.published,p.owner=$1 as mine,($2::boolean or p.owner=$1 or exists(select from organization_projects l join organization_members m on l.org=m.org where l.project=p.project and m.member=$1 and m.accepted and m.role in ('Moderator','Admin'))) as moderate,count(*) filter(where i.kind='vote') votes,count(*) filter(where i.kind='follow') followers,coalesce(jsonb_agg(jsonb_build_object('id',i.id,'text',i.content)) filter(where i.kind='comment'),'[]') comments from publications p left join interactions i on i.project=p.project group by p.project order by p.published desc limit 50`,
+          [
+            owner,
+            u.roles.includes("Moderator") || u.roles.includes("Administrator"),
+          ],
         )
       ).rows;
     case "POST forge/interact": {
@@ -258,6 +299,25 @@ export async function engines(
       );
       await emit(c, pub.owner, "community." + kind, { target }, target);
       return result;
+    }
+    case "DELETE forge/moderation": {
+      const target = id.parse(b.target);
+      if (!u.roles.includes("Moderator") && !u.roles.includes("Administrator"))
+        await one(
+          c,
+          "select p.project from publications p left join organization_projects l on l.project=p.project left join organization_members m on m.org=l.org and m.member=$1 and m.accepted where p.project=$2 and (p.owner=$1 or m.role in ('Moderator','Admin'))",
+          [owner, target],
+          403,
+        );
+      await c.query(
+        "insert into audit_logs(owner,action,resource) values($1,'moderation.remove_comment',$2)",
+        [owner, target],
+      );
+      return one(
+        c,
+        "delete from interactions where project=$1 and id=$2 and kind='comment' returning kind",
+        [target, id.parse(b.comment)],
+      );
     }
     case "GET forge/participants":
       return (
@@ -307,6 +367,92 @@ export async function engines(
         "update remote_jobs set status=case when status='queued' then 'cancelled' else 'pause_requested' end where owner=$1 and id=$2 and status in ('queued','running','idle','waiting_for_confirmation') returning *",
         [owner, id.parse(b.id)],
       );
+    case "POST security/wallet": {
+      const wallet = address.parse(b.wallet),
+        cluster = network.parse(b.network);
+      const balance = await read(cluster, "balance", wallet),
+        tokens = await read(cluster, "tokens", wallet);
+      return {
+        wallet,
+        network: cluster,
+        lamports: String(balance.value),
+        assets: tokens.flatMap((r: any) =>
+          r.value.map((t: any) => {
+            const a = t.account.data.parsed.info;
+            return {
+              mint: a.mint,
+              amount: a.tokenAmount.amount,
+              decimals: a.tokenAmount.decimals,
+              delegate: a.delegate,
+              state: a.state,
+            };
+          }),
+        ),
+      };
+    }
+    case "POST security/repository": {
+      const repo = z
+        .string()
+        .regex(/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9_.-]{1,100}$/)
+        .parse(b.repo);
+      if (repo.endsWith("/.") || repo.endsWith("/..")) fail();
+      const item = await json(
+        "https://api.github.com/repos/" + repo + "/commits/HEAD",
+      );
+      return save("development_evidence", repo, {
+        commit: item.sha,
+        source: item.html_url,
+        observed: now(),
+      });
+    }
+    case "POST markets/alerts":
+      return alert(c, owner, b);
+    case "GET markets/alerts":
+      return (
+        await c.query(
+          "select a.*,r.body from alerts a join records r on a.id=r.id where a.owner=$1 order by r.created desc limit 100",
+          [owner],
+        )
+      ).rows;
+    case "DELETE markets/alerts":
+      return one(
+        c,
+        "update alerts set active=false where owner=$1 and id=$2 returning *",
+        [owner, id.parse(b.id)],
+      );
+    case "POST launchpad/allocations": {
+      const mint = address.parse(b.mint);
+      const allocations = z
+        .array(
+          z.object({
+            wallet: address,
+            bps: z.number().int().min(1).max(10000),
+          }),
+        )
+        .min(1)
+        .max(50)
+        .parse(b.allocations);
+      if (
+        new Set(allocations.map((a) => a.wallet)).size !== allocations.length ||
+        allocations.reduce((n, a) => a.bps + n, 0) !== 10000
+      )
+        fail(400, "Distinct wallets and 10,000 total basis points required");
+      const batch = randomUUID();
+      for (const a of allocations)
+        await save("token_allocations", batch + ":" + a.wallet, {
+          ...a,
+          mint,
+          network: "devnet",
+        });
+      return { batch, allocations, state: "planned" };
+    }
+    case "POST staking/preferences":
+      return save("mining_preferences", "devnet", {
+        enabled: z.boolean().parse(b.enabled),
+        pools: z.array(address).max(20).parse(b.pools),
+      });
+    case "GET staking/preferences":
+      return revisions(c, owner, "mining_preferences", "devnet", project);
     case "POST security": {
       const { report, accounts } = await inspectToken(
         address.parse(b.mint),
@@ -377,11 +523,6 @@ export async function engines(
         ...b,
         network: "mainnet-beta",
       });
-      const units = (x: string) => {
-        const [w, d = ""] = x.split(".");
-        if (d.length > 30 || w.length > 78) fail();
-        return BigInt(w + d.padEnd(30, "0"));
-      };
       if (
         units(plan.stop) >= units(plan.entry) ||
         units(plan.entry) >= units(plan.target)
@@ -413,6 +554,8 @@ export async function engines(
         balance: await read("mainnet-beta", "balance", u.wallet),
         tokens: await read("mainnet-beta", "tokens", u.wallet),
       };
+    case "POST launchpad/liquidity":
+      return liquidity(u.wallet, b);
     case "POST launchpad": {
       const result = await genesis(u.wallet, b);
       if (result.launch)

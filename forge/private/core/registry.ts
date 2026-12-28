@@ -64,6 +64,13 @@ function capability(name: string) {
   if (
     [
       "market research",
+      "price monitoring",
+      "wallet intelligence",
+      "development verification",
+      "mining preferences",
+      "tokenomics",
+      "bonding curves",
+      "trading intelligence",
       "project management",
       "token analysis",
       "security reporting",
@@ -79,6 +86,7 @@ function capability(name: string) {
   if (
     [
       "staking management",
+      "liquidity management",
       "token creation",
       "launch configuration",
       "claim tracking",
@@ -105,18 +113,40 @@ export const agents = () =>
               ? "AVAILABLE"
               : "NOT_CONFIGURED",
         },
-        ...list.split(",").map((name) => ({ name, status: capability(name) })),
+        ...list
+          .split(",")
+          .map((name) => ({
+            name,
+            status: [
+              "idea analysis",
+              "business planning",
+              "product architecture",
+              "opportunity discovery",
+            ].includes(name)
+              ? c.provider && c.model && configured(c.provider)
+                ? "AVAILABLE"
+                : "NOT_CONFIGURED"
+              : capability(name),
+          })),
       ],
     };
   });
-export const step = z.object({
-  agent,
-  action: z.enum(["context", "chat", "structured"]),
-  after: z.array(z.number().int().min(0)).max(5).default([]),
-  needsInput: z.boolean().default(false),
-  approval: z.boolean().default(false),
-  whenContains: z.string().min(1).max(80).optional(),
-});
+export const step = z
+  .object({
+    agent,
+    action: z.enum(["context", "chat", "structured", "inspect", "snapshot"]),
+    after: z.array(z.number().int().min(0)).max(5).default([]),
+    needsInput: z.boolean().default(false),
+    approval: z.boolean().default(false),
+    whenContains: z.string().min(1).max(80).optional(),
+  })
+  .refine((s) =>
+    s.action === "inspect"
+      ? s.agent === "sentinel"
+      : s.action === "snapshot"
+        ? s.agent === "nexus"
+        : true,
+  );
 export const plan = z.object({
   project: z.string().uuid().optional(),
   conversation: z.string().uuid().optional(),
@@ -204,6 +234,18 @@ export function connectors() {
       ["isolated workspace"],
     ),
     connector(
+      "Meteora DAMM v2",
+      "CONFIGURED",
+      [],
+      ["devnet position management"],
+    ),
+    connector(
+      "Web Research",
+      "CONFIGURED",
+      [],
+      ["Hacker News", "GitHub public search"],
+    ),
+    connector(
       "Meteora DBC",
       "CONFIGURED",
       [],
@@ -222,15 +264,8 @@ export function connectors() {
       [],
       ["receipts", "devnet preparation"],
     ),
-    ...[
-      "Meteora DAMM v2",
-
-      "Pump.fun",
-      "RugCheck",
-
-      "Solana Foundation Rewards",
-      "Web Research",
-      "Render API",
-    ].map((p) => connector(p, "NOT_IMPLEMENTED")),
+    ...["Pump.fun", "RugCheck", "Solana Foundation Rewards", "Render API"].map(
+      (p) => connector(p, "NOT_IMPLEMENTED"),
+    ),
   ];
 }

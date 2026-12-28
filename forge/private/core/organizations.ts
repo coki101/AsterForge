@@ -20,7 +20,14 @@ export async function organizations(
           "select id,wallet,roles from users order by active desc limit 100",
         )
       ).rows;
-    if (method !== "PUT" || actor === key) fail(403);
+    if (method !== "PUT" || actor === key?.toLowerCase()) fail(403);
+    await c.query("select pg_advisory_xact_lock(834007)");
+    const fresh = await one(
+      c,
+      "select roles from users where id=$1 for update",
+      [actor],
+    );
+    requireRole(fresh, "Administrator");
     const grant = z
       .enum(["Creator", "Contributor", "Moderator", "Administrator"])
       .parse(b.role);
@@ -107,7 +114,8 @@ export async function organizations(
             address.parse(b.wallet),
           ])
         ).id;
-    if (who === actor || who === org.owner) fail(403);
+    if (who.toLowerCase() === actor || who.toLowerCase() === org.owner)
+      fail(403);
     const prior = (
       await c.query(
         "select role from organization_members where org=$1 and member=$2",

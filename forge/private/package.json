@@ -12,6 +12,7 @@
     "@coral-xyz/anchor": "0.31.1",
     "@langchain/core": "0.3.79",
     "@langchain/langgraph": "0.4.9",
+    "@meteora-ag/cp-amm-sdk": "1.5.1",
     "@meteora-ag/dynamic-bonding-curve-sdk": "2.0.1",
     "@mithraic-labs/token-staking": "1.1.7",
     "@solana/spl-token": "0.4.15",

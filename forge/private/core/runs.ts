@@ -1,6 +1,6 @@
 import { type DB, emit, one, fail } from "./db.ts";
 import { plan, type Plan } from "./registry.ts";
-import { id } from "./auth.ts";
+import { id, address } from "./auth.ts";
 export async function enqueue(
   c: DB,
   owner: string,
@@ -9,6 +9,10 @@ export async function enqueue(
 ) {
   const input = plan.parse(value),
     request = id.parse(key);
+  if (
+    input.steps.some((s) => s.action === "inspect" || s.action === "snapshot")
+  )
+    address.parse(input.prompt);
   await c.query("select id from users where id=$1 for update", [owner]);
   const [prior] = (
     await c.query("select * from runs where owner=$1 and request=$2", [

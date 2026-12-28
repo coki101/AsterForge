@@ -1854,3 +1854,22 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.df .af-core-tools :is(fieldset,form,label,article) {
+  display: grid;
+  gap: .65rem;
+  min-width: 0;
+  padding: .5rem 0;
+  border: 0;
+}
+.df .af-core-tools summary { cursor: pointer; padding: .6rem 0; color: var(--accent); }
+.df .af-core-tools :is(input:not([type=checkbox]),textarea,select) {
+  padding: .55rem;
+  width: 100%;
+  min-width: 0;
+  border-radius: .55rem;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.df .af-core-tools .df-row { flex-wrap: wrap; overflow-wrap: anywhere; }

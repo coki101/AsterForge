@@ -90,3 +90,11 @@ El servidor Node existente forge/private/service.mjs monta /api/v1 mediante core
 La misma transacción persiste el plan, sus tareas y eventos. El worker usa pg-boss para despertar consumidores y LangGraph para seleccionar la acción. La tarea persistida es el punto de recuperación. Los eventos se leen por propietario en GET /events/stream o GET /events?after=0. Los módulos futuros responden 501 hasta su implementación.
 
 Node 24. Instalar la raíz y forge/private con sus respectivos lockfiles. Desde la raíz, dev y build conservan Canvas, start sirve los estáticos. dev:api y start:api abren el servidor. dev:worker y start:worker requieren WORKER_ENABLED=true en un proceso persistente separado. Para Namecheap utilizar solo estáticos. Configurar APP_URL o SITE_ORIGIN y VITE_API_ORIGIN. Preferir un mismo sitio para cookies. CROSS_SITE_COOKIE exige HTTPS y depende de la política del navegador.
+
+## Ampliación funcional
+
+El panel privado de /app/prometheus usa el selector de los cinco agentes. account-panel.tsx administra el perfil, las sesiones, los archivos, las organizaciones y los permisos. standard-wallet.ts prioriza el registro de Wallet Standard de Phantom, comprueba los bytes firmados y admite signMessage. Autenticarse y firmar operaciones financieras son flujos separados.
+
+engine-panel.tsx invoca las rutas autenticadas de engines.ts. Los cálculos de tokenomics y recompensas son propuestas. Las consultas de mercado y las cotizaciones no envían órdenes. protocols.ts construye transacciones sin firmar con verificación de la red Devnet. El usuario aporta exclusivamente claves públicas. El worker procesa alertas por lotes y encargos de desarrollo, además de las ejecuciones de LangGraph. No ejecutar código de usuarios en el host de la API.
+
+Un agente puede recibir tareas inspect o snapshot solo con la identidad correspondiente. El análisis conjunto ejecuta ambas y añade una síntesis posterior. Los fragmentos de texto se guardan bajo el lease de la tarea, en la misma transacción que el evento. Al reconectar se leen las respuestas parciales y el historial. El reintento pide al modelo el sufijo que falta. Las respuestas estructuradas incompletas se regeneran.

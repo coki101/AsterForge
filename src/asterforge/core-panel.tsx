@@ -1,3 +1,4 @@
+import { EnginePanel } from "./engine-panel";
 import { AccountPanel } from "./account-panel";
 import { useEffect, useState, useRef } from "react";
 import { api, subscribe, useSession, logout, type User } from "./core-client";
@@ -19,6 +20,7 @@ type Run = {
   agent: string;
   progress: number;
   conversation?: string;
+  output?: unknown;
 };
 type Notice = { id: string; type: string; seen: boolean };
 type Message = { id: string; role: string; content: string };
@@ -144,7 +146,14 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
       conversation,
       project: threads.find((t) => t.id === conversation)?.project,
       prompt,
-      steps: [{ agent, action }],
+      steps:
+        action === "joint"
+          ? [
+              { agent: "sentinel", action: "inspect" },
+              { agent: "nexus", action: "snapshot" },
+              { agent: "nexus", action: "structured", after: [0, 1] },
+            ]
+          : [{ agent, action }],
     };
     const json = JSON.stringify(body);
     if (pending.current.body !== json)
@@ -192,7 +201,10 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
         <select
           aria-label="Agent"
           value={agent}
-          onChange={(e) => select(e.target.value)}
+          onChange={(e) => {
+            select(e.target.value);
+            mode("chat");
+          }}
         >
           {agents.map((a) => (
             <option key={a.id} value={a.id}>
@@ -200,6 +212,7 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
             </option>
           ))}
         </select>
+        <EnginePanel key={agent} agent={agent} />
         <select
           aria-label="Conversation"
           value={thread}
@@ -220,7 +233,7 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
         {selected && (
           <p>
             AI · {selected.capabilities.find((c) => c.name === "chat")?.status}{" "}
-            · Specialist tools pending
+            · {selected.role}
           </p>
         )}
         {messages.map((m) => (
@@ -256,6 +269,9 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
             onChange={(e) => mode(e.target.value)}
           >
             <option value="chat">AI response</option>
+            {(agent === "sentinel" || agent === "nexus") && (
+              <option value="joint">Review mint with Sentinel + Nexus</option>
+            )}
             <option value="structured">Structured response</option>
             <option value="context">Save context only</option>
           </select>
@@ -273,6 +289,21 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
           <div className="df-row" key={r.id}>
             <span>
               {r.agent} · {r.status} · {r.progress}%
+              {r.output != null && (
+                <details>
+                  <summary>View results</summary>
+                  <pre
+                    style={{
+                      whiteSpace: "pre-wrap",
+                      overflowWrap: "anywhere",
+                      maxHeight: 320,
+                      overflow: "auto",
+                    }}
+                  >
+                    {JSON.stringify(r.output, null, 2)}
+                  </pre>
+                </details>
+              )}
             </span>
             {(["COMPLETED", "FAILED", "CANCELLED", "EXPIRED"].includes(r.status)
               ? []

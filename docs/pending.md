@@ -1,8 +1,7 @@
-# Pendientes
+# Pendientes externos y límites
 
-- Configurar las URL de Neon y orígenes, SESSION_SECRET de al menos 32 caracteres y CREDENTIAL_ENCRYPTION_KEY de 32 bytes en base64. Credenciales opcionales de Helius, GitHub y modelos. Configurar proveedor y modelo por defecto o por agente. Ollama requiere un servidor accesible. Los proveedores de pago están desactivados.
-- Aplicar 004 y 005 en el entorno autorizado. Preparar API, worker persistente, dominio, política de cookies y bucket privado S3/R2. En Render no se acepta almacenamiento local.
-- Definir AFORGE_MIN_RAW y la lista AFORGE_HOLDER_FEATURES si se desea restringir runs. No hay estado STAKER hasta HELIOS.
-- Falta el inicio nativo de Wallet Standard. Phantom utiliza signMessage con desafío de dominio. No hay administración completa de organizaciones, roles o permisos delegados, ni panel para todas las operaciones de archivos, perfiles y dispositivos. Los límites HTTP son por proceso.
-- Falta conciliación de objetos huérfanos, política de retención, telemetría de salud de proveedores y tarificación exacta. La reserva de tokens es estimada y un fallo puede conservarla. Recuperación por tarea, sin reanudar un flujo parcial del proveedor ni garantía de una única llamada remota.
-- Faltan validadores de detalle por dominio, herramientas de los agentes, GitHub App, aislamiento remoto y adaptadores especializados de los prompts 2–7. La ruta GitHub actual lee metadatos del repositorio. La simulación previa permanece separada.
+- Configurar Neon y orígenes, SESSION_SECRET de al menos 32 caracteres y CREDENTIAL_ENCRYPTION_KEY de 32 bytes en base64. Aplicar 004–009 en una base autorizada. Aprovisionar el primer Administrator fuera del navegador.
+- Preparar API, worker persistente, dominio, política de cookies y bucket privado S3/R2. Configurar Helius, Jupiter, modelo de IA y el Agent Server aislado según docs/integrations.md. No se ha comprobado disponibilidad en vivo.
+- Los permisos HOLDER y STAKER requieren respectivamente AFORGE_MIN_RAW y AFORGE_STAKING_POOL oficial. El segundo verifica mint y recibos del programa compatible. Para operar en Devnet se necesitan pools, configuración de Meteora y cuentas compatibles. No se firman ni envían transacciones ni se ejecutan pagos, trading autónomo o distribución real.
+- La continuación de texto puede repetir o reformular contenido. Los flujos estructurados se reinician. Los trabajos remotos ambiguos requieren conciliación. La confirmación de acciones internas de OpenHands se gestiona en su entorno aislado.
+- Ampliaciones externas sin configurar en este alcance: GitHub App, Render API, integración directa de Pump.fun, RugCheck y Solana Foundation Rewards. HELIOS usa SPL Token Staking. Los límites de tráfico son locales al proceso. Quedan la reconciliación de objetos huérfanos y la retención operativa.

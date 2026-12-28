@@ -38,7 +38,7 @@ const root = resolve(env.LOCAL_STORAGE_DIR || ".aster-files");
 const location = (f: any) => ({
   Bucket: env.S3_BUCKET!,
   Key:
-    (f.public ? "public/" : "private/") +
+    (f.original_public ? "public/" : "private/") +
     id.parse(f.owner) +
     "/" +
     id.parse(f.id),
@@ -84,7 +84,7 @@ export async function upload(c: DB, owner: string, input: unknown) {
     }
   const f = await one(
     c,
-    "insert into files(id,owner,name,mime,bytes,public) values($1,$2,$3,$4,$5,$6) returning *",
+    "insert into files(id,owner,name,mime,bytes,public,original_public) values($1,$2,$3,$4,$5,$6,$6) returning *",
     [randomUUID(), owner, b.name, b.mime, bytes.length, b.public],
   );
   const s = client(),
@@ -128,6 +128,10 @@ export async function download(
     expires > Date.now() && query.get("sig") === sign(key, expires);
   if (remove) {
     if (f.owner !== owner) fail(403);
+    await c.query(
+      "update users set profile=profile-'avatar' where id=$1 and profile->>'avatar'=$2",
+      [owner, key],
+    );
     await c.query("delete from files where id=$1", [key]);
     if (s) await s.send(new DeleteObjectCommand(path));
     else await rm(resolve(root, path.Key), { force: true });

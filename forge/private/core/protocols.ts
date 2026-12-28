@@ -97,10 +97,12 @@ export async function genesis(wallet: string, b: any) {
   };
 }
 async function stakingPool(cluster: "mainnet-beta" | "devnet", pool: string) {
-  const [sdk, anchor] = await Promise.all([
+  const [sdkModule, anchorModule] = await Promise.all([
     import("@mithraic-labs/token-staking"),
     import("stake-anchor"),
   ]);
+  const sdk = sdkModule.default ?? sdkModule,
+    anchor = anchorModule.default ?? anchorModule;
   const connection = new Connection(endpoint(cluster), "confirmed"),
     key = pk(pool);
   const program = new anchor.Program(
@@ -282,4 +284,73 @@ export async function allocation(pool: string, value: unknown) {
       raw: String(s.n + (left-- > 0n ? 1n : 0n)),
     })),
   };
+}
+
+export async function liquidity(wallet: string, b: any) {
+  const { CpAmm, getCurrentPoint, getTokenProgram } =
+    await import("@meteora-ag/cp-amm-sdk");
+  const anchor = await import("@coral-xyz/anchor");
+  const { BN } = anchor.default ?? anchor;
+  const c = new Connection(endpoint("devnet"), "confirmed"),
+    client = new CpAmm(c),
+    owner = pk(wallet);
+  const pool = pk(b.pool),
+    state = await client.fetchPoolState(pool);
+  const positions = (await client.getPositionsByUser(owner)).filter((p) =>
+    p.positionState.pool.equals(pool),
+  );
+  if (!b.position)
+    return {
+      pool: b.pool,
+      network: "devnet",
+      tokenA: state.tokenAMint.toBase58(),
+      tokenB: state.tokenBMint.toBase58(),
+      positions: positions.map((p) => p.position.toBase58()),
+    };
+  const position = pk(b.position);
+  const match = positions.find((p) => p.position.equals(position));
+  if (!match) fail(403, "Position not owned by wallet");
+  const params = {
+    owner,
+    pool,
+    position,
+    positionNftAccount: match.positionNftAccount,
+    tokenAMint: state.tokenAMint,
+    tokenBMint: state.tokenBMint,
+    tokenAVault: state.tokenAVault,
+    tokenBVault: state.tokenBVault,
+    tokenAProgram: getTokenProgram(state.tokenAFlag),
+    tokenBProgram: getTokenProgram(state.tokenBFlag),
+    liquidityDelta: new BN(
+      z
+        .string()
+        .regex(/^[1-9]\d{0,38}$/)
+        .parse(b.liquidity),
+    ),
+    tokenAAmountThreshold: new BN(raw.parse(b.limitA)),
+    tokenBAmountThreshold: new BN(raw.parse(b.limitB)),
+  };
+  if (b.operation === "add")
+    return unsigned(
+      c,
+      owner,
+      await client.addLiquidity({
+        ...params,
+        maxAmountTokenA: params.tokenAAmountThreshold,
+        maxAmountTokenB: params.tokenBAmountThreshold,
+      }),
+    );
+  if (b.operation !== "remove") fail();
+  const vestings = (await client.getAllVestingsByPosition(position)).map(
+    (v) => ({ account: v.publicKey, vestingState: v.account }),
+  );
+  return unsigned(
+    c,
+    owner,
+    await client.removeLiquidity({
+      ...params,
+      vestings,
+      currentPoint: await getCurrentPoint(c, state.activationType),
+    }),
+  );
 }

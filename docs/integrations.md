@@ -23,3 +23,18 @@ Dependencias directas de forge/private según el lockfile. Integración en códi
 | zod | 3.25.76 | MIT | [ colinhacks/zod ](https://github.com/colinhacks/zod) |
 
 providers.ts integra AI SDK con OpenAI, Gemini, Anthropic y chat compatible para Qwen, Ollama y un destino configurado por el operador. storage.ts usa AWS SDK para S3 y R2. solana.ts usa RPC JSON, Helius y web3.js. auth.ts verifica Ed25519 con Node. registry.ts distingue integraciones configuradas de futuras. El estado configurado indica parámetros presentes, sin sondeo externo.
+
+### Ampliación de los cinco agentes
+
+| Paquete | Versión | Licencia | Uso |
+|---|---|---|---|
+| @wallet-standard/app | 1.1.1 | Apache-2.0 | Descubrimiento y eventos |
+| @solana/wallet-standard-features | 1.5.0 | Apache-2.0 | Firma de mensajes y SIWS |
+| @openhands/typescript-client | 1.73.1 | MIT | Agent Server y DockerExecutionWorkspace |
+| @meteora-ag/dynamic-bonding-curve-sdk | 2.0.1 | MIT | Creación y consulta de pools DBC |
+| @meteora-ag/cp-amm-sdk | 1.5.1 | MIT | Posiciones y liquidez DAMM v2 |
+| @mithraic-labs/token-staking | 1.1.7 | MIT | Recibos, depósito, retirada y claim |
+| @solana/spl-token | 0.4.15 | Apache-2.0 | Cuentas token |
+| @coral-xyz/anchor | 0.31.1 y 0.28.0 | MIT o Apache-2.0 | Meteora y alias stake-anchor para el IDL de staking |
+
+Fuentes públicas de investigación mediante GitHub y Hacker News Algolia. Precios por DexScreener y cotizaciones con Jupiter /swap/v2/order sin firmante. OpenHands requiere instalar las dependencias de la raíz y de forge/private en el worker, URL del Agent Server, clave, ID de perfil y aislamiento remoto Docker. OPENHANDS_ISOLATED solo declara una configuración externa. Exigir modelo local configurado o autorización explícita de proveedores de pago. Si no se conoce el resultado de una creación remota, needs_review evita duplicar el trabajo.

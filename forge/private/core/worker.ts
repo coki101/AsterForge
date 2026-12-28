@@ -1,3 +1,5 @@
+import { monitor } from "./monitor.ts";
+import { market, inspectToken } from "./engines.ts";
 import { studio, studioReady } from "./studio.ts";
 import PgBoss from "pg-boss";
 import { Annotation, StateGraph, START, END } from "@langchain/langgraph";
@@ -157,6 +159,14 @@ const graph = new StateGraph(state)
     },
   }))
   .addNode("skip", () => ({ result: { output: { skipped: true } } }))
+  .addNode("specialist", async ({ job }) => {
+    const mint = job.context.prompt;
+    const output =
+      job.spec.action === "inspect"
+        ? (await inspectToken(mint, "mainnet-beta")).report
+        : await market(mint);
+    return { result: { output } };
+  })
   .addNode("model", ask)
   .addConditionalEdges(
     START,
@@ -164,11 +174,19 @@ const graph = new StateGraph(state)
       job.spec.whenContains &&
       !JSON.stringify(job.context.dependencies).includes(job.spec.whenContains)
         ? "skip"
-        : job.spec.action === "context"
-          ? "context"
-          : "model",
-    { skip: "skip", context: "context", model: "model" },
+        : ["inspect", "snapshot"].includes(job.spec.action)
+          ? "specialist"
+          : job.spec.action === "context"
+            ? "context"
+            : "model",
+    {
+      skip: "skip",
+      context: "context",
+      model: "model",
+      specialist: "specialist",
+    },
   )
+  .addEdge("specialist", END)
   .addEdge("model", END)
   .addEdge("context", END)
   .addEdge("skip", END)
@@ -287,6 +305,9 @@ async function deliver() {
  insert into aster.notifications(id,owner,type) select id,owner,type from sent where type in ('agent.completed','agent.failed','agent.waiting_for_approval','transaction.confirmed','transaction.failed','organization.invitation','organization.role','roles.changed','development.finished','security.risk.detected','signal.generated') on conflict do nothing`);
 }
 await boss.start();
+await boss.createQueue("market.scan");
+await boss.work("market.scan", () => monitor(db));
+await boss.schedule("market.scan", "* * * * *");
 if (studioReady()) {
   await boss.createQueue("project.build");
   await boss.work("project.build", () => studio(db));

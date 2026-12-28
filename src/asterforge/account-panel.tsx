@@ -112,7 +112,7 @@ export function AccountPanel({ user }: { user: User }) {
   const act = (path: string, method: string, body?: unknown) =>
     perform(() => api(path, method, body));
   return (
-    <details className="df-panel df-info">
+    <details className="df-panel df-info af-core-tools">
       <summary>Profile · Files · Devices · Organizations</summary>
       <p role="status">{message}</p>
       <fieldset disabled={busy}>
@@ -238,6 +238,20 @@ export function AccountPanel({ user }: { user: User }) {
                 }
               >
                 Get link
+              </button>
+              <button
+                onClick={() => {
+                  if (
+                    confirm(
+                      f.public
+                        ? "Make private? Existing links remain valid for up to two minutes."
+                        : "Allow anyone with the file ID to request a download link?",
+                    )
+                  )
+                    void act("files/" + f.id, "PATCH", { public: !f.public });
+                }}
+              >
+                {f.public ? "Make private" : "Make public"}
               </button>
               <button
                 onClick={() => {

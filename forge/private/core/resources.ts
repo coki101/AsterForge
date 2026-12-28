@@ -63,6 +63,12 @@ export async function resource(
         ])
       ).rowCount,
     };
+  if (group === "files" && method === "PATCH" && typeof b.public === "boolean")
+    return one(
+      c,
+      "update files set public=$3 where id=$1 and owner=$2 returning *",
+      [id.parse(key), owner, b.public],
+    );
   if (group === "files" && method === "PATCH")
     return one(
       c,
@@ -204,6 +210,21 @@ export async function resource(
         ],
       );
     case "POST runs": {
+      const flags = new Set(env.AFORGE_HOLDER_FEATURES?.split(",") || []);
+      if (
+        Array.isArray(b.steps) &&
+        b.steps.some((step: any) =>
+          flags.has(
+            step?.action === "inspect"
+              ? "security"
+              : step?.action === "snapshot"
+                ? "markets"
+                : "runs",
+          ),
+        ) &&
+        !(await access(u.wallet, u.roles)).levels.includes("HOLDER")
+      )
+        fail(403, "Holder access required");
       if (
         env.AFORGE_HOLDER_FEATURES?.split(",").includes("runs") &&
         !(await access(u.wallet, u.roles)).levels.includes("HOLDER")
