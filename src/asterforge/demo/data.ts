@@ -1,4 +1,4 @@
-import { tokenCA } from "../token-config";
+import { publicConfig } from "../public-config";
 const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 export function validAddress(key: string) {
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(key)) return false;
@@ -12,17 +12,8 @@ export function validAddress(key: string) {
     32
   );
 }
-const ca = validAddress(tokenCA) ? tokenCA : "";
-const profile = import.meta.env.VITE_ASTERFORGE_X_URL || "";
 export const project = {
-  name: "ASTERFORGE",
-  ticker: "$AFORGE",
-  network: "Solana",
-  ca,
-  buy: ca ? "https://jup.ag/swap/SOL-" + ca : "",
-  x: /^https:\/\/(www\.)?(x|twitter)\.com\/[a-zA-Z0-9_]{1,15}\/?$/.test(profile)
-    ? profile
-    : "",
+  ...publicConfig(import.meta.env.VITE_ASTERFORGE_X_URL),
   simulationMode: true,
 };
 

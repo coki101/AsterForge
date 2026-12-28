@@ -1,0 +1,228 @@
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Pool } from "pg";
+import { randomUUID } from "node:crypto";
+import { ZodError } from "zod";
+import { env, fail, tx } from "./db.ts";
+import { cookieName, cookie, challenge, login, session } from "./auth.ts";
+import { agents, connectors, modules } from "./registry.ts";
+import { events, resource } from "./resources.ts";
+import { download } from "./storage.ts";
+import { publicConfig } from "../../../src/asterforge/public-config.ts";
+async function body(req: IncomingMessage, max: number) {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > max) fail(413, "Request too large");
+    chunks.push(chunk);
+  }
+  if (!size) return {};
+  if (req.headers["content-type"]?.split(";")[0] !== "application/json")
+    fail(415, "Expected JSON");
+  try {
+    const b = JSON.parse(Buffer.concat(chunks).toString());
+    if (b && typeof b === "object" && !Array.isArray(b)) return b;
+  } catch {}
+  fail();
+}
+export function api(db: Pool, site: string) {
+  const origins = new Set([
+    site,
+    ...(env.ALLOWED_ORIGINS || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter((s) => /^https:\/\/[\w.-]+(:\d+)?$/.test(s)),
+  ]);
+  const counts = new Map<string, number>(),
+    streams = new Set<ServerResponse>();
+  const reset = setInterval(() => counts.clear(), 60000);
+  function limit(key: string, max: number) {
+    const n = (counts.get(key) || 0) + 1;
+    counts.set(key, n);
+    if (n > max) fail(429, "Rate limited");
+  }
+  async function handle(req: IncomingMessage, res: ServerResponse) {
+    const request = randomUUID(),
+      origin = req.headers.origin,
+      method = req.method || "GET";
+    res.setHeader("X-Request-ID", request);
+    res.setHeader("Vary", "Origin");
+    res.on("finish", () =>
+      console.info(JSON.stringify({ request, method, status: res.statusCode })),
+    );
+    const send = (data: unknown, status = 200) => {
+      if (Buffer.isBuffer(data)) {
+        res.setHeader("Content-Type", "application/octet-stream");
+        res.setHeader("Content-Disposition", "attachment");
+      }
+      res.writeHead(status);
+      res.end(Buffer.isBuffer(data) ? data : JSON.stringify(data));
+    };
+    try {
+      const url = new URL(req.url!, "http://localhost"),
+        path = url.pathname.slice("/api/v1/".length),
+        q = url.searchParams;
+      if ((origin && !origins.has(origin)) || (!origin && method !== "GET"))
+        fail(403, "Origin denied");
+      if (origin) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Access-Control-Allow-Credentials", "true");
+        res.setHeader(
+          "Access-Control-Allow-Headers",
+          "Content-Type, Idempotency-Key, Last-Event-ID",
+        );
+        res.setHeader(
+          "Access-Control-Allow-Methods",
+          "GET,POST,PATCH,PUT,DELETE,OPTIONS",
+        );
+      }
+      if (method === "OPTIONS") return send({}, 204);
+      limit(req.socket.remoteAddress || "unknown", 240);
+      if (method === "GET") {
+        if (path === "agents") return send(agents());
+        if (path === "system")
+          return send({
+            version: 1,
+            identity: publicConfig(env.ASTERFORGE_X_URL),
+            modules,
+            mainnetTransactions: false,
+          });
+        if (path === "providers") return send(connectors());
+      }
+      if (modules.some((m) => path.split("/")[0] === m))
+        fail(501, "Module not implemented");
+      const token =
+        req.headers.cookie
+          ?.split(/;\s*/)
+          .find((s) => s.startsWith(cookieName + "="))
+          ?.slice(cookieName.length + 1) || "";
+      if (path === "events/stream" && method === "GET") {
+        let cursor = String(
+          req.headers["last-event-id"] || q.get("after") || "0",
+        );
+        const user = await tx(db, (c) => session(c, token));
+        if (streams.size >= 100) fail(429, "Stream limit");
+        streams.add(res);
+        res.writeHead(200, {
+          "Content-Type": "text/event-stream",
+          "X-Accel-Buffering": "no",
+        });
+        res.write("retry: 4000\n\n");
+        let busy = false,
+          last = Date.now();
+        const tick = async () => {
+          if (busy || res.destroyed || res.writableNeedDrain) return;
+          busy = true;
+          try {
+            const rows = await tx(db, async (c) => {
+              await session(c, token);
+              return events(c, user.id, cursor);
+            });
+            for (const row of rows) {
+              cursor = row.id;
+              if (
+                !res.write(
+                  "id: " + cursor + "\ndata: " + JSON.stringify(row) + "\n\n",
+                )
+              )
+                break;
+            }
+            if (Date.now() - last > 15000) {
+              res.write(": heartbeat\n\n");
+              last = Date.now();
+            }
+          } catch {
+            res.end();
+          } finally {
+            busy = false;
+          }
+        };
+        const timer = setInterval(tick, 2500);
+        res.once("close", () => {
+          clearInterval(timer);
+          streams.delete(res);
+        });
+        void tick();
+        return;
+      }
+      const b =
+        method === "GET"
+          ? {}
+          : await body(req, path === "files" ? 7200000 : 65536);
+      let next: string | undefined;
+      const value = await tx(db, async (c) => {
+        if (method === "POST" && path === "auth/challenge") {
+          limit("auth:" + req.socket.remoteAddress, 25);
+          return challenge(c, origin!, b.wallet);
+        }
+        if (method === "POST" && path === "auth/verify") {
+          const result = await login(
+            c,
+            origin!,
+            b,
+            req.headers["user-agent"] || "",
+            token,
+          );
+          next = result.token;
+          return result.user;
+        }
+        if (method === "GET" && path.startsWith("files/"))
+          return download(
+            c,
+            token && !q.has("sig") ? (await session(c, token)).id : undefined,
+            path.slice(6),
+            q,
+          );
+        const u = await session(c, token);
+        limit(u.id, 120);
+        if (method === "POST" && path === "auth/logout") next = "";
+        return resource(
+          c,
+          u,
+          method,
+          path,
+          q,
+          b,
+          req.headers["idempotency-key"],
+        );
+      });
+      if (next !== undefined) res.setHeader("Set-Cookie", cookie(next));
+      send(value);
+    } catch (e: any) {
+      if (res.headersSent) {
+        res.end();
+        return;
+      }
+      const status =
+        e instanceof ZodError
+          ? 400
+          : ["23503", "23505", "23514"].includes(e.code)
+            ? 409
+            : [400, 401, 403, 404, 409, 413, 415, 429, 501, 503].includes(
+                  e.status,
+                )
+              ? e.status
+              : 503;
+      send(
+        {
+          request,
+          error:
+            e instanceof ZodError
+              ? "Invalid request"
+              : status === 409
+                ? "Resource conflict"
+                : status === 503
+                  ? "Service unavailable"
+                  : e.message,
+        },
+        status,
+      );
+    }
+  }
+  return Object.assign(handle, {
+    stop() {
+      clearInterval(reset);
+      for (const stream of streams) stream.end();
+    },
+  });
+}

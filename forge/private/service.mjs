@@ -2,7 +2,8 @@ import { createServer } from "node:http";
 import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { readFile } from "node:fs/promises";
-import { Pool } from "pg";
+import {pool} from "./core/db.ts";
+import {api} from "./core/api.ts";
 import { parseDraft } from "../contract.ts";
 import { links } from "../web/config.ts";
 import { Issue, collect, targetFor } from "./evidence.mjs";
@@ -101,7 +102,7 @@ const notFound = () => {
   throw new Issue("Not found", 404);
 };
 export async function start(port = Number(process.env.PORT || 4181)) {
-  const configuredOrigin = process.env.SITE_ORIGIN?.trim();
+  const configuredOrigin = (process.env.SITE_ORIGIN || process.env.APP_URL)?.trim();
   if (!configuredOrigin) {
     throw Error("SITE_ORIGIN must be set to the exact Studio origin.");
   }
@@ -124,20 +125,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
     throw Error("SITE_ORIGIN must be HTTPS, or HTTP on loopback for local development.");
   }
   const origin = parsedOrigin.origin;
-  const url = new URL(process.env.DATABASE_URL);
-  url.search = "";
-  // Session settings and migrations require a direct Neon endpoint.
-  if (url.hostname.endsWith(".neon.tech")) url.hostname=url.hostname.replace("-pooler.",".");
-  const db = new Pool({
-    connectionString: url.href,
-    ssl: ["127.0.0.1", "localhost"].includes(url.hostname)
-      ? false
-      : { rejectUnauthorized: true },
-    options: "-c search_path=studio",
-    max: 5,
-    connectionTimeoutMillis: 10000,
-    statement_timeout: 10000,
-  });
+  const db = pool();
   await db.query(await readFile(new URL("./002.sql", import.meta.url), "utf8"));
   const runner = queue(db);
   const counts = new Map();
@@ -150,6 +138,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
   const rows = async (...args) => (await db.query(...args)).rows;
   const one = async (...args) => (await rows(...args))[0] || notFound();
   let mintCache;
+  const core = api(db, origin);
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -160,6 +149,7 @@ export async function start(port = Number(process.env.PORT || 4181)) {
     }
     try {
       const { pathname: path, searchParams } = new URL(req.url, "http://local");
+      if(path.startsWith("/api/v1/")) return core(req,res);
       if (path === "/health")
         return send({ ready: true, model: false, sandbox: false });
       if (req.headers.origin === origin) {
@@ -441,13 +431,14 @@ export async function start(port = Number(process.env.PORT || 4181)) {
     async close() {
       clearInterval(reset);
       runner.stop();
-      server.close();
+      core.stop();
+      await new Promise(resolve=>server.close(resolve));
       await db.end();
     },
   };
 }
 if (import.meta.main)
-  start().catch((e) => {
+  start().then(app=>{for(const signal of ["SIGINT","SIGTERM"])process.once(signal,()=>app.close())}).catch((e) => {
     console.error("Database startup failed",e.code || e.name);
     process.exit(1);
   });

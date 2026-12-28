@@ -129,6 +129,12 @@
     "download-node": "node scripts/download-node.mjs",
     "generate-icons": "node scripts/generate-icons.mjs",
     "check:query-returns": "node scripts/check-query-returns.mjs",
+    "dev:api": "node --watch --env-file-if-exists=.env forge/private/service.mjs",
+    "dev:worker": "node --watch --env-file-if-exists=.env forge/private/core/worker.ts",
+    "start:api": "node --env-file-if-exists=.env forge/private/service.mjs",
+    "start:worker": "node --env-file-if-exists=.env forge/private/core/worker.ts",
+    "db:generate": "node forge/private/core/migrate.ts generate",
+    "db:migrate": "node --env-file-if-exists=.env forge/private/core/migrate.ts",
     "set:ca": "node scripts/set-asterforge-ca.mjs"
   },
   "lint-staged": {

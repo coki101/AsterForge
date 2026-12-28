@@ -1,0 +1,303 @@
+import PgBoss from "pg-boss";
+import { Annotation, StateGraph, START, END } from "@langchain/langgraph";
+import { pool, tx, env, one, emit, type DB } from "./db.ts";
+import { config } from "./registry.ts";
+import { infer, modelFor, unseal } from "./providers.ts";
+import { claim } from "./runs.ts";
+import { syncPending } from "./solana.ts";
+if (env.WORKER_ENABLED !== "true") throw Error("Worker disabled");
+const db = pool(),
+  boss = new PgBoss({
+    connectionString: env.DATABASE_DIRECT_URL || env.DATABASE_URL!,
+    schema: "aster_queue",
+    max: 4,
+  });
+boss.on("error", () => console.error("Queue unavailable"));
+type Job = NonNullable<Awaited<ReturnType<typeof claim>>>;
+type Result = {
+  output: Record<string, unknown>;
+  usage?: { totalTokens?: number };
+  provider?: string;
+  model?: string;
+};
+const state = Annotation.Root({
+  job: Annotation<Job>(),
+  result: Annotation<Result | undefined>(),
+});
+const valid = async (c: DB, j: Job) =>
+  one(
+    c,
+    "select r.id from runs r join tasks t on t.run=r.id where t.id=$1 and t.lease=$2 and r.status='RUNNING' and r.expires>now() for update of r",
+    [j.t.id, j.lease],
+  );
+async function ask({ job: j }: typeof state.State) {
+  const { r, spec, context } = j;
+  const ctrl = new AbortController(),
+    signal = AbortSignal.any([ctrl.signal, AbortSignal.timeout(60000)]);
+  const watch = setInterval(
+    () => tx(db, (c) => valid(c, j)).catch(() => ctrl.abort()),
+    2000,
+  );
+  try {
+    for (const fallback of [false, true]) {
+      const { provider: p, model } = config(spec.agent, fallback);
+      if (!p || !model) continue;
+      const key = await tx(
+        db,
+        async (c) =>
+          (
+            await c.query(
+              "select cipher from credentials where owner=$1 and provider=$2",
+              [r.owner, p],
+            )
+          ).rows[0]?.cipher,
+      );
+      const lm = modelFor(
+        p,
+        model,
+        key ? unseal(key, r.owner + ":" + p) : undefined,
+      );
+      if (!lm) continue;
+      const reservation = await tx(db, async (c) => {
+        await valid(c, j);
+        await c.query("select id from users where id=$1 for update", [r.owner]);
+        const { n } = await one(
+          c,
+          "select coalesce(sum(tokens),0) n from usage where owner=$1 and created>now()-interval '24 hours'",
+          [r.owner],
+        );
+        const cap = Number(env.AI_DAILY_TOKENS || 20000);
+        if (!Number.isSafeInteger(cap) || Number(n) + 6000 > cap)
+          throw Error("Quota");
+        return one(
+          c,
+          "insert into usage(owner,run,provider,model,tokens) values($1,$2,$3,$4,6000) returning id",
+          [r.owner, r.id, p, model],
+        );
+      });
+      try {
+        const result = await infer(
+          lm,
+          JSON.stringify(context),
+          spec.agent,
+          spec.action === "structured",
+          signal,
+          (delta) =>
+            tx(db, async (c) => {
+              await valid(c, j);
+              await emit(
+                c,
+                r.owner,
+                "agent.delta",
+                { run: r.id, task: j.t.id, attempt: j.lease, delta },
+                r.project,
+                r.id,
+              );
+            }),
+        );
+        await db.query("update aster.usage set tokens=$1 where id=$2", [
+          result.usage.totalTokens ?? 6000,
+          reservation.id,
+        ]);
+        return { result: { ...result, provider: p, model } };
+      } catch (e) {
+        if (signal.aborted || fallback || !config(spec.agent, true).provider)
+          throw e;
+      }
+    }
+    return { result: undefined };
+  } finally {
+    clearInterval(watch);
+  }
+}
+const graph = new StateGraph(state)
+  .addNode("context", ({ job }) => ({
+    result: {
+      output: {
+        prompt: job.context.prompt,
+        dependencies: job.context.dependencies,
+      },
+    },
+  }))
+  .addNode("skip", () => ({ result: { output: { skipped: true } } }))
+  .addNode("model", ask)
+  .addConditionalEdges(
+    START,
+    ({ job }) =>
+      job.spec.whenContains &&
+      !JSON.stringify(job.context.dependencies).includes(job.spec.whenContains)
+        ? "skip"
+        : job.spec.action === "context"
+          ? "context"
+          : "model",
+    { skip: "skip", context: "context", model: "model" },
+  )
+  .addEdge("model", END)
+  .addEdge("context", END)
+  .addEdge("skip", END)
+  .compile();
+async function finish(c: DB, j: Job, result?: Result, failed = false) {
+  const { t, r, spec } = j;
+  await valid(c, j);
+  if (!result) {
+    const status = failed
+      ? t.attempt >= 2
+        ? "FAILED"
+        : "QUEUED"
+      : "WAITING_FOR_PROVIDER";
+    await c.query(
+      "update tasks set status=$2,lease=null,due=now()+interval '10 seconds'*power(2,attempt),attempt=attempt-$3 where id=$1",
+      [t.id, status, failed ? 0 : 1],
+    );
+    if (status !== "QUEUED") {
+      await c.query(
+        "update tasks set lease=null,status='PAUSED' where run=$1 and status='RUNNING'",
+        [r.id],
+      );
+      await c.query(
+        "update runs set status=$2,error=$3,finished=case when $2::phase='FAILED' then now() end where id=$1",
+        [r.id, status, failed ? "Execution failed" : "Provider unavailable"],
+      );
+    }
+    await emit(
+      c,
+      r.owner,
+      "agent." + status.toLowerCase(),
+      { run: r.id },
+      r.project,
+      r.id,
+    );
+    return;
+  }
+  const { output, usage, provider, model } = result;
+  await c.query(
+    "update tasks set output=$2,usage=$3,status='COMPLETED',lease=null where id=$1",
+    [t.id, output, usage],
+  );
+  if (!output.skipped) {
+    const text = String(output.text ?? JSON.stringify(output)).slice(0, 12000);
+    await c.query(
+      "insert into records(owner,project,kind,key,body) values($1,$2,'agent_memory',$3,$4)",
+      [r.owner, r.project, spec.agent + ":" + t.id, { text }],
+    );
+    if (r.conversation)
+      await c.query(
+        "insert into messages(owner,conversation,role,content,run) values($1,$2,'assistant',$3,$4)",
+        [r.owner, r.conversation, text, r.id],
+      );
+  }
+  const { progress, outputs } = await one(
+    c,
+    "select (100*count(output)/count(*))::int progress,jsonb_agg(output order by position) outputs from tasks where run=$1",
+    [r.id],
+  );
+  const done = progress === 100;
+  await c.query(
+    `update runs set progress=$2,output=$3,provider=coalesce($4,provider),model=coalesce($5,model),error=null,
+ usage=(select jsonb_build_object('tokens',coalesce(sum(tokens),0)) from usage where run=$1),
+ status=case when $6 then 'COMPLETED' else status end,finished=case when $6 then now() end where id=$1`,
+    [r.id, progress, JSON.stringify(outputs), provider, model, done],
+  );
+  await emit(
+    c,
+    r.owner,
+    done ? "agent.completed" : "agent.progress",
+    { run: r.id, progress },
+    r.project,
+    r.id,
+  );
+}
+async function execute() {
+  const job = await tx(db, claim);
+  if (!job) return;
+  let result: Result | undefined,
+    failed = false;
+  try {
+    result = (
+      await graph.invoke({ job, result: undefined }, { recursionLimit: 8 })
+    ).result;
+  } catch {
+    failed = true;
+  }
+  try {
+    await tx(db, (c) => finish(c, job, result, failed));
+  } catch (e) {
+    if ((e as any).status !== 404) throw e;
+  }
+}
+async function maintenance() {
+  await tx(db, async (c) => {
+    await c.query(
+      "delete from challenges where expires<now(); delete from sessions where expires<now()",
+    );
+    for (const r of (
+      await c.query(
+        "update runs set status='EXPIRED',finished=now() where expires<now() and finished is null returning *",
+      )
+    ).rows) {
+      await c.query(
+        "update tasks set status='EXPIRED',lease=null where run=$1 and status<>'COMPLETED'",
+        [r.id],
+      );
+      await emit(c, r.owner, "agent.expired", { run: r.id }, r.project, r.id);
+    }
+  });
+  await syncPending(db);
+}
+async function deliver() {
+  await db.query(`with batch as (select id from aster.events where processed is null order by id limit 500 for update skip locked),
+ sent as (update aster.events set processed=now() where id in(select id from batch) returning *)
+ insert into aster.notifications(id,owner,type) select id,owner,type from sent where type in ('agent.completed','agent.failed','agent.waiting_for_approval','transaction.confirmed','transaction.failed') on conflict do nothing`);
+}
+await boss.start();
+const concurrency = Math.max(
+  1,
+  Math.min(8, parseInt(env.WORKER_CONCURRENCY || "2") || 2),
+);
+for (const name of ["agent.execute", "notification.send", "blockchain.sync"])
+  await boss.createQueue(name);
+await boss.work(
+  "agent.execute",
+  { batchSize: concurrency, pollingIntervalSeconds: 2 },
+  async (jobs) => {
+    await Promise.all(jobs.map(() => execute()));
+  },
+);
+await boss.work("notification.send", deliver);
+await boss.work("blockchain.sync", maintenance);
+await boss.schedule("blockchain.sync", "* * * * *");
+let busy = false;
+async function pump() {
+  if (busy) return;
+  busy = true;
+  try {
+    const pending = await db.query(
+      "select 1 from aster.tasks t join aster.runs r on r.id=t.run where r.status in ('RUNNING','QUEUED') and t.status in ('QUEUED','RUNNING') and t.due<=now() limit $1",
+      [concurrency],
+    );
+    for (let i = 0; i < pending.rows.length; i++)
+      await boss.send(
+        "agent.execute",
+        {},
+        {
+          singletonKey: String(i),
+          singletonSeconds: 5,
+          retryLimit: 2,
+          retryBackoff: true,
+          expireInSeconds: 120,
+        },
+      );
+    await boss.send("notification.send", {}, { singletonSeconds: 5 });
+  } catch {
+    console.error("Dispatch delayed");
+  } finally {
+    busy = false;
+  }
+}
+const timer = setInterval(pump, 5000);
+for (const s of ["SIGINT", "SIGTERM"])
+  process.once(s, async () => {
+    clearInterval(timer);
+    await boss.stop({ graceful: true, timeout: 75000 });
+    await db.end();
+  });
