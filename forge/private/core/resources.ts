@@ -1,3 +1,4 @@
+import { append, revisions } from "./domain.ts";
 import { z } from "zod";
 import { emit, one, fail, updateProfile, env, type DB } from "./db.ts";
 import { id, requireRole } from "./auth.ts";
@@ -131,6 +132,12 @@ export async function resource(
         "update users set roles=array_append(roles,'Creator') where id=$1 and not ('Creator'=any(roles))",
         [owner],
       );
+      await append(c, owner, {
+        kind: "project_versions",
+        key: "project",
+        project: row.id,
+        body: { title: row.title, ...row.body },
+      });
       await emit(c, owner, "project.created", { id: row.id }, row.id);
       return row;
     }
@@ -209,6 +216,12 @@ export async function resource(
       "delete from credentials where owner=$1 and provider=$2 returning provider",
       [owner, provider.parse(key)],
     );
+  if (group === "profiles" && key && action === "follow" && method === "DELETE")
+    return one(
+      c,
+      "delete from followers where owner=$1 and follower=$2 returning owner",
+      [id.parse(key), owner],
+    );
   if (group === "profiles" && key) {
     const person = await one(
       c,
@@ -228,9 +241,17 @@ export async function resource(
   if (
     group === "runs" &&
     method === "POST" &&
-    ["pause", "cancel", "resume", "approve"].includes(action)
+    ["pause", "cancel", "resume", "approve", "input"].includes(action)
   )
-    return control(c, owner, id.parse(key), action);
+    return control(
+      c,
+      owner,
+      id.parse(key),
+      action,
+      action === "input"
+        ? z.string().trim().min(1).max(2000).parse(b.answer)
+        : undefined,
+    );
   if (group === "notifications" && method === "PATCH")
     return one(
       c,
@@ -295,12 +316,14 @@ export async function resource(
   }
   if (group === "projects" && key) {
     const args = [owner, id.parse(key)];
-    if (method === "GET")
+    if (method === "GET" && !action)
       return one(
         c,
         "select * from projects where id=$2 and (owner=$1 or exists(select from members where project=$2 and member=$1))",
         args,
       );
+    if (method === "GET" && action === "versions")
+      return revisions(c, owner, "project_versions", "project", id.parse(key));
     if (method === "POST" && action === "members")
       return one(
         c,
@@ -313,6 +336,12 @@ export async function resource(
         "update projects set title=$3 where owner=$1 and id=$2 returning *",
         [...args, title.parse(b.title)],
       );
+      await append(c, owner, {
+        kind: "project_versions",
+        key: "project",
+        project: row.id,
+        body: { title: row.title, ...row.body },
+      });
       await emit(c, owner, "project.updated", { id: key }, key);
       return row;
     }

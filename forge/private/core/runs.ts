@@ -59,8 +59,8 @@ export async function enqueue(
   );
   for (const [i, s] of input.steps.entries())
     await c.query(
-      "insert into tasks(owner,run,position,spec,due) values($1,$2,$3,$4,now()+$5*interval '1 second')",
-      [owner, run.id, i, s, input.delay],
+      "insert into tasks(owner,run,position,spec,due,priority) values($1,$2,$3,$4,now()+$5*interval '1 second',$6)",
+      [owner, run.id, i, s, input.delay, input.priority],
     );
   if (input.conversation)
     await c.query(
@@ -75,6 +75,7 @@ export async function control(
   owner: string,
   run: string,
   action: string,
+  answer?: string,
 ) {
   const r = await one(
     c,
@@ -94,6 +95,14 @@ export async function control(
     (action === "pause" && !["RUNNING", "QUEUED"].includes(r.status))
   )
     fail(409, "Invalid transition");
+  if (action === "input") {
+    if (r.status !== "WAITING_FOR_INPUT" || !answer)
+      fail(409, "Input not requested");
+    await c.query(
+      "update tasks set spec=spec||$2::jsonb where run=$1 and status='WAITING_FOR_INPUT'",
+      [run, { needsInput: false, answer }],
+    );
+  }
   if (action === "approve")
     await c.query(
       `update tasks set spec=jsonb_set(spec,'{approval}','false') where run=$1 and status='WAITING_FOR_APPROVAL'`,
@@ -115,7 +124,7 @@ export async function claim(c: DB) {
     await c.query(`select r.* from runs r where status in ('QUEUED','RUNNING') and expires>now()
  and exists(select from tasks t where t.run=r.id and t.status in ('QUEUED','RUNNING') and due<=now()
  and not exists(select from tasks d where d.run=t.run and (t.spec->'after') @> to_jsonb(d.position) and d.status<>'COMPLETED'))
- order by r.created for update skip locked limit 1`)
+ order by (select max(priority) from tasks where run=r.id and status='QUEUED') desc nulls last,r.created for update skip locked limit 1`)
   ).rows;
   if (!r) return;
   const tasks = (
@@ -129,8 +138,12 @@ export async function claim(c: DB) {
   );
   if (!t) return;
   const spec: Plan["steps"][number] = t.spec;
-  if (spec.approval || t.attempt >= 3) {
-    const status = spec.approval ? "WAITING_FOR_APPROVAL" : "FAILED";
+  if (spec.needsInput || spec.approval || t.attempt >= 3) {
+    const status = spec.needsInput
+      ? "WAITING_FOR_INPUT"
+      : spec.approval
+        ? "WAITING_FOR_APPROVAL"
+        : "FAILED";
     await c.query(
       "update runs set status=$2,finished=case when $2::phase='FAILED' then now() end where id=$1",
       [r.id, status],
@@ -186,6 +199,12 @@ export async function claim(c: DB) {
     t,
     spec,
     lease,
-    context: { history, memory, dependencies, prompt: r.input.prompt },
+    context: {
+      history,
+      memory,
+      dependencies,
+      prompt: r.input.prompt,
+      answer: t.spec.answer,
+    },
   };
 }

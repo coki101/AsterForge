@@ -1,3 +1,4 @@
+import { restore, logout, signIn, useSession } from "../core-client";
 import { useEffect, useState } from "react";
 import { PiWallet } from "react-icons/pi";
 import { Modal } from "./common";
@@ -11,6 +12,7 @@ type Provider = {
   isConnected: boolean;
   publicKey?: Key;
   connect(): Promise<{ publicKey: Key }>;
+  signMessage(data: Uint8Array): Promise<{ signature: Uint8Array }>;
   disconnect(): Promise<void>;
   on(name: string, fn: (key?: Key) => void): void;
   removeListener(name: string, fn: (key?: Key) => void): void;
@@ -28,6 +30,7 @@ const readKey = (key?: Key) => {
   return validAddress(value) ? value : "";
 };
 export function WalletButton() {
+  const user = useSession();
   const [address, set] = useState(""),
     [open, show] = useState(false),
     [busy, wait] = useState(false),
@@ -36,18 +39,25 @@ export function WalletButton() {
     [balance, display] = useState({ key: "", text: "" });
   useEffect(() => {
     const provider = injected();
+    void restore(readKey(provider?.publicKey)).catch(() => {});
     if (!provider) return undefined;
     const update = (key?: Key) => {
       set(readKey(key));
       tell("");
     };
-    const clear = () => update();
+    const changed = (key?: Key) => {
+      update(key);
+      void logout().catch(() =>
+        tell("Session revocation unavailable. Retry sign out."),
+      );
+    };
+    const clear = () => changed();
     if (provider.isConnected) update(provider.publicKey);
-    provider.on("accountChanged", update);
+    provider.on("accountChanged", changed);
     provider.on("connect", update);
     provider.on("disconnect", clear);
     return () => {
-      provider.removeListener("accountChanged", update);
+      provider.removeListener("accountChanged", changed);
       provider.removeListener("connect", update);
       provider.removeListener("disconnect", clear);
     };
@@ -75,6 +85,23 @@ export function WalletButton() {
       clearInterval(timer);
     };
   }, [address, open]);
+  async function authenticate(key: string) {
+    const provider = injected();
+    if (!provider) return;
+    wait(true);
+    try {
+      await signIn(
+        key,
+        (b) => provider.signMessage(b),
+        () => readKey(provider.publicKey) === key,
+      );
+      tell("Signed in to Aster Core");
+    } catch {
+      tell("Wallet connected. Sign-in unavailable or declined.");
+    } finally {
+      wait(false);
+    }
+  }
   async function connect() {
     const provider = injected();
     show(true);
@@ -86,6 +113,7 @@ export function WalletButton() {
       const key = readKey((await provider.connect()).publicKey);
       if (!key) throw Error();
       set(key);
+      await authenticate(key);
     } catch {
       tell(labels.walletRejected);
     } finally {
@@ -95,6 +123,7 @@ export function WalletButton() {
   async function disconnect() {
     wait(true);
     try {
+      if (user) await logout();
       await injected()?.disconnect();
       set("");
       display({ key: "", text: "" });
@@ -127,6 +156,17 @@ export function WalletButton() {
           {address ? (
             <>
               <code className="df-key">{address}</code>
+              {user?.wallet === address ? (
+                <p>Signed in to Aster Core</p>
+              ) : (
+                <button
+                  className="df-outline"
+                  disabled={busy}
+                  onClick={() => authenticate(address)}
+                >
+                  Sign in with Phantom
+                </button>
+              )}
               <h3>
                 {balance.key === address ? balance.text : labels.loadingBalance}
               </h3>

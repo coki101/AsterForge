@@ -1,0 +1,301 @@
+import { useEffect, useState, useRef } from "react";
+import { api, subscribe, useSession, logout, type User } from "./core-client";
+type Agent = {
+  id: string;
+  name: string;
+  role: string;
+  capabilities: { name: string; status: string }[];
+};
+type Thread = {
+  id: string;
+  title: string;
+  archived: boolean;
+  project?: string;
+};
+type Run = {
+  id: string;
+  status: string;
+  agent: string;
+  progress: number;
+  conversation?: string;
+};
+type Notice = { id: string; type: string; seen: boolean };
+type Message = { id: string; role: string; content: string };
+export function CorePanel({ motion }: { motion: boolean }) {
+  const user = useSession();
+  return user ? (
+    <Workspace key={user.id} user={user} motion={motion} />
+  ) : (
+    <section className="df-panel df-info">
+      <h3>PROMETHEUS · The Forge</h3>
+      <p>
+        Connect Phantom and sign the message to access your private workspace.
+      </p>
+    </section>
+  );
+}
+function Workspace({ user, motion }: { user: User; motion: boolean }) {
+  const [agents, setAgents] = useState<Agent[]>([]),
+    [agent, select] = useState("prometheus");
+  const [threads, setThreads] = useState<Thread[]>([]),
+    [thread, open] = useState("");
+  const [runs, setRuns] = useState<Run[]>([]),
+    [notices, setNotices] = useState<Notice[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]),
+    [prompt, write] = useState("");
+  const [error, report] = useState(""),
+    [busy, wait] = useState(false),
+    [revision, refresh] = useState(0);
+  const [stream, display] = useState<Record<string, string>>({});
+  const [levels, permissions] = useState(["AUTHENTICATED"]);
+  const [action, mode] = useState("chat");
+  const pending = useRef({ key: "", body: "" });
+  const update = () => refresh((n) => n + 1);
+  useEffect(() => {
+    void api<Agent[]>("agents")
+      .then(setAgents)
+      .catch((e) => report(e.message));
+    const holdings = () =>
+      void api<{ levels: string[] }>("wallets/access")
+        .then((r) => permissions(r.levels))
+        .catch(() => permissions(["AUTHENTICATED"]));
+    holdings();
+    const timer = setInterval(holdings, 60000);
+    const stop = subscribe(user.id, (e) => {
+      if (e.type === "agent.delta" && e.data.run) {
+        const run = e.data.run;
+        display((prev) => ({
+          ...prev,
+          [run]: ((prev[run] || "") + e.data.delta).slice(-8000),
+        }));
+      } else update();
+    });
+    return () => {
+      clearInterval(timer);
+      stop();
+    };
+  }, [user.id]);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      const [list, history, alerts, rows] = await Promise.all([
+        api<Thread[]>("conversations"),
+        api<Run[]>("runs"),
+        api<Notice[]>("notifications"),
+        thread
+          ? api<Message[]>("messages?conversation=" + thread)
+          : Promise.resolve([] as Message[]),
+      ]);
+      if (alive) {
+        setThreads(list);
+        setRuns(history);
+        setNotices(alerts);
+        setMessages(rows.reverse());
+      }
+    };
+    void load().catch((e) => report(e.message));
+    const timer = setInterval(
+      () => void load().catch((e) => report(e.message)),
+      20000,
+    );
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [thread, revision]);
+  async function perform(fn: () => Promise<unknown>) {
+    wait(true);
+    report("");
+    try {
+      await fn();
+      update();
+    } catch (e) {
+      report(e instanceof Error ? e.message : "Request failed");
+    } finally {
+      wait(false);
+    }
+  }
+  async function send() {
+    const conversation =
+      thread ||
+      (
+        await api<Thread>("conversations", "POST", {
+          title: prompt.slice(0, 60),
+        })
+      ).id;
+    open(conversation);
+    const body = {
+      conversation,
+      project: threads.find((t) => t.id === conversation)?.project,
+      prompt,
+      steps: [{ agent, action }],
+    };
+    const json = JSON.stringify(body);
+    if (pending.current.body !== json)
+      pending.current = { body: json, key: crypto.randomUUID() };
+    await api("runs", "POST", body, pending.current.key);
+    pending.current = { key: "", body: "" };
+    write("");
+  }
+  const selected = agents.find((a) => a.id === agent);
+  return (
+    <>
+      <section className="df-panel df-info">
+        <h3>
+          {user.profile.displayName || user.wallet.slice(0, 8)} ·{" "}
+          {levels.join(" · ")}
+        </h3>
+        <button
+          className="df-outline"
+          disabled={busy}
+          onClick={() => perform(logout)}
+        >
+          Sign out
+        </button>
+        <button
+          className="df-outline"
+          disabled={busy}
+          onClick={() =>
+            perform(async () => {
+              await api("settings", "PATCH", { motion });
+              report("Motion preference saved");
+            })
+          }
+        >
+          Import local motion preference
+        </button>
+        <p role="status">
+          {error ||
+            (busy
+              ? "Saving…"
+              : !agents.length
+                ? "Loading agents…"
+                : "Private workspace")}
+        </p>
+        <select
+          aria-label="Agent"
+          value={agent}
+          onChange={(e) => select(e.target.value)}
+        >
+          {agents.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name} · {a.role}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label="Conversation"
+          value={thread}
+          onChange={(e) => {
+            setMessages([]);
+            open(e.target.value);
+          }}
+        >
+          <option value="">New conversation</option>
+          {threads
+            .filter((t) => !t.archived)
+            .map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+        </select>
+        {selected && (
+          <p>
+            AI · {selected.capabilities.find((c) => c.name === "chat")?.status}{" "}
+            · Specialist tools pending
+          </p>
+        )}
+        {messages.map((m) => (
+          <p key={m.id}>
+            <strong>{m.role}</strong> {m.content}
+          </p>
+        ))}
+        {runs
+          .filter((r) => r.conversation === thread && r.status === "RUNNING")
+          .map((r) => (
+            <p key={r.id}>{stream[r.id]}</p>
+          ))}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void perform(send);
+          }}
+        >
+          <textarea
+            aria-label="Message"
+            value={prompt}
+            maxLength={4000}
+            onChange={(e) => write(e.target.value)}
+          />
+          <select
+            aria-label="Action"
+            value={action}
+            onChange={(e) => mode(e.target.value)}
+          >
+            <option value="chat">AI response</option>
+            <option value="structured">Structured response</option>
+            <option value="context">Save context only</option>
+          </select>
+          <button
+            className="df-primary"
+            disabled={busy || !selected || !prompt.trim()}
+          >
+            Submit
+          </button>
+        </form>
+      </section>
+      <section className="df-panel df-info">
+        <h3>Run history</h3>
+        {runs.map((r) => (
+          <div className="df-row" key={r.id}>
+            <span>
+              {r.agent} · {r.status} · {r.progress}%
+            </span>
+            {(["COMPLETED", "FAILED", "CANCELLED", "EXPIRED"].includes(r.status)
+              ? []
+              : r.status === "WAITING_FOR_INPUT"
+                ? ["input", "cancel"]
+                : r.status === "WAITING_FOR_APPROVAL"
+                  ? ["approve", "cancel"]
+                  : ["WAITING_FOR_PROVIDER", "PAUSED"].includes(r.status)
+                    ? ["resume", "cancel"]
+                    : ["pause", "cancel"]
+            ).map((a) => (
+              <button
+                key={a}
+                disabled={busy}
+                onClick={() =>
+                  perform(() =>
+                    api(
+                      "runs/" + r.id + "/" + a,
+                      "POST",
+                      a === "input" ? { answer: prompt } : undefined,
+                    ),
+                  )
+                }
+              >
+                {a === "input" ? "Use message as input" : a}
+              </button>
+            ))}
+          </div>
+        ))}
+        <h3>Notifications</h3>
+        {notices.map((n) => (
+          <div className="df-row" key={n.id}>
+            {n.type}
+            {!n.seen && (
+              <button
+                onClick={() =>
+                  perform(() => api("notifications/" + n.id, "PATCH"))
+                }
+              >
+                Mark read
+              </button>
+            )}
+          </div>
+        ))}
+      </section>
+    </>
+  );
+}

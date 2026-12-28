@@ -1,3 +1,5 @@
+import { CorePanel } from "../core-panel";
+import { PiFire } from "react-icons/pi";
 import { SentinelCard, Security, LaunchTrading } from "./sentinel";
 import { floating } from "./screening";
 import {
@@ -68,6 +70,7 @@ import { indicators } from "./market";
 import { Market } from "./chart";
 const nav = [
   ["home", "Overview", LayoutDashboard],
+  ["prometheus", "PROMETHEUS", PiFire],
   ["my-agents", "My Agents", Bot],
   ["trading", "Trading Terminal", PiChartLine],
   ["mining", "Mining Center", Cpu],
@@ -939,6 +942,8 @@ function Section({
       <p>{copyPhase.createAnAgentToStartThisWorkspace}</p>
     );
   switch (page) {
+    case "prometheus":
+      return <CorePanel motion={s.motion} />;
     case "security":
       return <Security s={s} />;
     case "settings":
@@ -1099,59 +1104,63 @@ export function Demo() {
               ? copyPhase.commandCenter
               : nav.find((n) => n[0] === page)?.[1]}
           </h1>
-          <Badge />
-          <div className="df-clock">
-            <button
-              onClick={() =>
-                change((xDraft) => {
-                  const x = xDraft;
-                  x.paused = !x.paused;
-                  log(
-                    x,
-                    null,
-                    x.paused ? "Paused" : "Resumed",
-                    "Simulation clock",
-                  );
-                })
-              }
-            >
-              {s.paused ? copyPhase.resumeAll : copyPhase.pauseAll}
-            </button>
-            <select
-              aria-label={copyPhase.simulationSpeed}
-              value={s.speed}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                if (v === 1 || v === 2 || v === 5 || v === 10)
-                  void change((xDraft) => {
+          {page === "prometheus" ? <span>ASTER CORE</span> : <Badge />}
+          {page !== "prometheus" && (
+            <div className="df-clock">
+              <button
+                onClick={() =>
+                  change((xDraft) => {
                     const x = xDraft;
-                    x.speed = v;
-                  });
-              }}
-            >
-              {[1, 2, 5, 10].map((v) => (
-                <option value={v} key={v}>
-                  {v}×
-                </option>
-              ))}
-            </select>
-            <button
-              title={copyPhase.resetDemo}
-              aria-label={copyPhase.resetDemo}
-              onClick={() => recover()}
-            >
-              {copyPhase.resetIcon}
-            </button>
-          </div>
+                    x.paused = !x.paused;
+                    log(
+                      x,
+                      null,
+                      x.paused ? "Paused" : "Resumed",
+                      "Simulation clock",
+                    );
+                  })
+                }
+              >
+                {s.paused ? copyPhase.resumeAll : copyPhase.pauseAll}
+              </button>
+              <select
+                aria-label={copyPhase.simulationSpeed}
+                value={s.speed}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (v === 1 || v === 2 || v === 5 || v === 10)
+                    void change((xDraft) => {
+                      const x = xDraft;
+                      x.speed = v;
+                    });
+                }}
+              >
+                {[1, 2, 5, 10].map((v) => (
+                  <option value={v} key={v}>
+                    {v}×
+                  </option>
+                ))}
+              </select>
+              <button
+                title={copyPhase.resetDemo}
+                aria-label={copyPhase.resetDemo}
+                onClick={() => recover()}
+              >
+                {copyPhase.resetIcon}
+              </button>
+            </div>
+          )}
           <WalletButton />
-          <button className="df-primary" onClick={() => edit(undefined)}>
-            <Plus />
-            {copyPhase.createAgent}
-          </button>
+          {page !== "prometheus" && (
+            <button className="df-primary" onClick={() => edit(undefined)}>
+              <Plus />
+              {copyPhase.createAgent}
+            </button>
+          )}
         </header>
         <Section s={s} page={page} edit={edit} />
       </main>
-      {notice && (
+      {page !== "prometheus" && notice && (
         <div className="df-notice" role="status">
           {notice}
         </div>

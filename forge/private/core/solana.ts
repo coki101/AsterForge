@@ -35,7 +35,7 @@ export function endpoint(n: Network) {
 async function rpc(
   n: Network,
   method: string,
-  params: unknown[],
+  params: unknown[] | Record<string, unknown>,
   ttl = 10000,
 ): Promise<any> {
   const key = JSON.stringify([n, method, params]),
@@ -110,7 +110,7 @@ export async function read(n: Network, kind: string, key: string) {
     case "largest":
       return rpc(n, "getTokenLargestAccounts", [key]);
     case "metadata":
-      return rpc(n, "getAsset", [key]);
+      return rpc(n, "getAsset", { id: key });
     default:
       fail(404);
   }

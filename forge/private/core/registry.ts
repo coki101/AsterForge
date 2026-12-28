@@ -81,6 +81,7 @@ export const step = z.object({
   agent,
   action: z.enum(["context", "chat", "structured"]),
   after: z.array(z.number().int().min(0)).max(5).default([]),
+  needsInput: z.boolean().default(false),
   approval: z.boolean().default(false),
   whenContains: z.string().min(1).max(80).optional(),
 });
@@ -94,6 +95,7 @@ export const plan = z.object({
     .min(1)
     .max(5)
     .refine((a) => a.every((s, i) => s.after.every((n) => n < i))),
+  priority: z.number().int().min(0).max(5).default(0),
   delay: z.number().int().min(0).max(3600).default(0),
 });
 export type Plan = z.infer<typeof plan>;
@@ -124,8 +126,22 @@ export function connectors() {
         ["chat", "structured"],
       ),
     ),
-    ...["Phantom", "GitHub", "Solana RPC", "LangGraph", "Neon"].map((p) =>
-      connector(p, "CONFIGURED"),
+    connector("Phantom", "CLIENT_REQUIRED", [], ["signMessage"]),
+    connector("GitHub", "CONFIGURED", [], ["public repository metadata"]),
+    connector(
+      "Solana RPC",
+      "CONFIGURED",
+      [],
+      ["read", "prepare devnet/testnet"],
+    ),
+    connector("LangGraph", "CONFIGURED", [], ["routing", "tools"]),
+    connector(
+      "Neon",
+      env.DATABASE_URL?.includes(".neon.tech")
+        ? "CONFIGURED"
+        : "NOT_CONFIGURED",
+      ["DATABASE_URL"],
+      ["persistence"],
     ),
     connector("Helius", env.HELIUS_API_KEY ? "CONFIGURED" : "NOT_CONFIGURED", [
       "HELIUS_API_KEY",

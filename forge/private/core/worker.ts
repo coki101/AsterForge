@@ -61,13 +61,17 @@ async function ask({ job: j }: typeof state.State) {
       const reservation = await tx(db, async (c) => {
         await valid(c, j);
         await c.query("select id from users where id=$1 for update", [r.owner]);
-        const { n } = await one(
+        const { n, subtotal } = await one(
           c,
-          "select coalesce(sum(tokens),0) n from usage where owner=$1 and created>now()-interval '24 hours'",
-          [r.owner],
+          "select coalesce(sum(tokens),0) n,coalesce(sum(tokens) filter(where run=$2),0) subtotal from usage where owner=$1 and created>now()-interval '24 hours'",
+          [r.owner, r.id],
         );
         const cap = Number(env.AI_DAILY_TOKENS || 20000);
-        if (!Number.isSafeInteger(cap) || Number(n) + 6000 > cap)
+        if (
+          Number(subtotal) + 6000 > Number(env.AI_RUN_TOKENS || 12000) ||
+          !Number.isSafeInteger(cap) ||
+          Number(n) + 6000 > cap
+        )
           throw Error("Quota");
         return one(
           c,
@@ -115,6 +119,7 @@ const graph = new StateGraph(state)
     result: {
       output: {
         prompt: job.context.prompt,
+        answer: job.context.answer,
         dependencies: job.context.dependencies,
       },
     },
@@ -287,7 +292,14 @@ async function pump() {
           expireInSeconds: 120,
         },
       );
-    await boss.send("notification.send", {}, { singletonSeconds: 5 });
+    if (
+      (
+        await db.query(
+          "select 1 from aster.events where processed is null limit 1",
+        )
+      ).rowCount
+    )
+      await boss.send("notification.send", {}, { singletonSeconds: 5 });
   } catch {
     console.error("Dispatch delayed");
   } finally {

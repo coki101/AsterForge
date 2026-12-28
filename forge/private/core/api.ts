@@ -69,7 +69,7 @@ export function api(db: Pool, site: string) {
         res.setHeader("Access-Control-Allow-Credentials", "true");
         res.setHeader(
           "Access-Control-Allow-Headers",
-          "Content-Type, Idempotency-Key, Last-Event-ID",
+          "Content-Type, Idempotency-Key, Last-Event-ID, X-Aster-User",
         );
         res.setHeader(
           "Access-Control-Allow-Methods",
@@ -101,6 +101,8 @@ export function api(db: Pool, site: string) {
           req.headers["last-event-id"] || q.get("after") || "0",
         );
         const user = await tx(db, (c) => session(c, token));
+        if (q.has("owner") && q.get("owner") !== user.id)
+          fail(401, "Session changed");
         if (streams.size >= 100) fail(429, "Stream limit");
         streams.add(res);
         res.writeHead(200, {
@@ -174,6 +176,8 @@ export function api(db: Pool, site: string) {
             q,
           );
         const u = await session(c, token);
+        if (req.headers["x-aster-user"] && req.headers["x-aster-user"] !== u.id)
+          fail(401, "Session changed");
         limit(u.id, 120);
         if (method === "POST" && path === "auth/logout") next = "";
         return resource(
