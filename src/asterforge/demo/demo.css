@@ -1544,7 +1544,7 @@
 .df-eco-hue5 {
   --hue: #546af1;
 }
-.df .df-eco-split > svg {
+.df .df-eco-economy .df-eco-split > svg[aria-label] {
   width: 7em;
   height: 7em;
   transform: rotate(-90deg);
@@ -1631,4 +1631,36 @@
 }
 .df .df-eco-economy progress {
   appearance: none;
+}
+.df .df-eco-split circle {
+  transition: stroke-width 160ms ease;
+}
+.df .df-eco-split circle:hover {
+  stroke-width: 8;
+}
+.df .df-eco-split .df-eco-pairs > div::before {
+  content: "";
+  border-radius: 50%;
+  width: 0.6em;
+  height: 0.6em;
+  background: var(--segment);
+}
+.df-eco-split .df-eco-pairs span {
+  margin-right: auto;
+  padding-left: 0.3em;
+}
+.df-eco-split .df-eco-pairs > div:nth-child(1) {
+  --segment: #fbb457;
+}
+.df-eco-split .df-eco-pairs > div:nth-child(2) {
+  --segment: #64c4fb;
+}
+.df-eco-split .df-eco-pairs > div:nth-child(3) {
+  --segment: #c693ff;
+}
+.df-eco-split .df-eco-pairs > div:nth-child(4) {
+  --segment: #50e2af;
+}
+.df-eco-split .df-eco-pairs > div:nth-child(5) {
+  --segment: #a6a6b9;
 }
