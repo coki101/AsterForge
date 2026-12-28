@@ -1,6 +1,6 @@
 # Persistencia de ASTER CORE
 
-Destino identificado en Neon, AsterForge-review, PostgreSQL 17. Sin cambios remotos. DATABASE_URL alimenta el pool existente. DATABASE_DIRECT_URL se usa para migración y pg-boss. El servicio conserva 002.sql de Studio y 003-workspace.sql sigue separado.
+Destino identificado en Neon, AsterForge-review, PostgreSQL 17. Se aplicaron 004–009 en una transacción en neondb con las huellas SHA-256 de los archivos. Se conservaron las diez tablas de studio sin modificar ni importar sus cuentas. La API usa aster_web con permisos sobre tablas y secuencias de aster y solo lectura de migrations. Las futuras migraciones requieren una conexión de mantenimiento separada. DATABASE_URL alimenta el pool existente. DATABASE_DIRECT_URL se usa para migración y pg-boss. El servicio conserva 002.sql de Studio y 003-workspace.sql sigue separado.
 
 En forge/private, db:generate desde la raíz con un nombre crea el siguiente archivo SQL para edición. db:migrate aplica desde 004 por orden, bajo transacción y bloqueo, con huellas en aster.migrations. No modificar una migración aplicada. El worker administra aster_queue. Se requiere PostgreSQL 15 o superior.
 

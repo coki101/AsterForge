@@ -4,6 +4,9 @@ import { useEffect, useState, useRef } from "react";
 import { api, subscribe, useSession, logout, type User } from "./core-client";
 type Agent = {
   enabled: boolean;
+  worker: boolean;
+  quotes: boolean;
+  studio: boolean;
   id: string;
   name: string;
   role: string;
@@ -165,6 +168,7 @@ function Workspace({ user, motion,page,initialAgent }: View & { user: User }) {
     write("");
   }
   const selected = agents.find((a) => a.id === agent);
+  const ai = selected?.capabilities.some(c=>c.name==="chat" && c.status==="AVAILABLE") ?? false;
   return (
     <>
       {(!page || page==="settings") && <AccountPanel user={user} />}
@@ -216,7 +220,7 @@ function Workspace({ user, motion,page,initialAgent }: View & { user: User }) {
           ))}
         </select>
         {selected?.enabled ? <>
-        <EnginePanel key={agent} agent={agent} />
+        <EnginePanel key={agent} agent={agent} worker={selected.worker} quotes={selected.quotes} studio={selected.studio} ai={ai} />
         <select
           aria-label="Conversation"
           value={thread}
@@ -255,7 +259,7 @@ function Workspace({ user, motion,page,initialAgent }: View & { user: User }) {
                 .join("\n")}
             </p>
           ))}
-        <form
+        {selected.worker ? <form
           onSubmit={(e) => {
             e.preventDefault();
             void perform(send);
@@ -281,11 +285,11 @@ function Workspace({ user, motion,page,initialAgent }: View & { user: User }) {
           </select>
           <button
             className="df-primary"
-            disabled={busy || !selected || !prompt.trim()}
+            disabled={busy || !selected || !prompt.trim() || (!ai && action!=="context")}
           >
             Submit
           </button>
-        </form>
+        </form> : <p>Background runs are disabled. Direct tools remain available.</p>}
         </> : <p>{selected ? "Agent not configured" : "Loading…"}</p>}
         </>}
       </section>

@@ -14,4 +14,4 @@ Motores de 2–7 por solicitud expresa. No reiniciar su implementación. 4f7af22
 - GENESIS calcula asignaciones, prepara pools devnet, lee curvas y administra posiciones DAMM v2 existentes mediante instrucciones sin firmar.
 - HELIOS lee recibos y pesos, prepara depósito, retirada y claim en Devnet y distribuye cantidades teóricas por restos mayores.
 
-Continuar desde los controladores de core/engines.ts, core/protocols.ts, core/studio.ts, core/monitor.ts y el panel compartido. Consultar docs/pending.md antes de ampliar o validar. Sin migración remota. Completar la conexión de 1/7 antes de ampliar PROMETHEUS en 2/7.
+Continuar desde los controladores de core/engines.ts, core/protocols.ts, core/studio.ts, core/monitor.ts y el panel compartido. Consultar docs/pending.md antes de ampliar o validar. Migraciones 004–009 instaladas en el esquema aster. Configurados en Render la conexión de aplicación, el origen, los secretos y los cinco módulos de herramientas directas. Sin worker activo, Studio, modelos ni operaciones financieras. Completar la conexión de 1/7 antes de ampliar PROMETHEUS en 2/7.

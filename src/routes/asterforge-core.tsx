@@ -100,7 +100,7 @@ export default function Console(){
                 return <Link key={id} className="df-mini" to={"/app/"+path}>
                   {id==="prometheus"?<PiFire size={42}/>:<Portrait avatar={id.toUpperCase()}/>}
                   <span><b>{id.toUpperCase()}</b><small>{nav.find(n=>n[0]===path)?.[1]}</small>
-                  <small>{failed?"Unavailable":!system?"Connecting…":system.features[id]?"Enabled":"Not configured"}</small></span>
+                  <small>{failed?"Unavailable":!system?"Connecting…":system.configured && system.features[id]?"Direct tools":"Not configured"}</small></span>
                 </Link>
               })}
             </div>

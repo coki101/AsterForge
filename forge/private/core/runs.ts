@@ -10,7 +10,7 @@ export async function enqueue(
 ) {
   const input = plan.parse(value),
     request = id.parse(key);
-  if (input.steps.some(s => !enabled(s.agent))) fail(503);
+  if (process.env.WORKER_ENABLED !== "true" || input.steps.some(s => !enabled(s.agent))) fail(503);
   if (
     input.steps.some((s) => s.action === "inspect" || s.action === "snapshot")
   )

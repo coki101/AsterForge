@@ -27,6 +27,18 @@ async function body(req: IncomingMessage, max: number) {
   fail();
 }
 export function api(db: Pool | null, site: string) {
+  let readiness:Promise<boolean> | undefined;
+  let expires = 0;
+  function ready() {
+    if (!db) return false;
+    if (!readiness || Date.now() >= expires) {
+      expires = Date.now()+60000;
+      readiness = db.query("select count(*)=6 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql')")
+        .then(result=>result.rows[0]?.ready===true)
+        .catch(()=>false);
+    }
+    return readiness;
+  }
   const origins = new Set([
     site,
     ...(env.ALLOWED_ORIGINS || "")
@@ -85,7 +97,7 @@ export function api(db: Pool | null, site: string) {
           return send({
             version: 1,
             commit: env.RENDER_GIT_COMMIT,
-            configured: !!db,
+            configured: await ready(),
             features: features(),
             identity: publicConfig(env.ASTERFORGE_X_URL),
             modules,

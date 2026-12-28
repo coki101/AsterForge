@@ -24,7 +24,7 @@ export function pool(migration = false) {
     ssl: ["localhost", "127.0.0.1"].includes(u.hostname)
       ? false
       : { rejectUnauthorized: true },
-    options: "-c search_path=studio",
+    options: "-c search_path=aster",
     max: 5,
     connectionTimeoutMillis: 10000,
     statement_timeout: 10000,

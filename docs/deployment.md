@@ -6,6 +6,6 @@ Render tiene publicación automática por commit en feature/asterforge-design-sy
 
 El comando de compilación es `npm ci --include=dev --ignore-scripts && npm run build`. Incluye dependencias privadas. El arranque existente es `node scripts/static-server.mjs --host 0.0.0.0 --port "$PORT" --dir build --disable-telemetry --reject-prefix /api --reject-prefix /server_info`. La ruta v1 se procesa antes del bloqueo genérico.
 
-Configurar en servidor DATABASE_URL, DATABASE_DIRECT_URL, SESSION_SECRET y CREDENTIAL_ENCRYPTION_KEY. Aplicar las migraciones documentadas antes de activar acceso privado. Usar npm run start:worker con WORKER_ENABLED=true en infraestructura disponible. No se inicia el worker durante la compilación. Activar solo módulos con sus dependencias listas. Mantener los cuatro controles financieros en false.
+El servidor web tiene DATABASE_URL, SESSION_SECRET y CREDENTIAL_ENCRYPTION_KEY. Reservar DATABASE_DIRECT_URL para migraciones y ejecución del worker con los permisos necesarios para aster_queue. Usar npm run start:worker con WORKER_ENABLED=true en infraestructura disponible. No se inicia el worker durante la compilación. Activar solo módulos con sus dependencias listas. Mantener los cuatro controles financieros en false.
 
 Para recuperar la versión anterior usar el despliegue de 90e3d3b o la referencia recovery/production-90e3d3b. Revertir por commit, sin restablecer datos.

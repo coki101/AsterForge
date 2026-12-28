@@ -102,6 +102,9 @@ export const agents = () =>
       c = config(id);
     return {
       id, enabled: enabled(id),
+      worker: env.WORKER_ENABLED === "true",
+      studio: enabled("build_studio"),
+      quotes: !!env.JUPITER_API_KEY,
       name: id.toUpperCase(),
       role,
       module,
@@ -110,7 +113,7 @@ export const agents = () =>
         {
           name: "chat",
           status:
-            c.provider && c.model && configured(c.provider)
+            env.WORKER_ENABLED === "true" && c.provider && c.model && configured(c.provider)
               ? "AVAILABLE"
               : "NOT_CONFIGURED",
         },
@@ -124,7 +127,7 @@ export const agents = () =>
               "product architecture",
               "opportunity discovery",
             ].includes(name)
-              ? c.provider && c.model && configured(c.provider)
+              ? env.WORKER_ENABLED === "true" && c.provider && c.model && configured(c.provider)
                 ? "AVAILABLE"
                 : "NOT_CONFIGURED"
               : capability(name),

@@ -406,6 +406,7 @@ export async function engines(
       });
     }
     case "POST markets/alerts":
+      if (env.WORKER_ENABLED !== "true") fail(503);
       return alert(c, owner, b);
     case "GET markets/alerts":
       return (
