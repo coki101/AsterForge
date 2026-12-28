@@ -1,3 +1,4 @@
+import { organizations } from "./organizations.ts";
 import { append, revisions } from "./domain.ts";
 import { z } from "zod";
 import { emit, one, fail, updateProfile, env, type DB } from "./db.ts";
@@ -49,7 +50,38 @@ export async function resource(
   const owner = u.id,
     [group, key, action] = path.split("/"),
     route = method + " " + path;
+  if (["organizations", "roles"].includes(group))
+    return organizations(c, u, method, path, b);
+  if (route === "DELETE auth/others")
+    return {
+      revoked: (
+        await c.query("delete from sessions where owner=$1 and id<>$2", [
+          owner,
+          u.device,
+        ])
+      ).rowCount,
+    };
+  if (group === "files" && method === "PATCH")
+    return one(
+      c,
+      "update files set name=$3 where id=$1 and owner=$2 returning *",
+      [
+        id.parse(key),
+        owner,
+        z
+          .string()
+          .regex(/^[\w .-]{1,120}$/)
+          .parse(b.name),
+      ],
+    );
   switch (route) {
+    case "GET runs/partials":
+      return (
+        await c.query(
+          "select id,run,partial_text from tasks where owner=$1 and partial_text<>'' order by created desc limit 50",
+          [owner],
+        )
+      ).rows;
     case "GET users":
     case "GET auth/session":
       return u;
@@ -132,7 +164,7 @@ export async function resource(
         "update users set roles=array_append(roles,'Creator') where id=$1 and not ('Creator'=any(roles))",
         [owner],
       );
-      await append(c, owner, {
+      await append(c, row.owner, {
         kind: "project_versions",
         key: "project",
         project: row.id,
@@ -319,7 +351,7 @@ export async function resource(
     if (method === "GET" && !action)
       return one(
         c,
-        "select * from projects where id=$2 and (owner=$1 or exists(select from members where project=$2 and member=$1))",
+        "select * from projects where id=$2 and (owner=$1 or exists(select from members where project=$2 and member=$1) or exists(select from organization_projects l join organization_members m on l.org=m.org where l.project=$2 and m.member=$1 and m.accepted))",
         args,
       );
     if (method === "GET" && action === "versions")
@@ -333,16 +365,16 @@ export async function resource(
     if (method === "PATCH") {
       const row = await one(
         c,
-        "update projects set title=$3 where owner=$1 and id=$2 returning *",
+        "update projects set title=$3 where id=$2 and (owner=$1 or exists(select from organization_projects l join organization_members m on l.org=m.org where l.project=$2 and m.member=$1 and m.accepted and m.role in ('Editor','Admin'))) returning *",
         [...args, title.parse(b.title)],
       );
-      await append(c, owner, {
+      await append(c, row.owner, {
         kind: "project_versions",
         key: "project",
         project: row.id,
         body: { title: row.title, ...row.body },
       });
-      await emit(c, owner, "project.updated", { id: key }, key);
+      await emit(c, row.owner, "project.updated", { id: key }, key);
       return row;
     }
   }

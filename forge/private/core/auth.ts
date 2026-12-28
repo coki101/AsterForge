@@ -17,6 +17,7 @@ export async function challenge(c: DB, origin: string, input: unknown) {
     nonce = randomBytes(24).toString("hex"),
     key = randomUUID();
   const expires = new Date(Date.now() + 300000);
+  const issuedAt = new Date().toISOString();
   const message = [
     new URL(origin).host + " wants you to sign in with your Solana account:",
     wallet,
@@ -27,7 +28,7 @@ export async function challenge(c: DB, origin: string, input: unknown) {
     "Version: 1",
     "Chain ID: solana:mainnet",
     "Nonce: " + nonce,
-    "Issued At: " + new Date().toISOString(),
+    "Issued At: " + issuedAt,
     "Expiration Time: " + expires.toISOString(),
   ].join("\n");
   await c.query("insert into challenges values($1,$2,$3,$4,$5)", [
@@ -37,7 +38,21 @@ export async function challenge(c: DB, origin: string, input: unknown) {
     message,
     expires,
   ]);
-  return { id: key, message };
+  return {
+    id: key,
+    message,
+    input: {
+      domain: new URL(origin).host,
+      address: wallet,
+      statement: message[3],
+      uri: origin,
+      version: "1",
+      chainId: "solana:mainnet",
+      nonce,
+      issuedAt,
+      expirationTime: expires.toISOString(),
+    },
+  };
 }
 export const cookieName =
   env.NODE_ENV === "production" ? "__Host-aster" : "aster";

@@ -1,3 +1,4 @@
+import { phantom, watchWallets } from "../standard-wallet";
 import { restore, logout, signIn, useSession } from "../core-client";
 import { useEffect, useState } from "react";
 import { PiWallet } from "react-icons/pi";
@@ -18,6 +19,8 @@ type Provider = {
   removeListener(name: string, fn: (key?: Key) => void): void;
 };
 function injected() {
+  const standard = phantom();
+  if (standard) return standard;
   const host = window as Window & {
     phantom?: { solana?: Provider };
     solana?: Provider;
@@ -31,6 +34,8 @@ const readKey = (key?: Key) => {
 };
 export function WalletButton() {
   const user = useSession();
+  const [revision, refresh] = useState(0);
+  useEffect(() => watchWallets(() => refresh((n) => n + 1)), []);
   const [address, set] = useState(""),
     [open, show] = useState(false),
     [busy, wait] = useState(false),
@@ -61,7 +66,7 @@ export function WalletButton() {
       provider.removeListener("connect", update);
       provider.removeListener("disconnect", clear);
     };
-  }, []);
+  }, [revision]);
   useEffect(() => {
     if (!address || !open) return undefined;
     let disposed = false;
@@ -92,7 +97,7 @@ export function WalletButton() {
     try {
       await signIn(
         key,
-        (b) => provider.signMessage(b),
+        (b, input) => provider.signMessage(b, input),
         () => readKey(provider.publicKey) === key,
       );
       tell("Signed in to Aster Core");

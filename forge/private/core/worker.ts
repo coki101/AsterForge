@@ -32,6 +32,16 @@ const valid = async (c: DB, j: Job) =>
   );
 async function ask({ job: j }: typeof state.State) {
   const { r, spec, context } = j;
+  if (j.t.response_ready)
+    return {
+      result: {
+        output: { text: j.t.partial_text },
+        model: j.t.partial_model,
+        usage: j.t.usage,
+      },
+    };
+  let partial: string = j.t.partial_text;
+
   const ctrl = new AbortController(),
     signal = AbortSignal.any([ctrl.signal, AbortSignal.timeout(60000)]);
   const watch = setInterval(
@@ -89,16 +99,37 @@ async function ask({ job: j }: typeof state.State) {
           (delta) =>
             tx(db, async (c) => {
               await valid(c, j);
+              const saved = await one(
+                c,
+                "update tasks set partial_text=partial_text||$2,partial_model=$3 where id=$1 and lease=$4 and length(partial_text)+length($2)<=32000 returning partial_text",
+                [j.t.id, delta, model, j.lease],
+              );
+              partial = saved.partial_text;
               await emit(
                 c,
                 r.owner,
                 "agent.delta",
-                { run: r.id, task: j.t.id, attempt: j.lease, delta },
+                {
+                  run: r.id,
+                  task: j.t.id,
+                  attempt: j.lease,
+                  delta,
+                  offset: partial.length - delta.length,
+                },
                 r.project,
                 r.id,
               );
             }),
+          partial,
         );
+        if (spec.action === "chat")
+          await tx(db, async (c) => {
+            await valid(c, j);
+            await c.query(
+              "update tasks set response_ready=true,usage=$2 where id=$1 and lease=$3",
+              [j.t.id, result.usage, j.lease],
+            );
+          });
         await db.query("update aster.usage set tokens=$1 where id=$2", [
           result.usage.totalTokens ?? 6000,
           reservation.id,
@@ -176,7 +207,7 @@ async function finish(c: DB, j: Job, result?: Result, failed = false) {
   }
   const { output, usage, provider, model } = result;
   await c.query(
-    "update tasks set output=$2,usage=$3,status='COMPLETED',lease=null where id=$1",
+    "update tasks set output=$2,usage=$3,status='COMPLETED',partial_text='',response_ready=false,lease=null where id=$1",
     [t.id, output, usage],
   );
   if (!output.skipped) {

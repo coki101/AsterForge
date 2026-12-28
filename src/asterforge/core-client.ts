@@ -1,8 +1,10 @@
+import type { SolanaSignInInput } from "@solana/wallet-standard-features";
 import { useSyncExternalStore } from "react";
 const root =
   (import.meta.env.VITE_API_ORIGIN || "").replace(/\/$/, "") + "/api/v1/";
 export type User = {
   id: string;
+  device: string;
   wallet: string;
   roles: string[];
   profile: { displayName?: string };
@@ -11,7 +13,13 @@ export type User = {
 export type CoreEvent = {
   id: string;
   type: string;
-  data: { run?: string; delta?: string; attempt?: string };
+  data: {
+    run?: string;
+    delta?: string;
+    task?: string;
+    offset?: number;
+    attempt?: string;
+  };
 };
 let current: User | null = null,
   epoch = 0;
@@ -91,18 +99,24 @@ export function logout() {
 }
 export function signIn(
   wallet: string,
-  sign: (b: Uint8Array) => Promise<{ signature: Uint8Array }>,
+  sign: (
+    b: Uint8Array,
+    input: SolanaSignInInput,
+  ) => Promise<{ signature: Uint8Array }>,
   active: () => boolean,
 ) {
   const version = ++epoch;
   publish(null);
   return serialize(async () => {
-    const ch = await api<{ id: string; message: string }>(
-      "auth/challenge",
-      "POST",
-      { wallet },
+    const ch = await api<{
+      id: string;
+      message: string;
+      input: SolanaSignInInput;
+    }>("auth/challenge", "POST", { wallet });
+    const { signature } = await sign(
+      new TextEncoder().encode(ch.message),
+      ch.input,
     );
-    const { signature } = await sign(new TextEncoder().encode(ch.message));
     if (!active() || version !== epoch) throw Error("Wallet changed");
     const user = await api<User>("auth/verify", "POST", {
       id: ch.id,

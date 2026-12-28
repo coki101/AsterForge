@@ -46,7 +46,9 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
   const [error, report] = useState(""),
     [busy, wait] = useState(false),
     [revision, refresh] = useState(0);
-  const [stream, display] = useState<Record<string, string>>({});
+  const [stream, display] = useState<
+    Record<string, { run: string; text: string }>
+  >({});
   const [levels, permissions] = useState(["AUTHENTICATED"]);
   const [action, mode] = useState("chat");
   const pending = useRef({ key: "", body: "" });
@@ -63,11 +65,14 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
     const timer = setInterval(holdings, 60000);
     const stop = subscribe(user.id, (e) => {
       if (e.type === "agent.delta" && e.data.run) {
-        const run = e.data.run;
-        display((prev) => ({
-          ...prev,
-          [run]: ((prev[run] || "") + e.data.delta).slice(-8000),
-        }));
+        const run = e.data.run,
+          task = e.data.task || run,
+          offset = e.data.offset ?? 0;
+        display((prev) => {
+          const text = prev[task]?.text || "";
+          if (offset !== text.length) return prev;
+          return { ...prev, [task]: { run, text: text + e.data.delta } };
+        });
       } else update();
     });
     return () => {
@@ -78,15 +83,25 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
   useEffect(() => {
     let alive = true;
     const load = async () => {
-      const [list, history, alerts, rows] = await Promise.all([
+      const [list, history, alerts, rows, partials] = await Promise.all([
         api<Thread[]>("conversations"),
         api<Run[]>("runs"),
         api<Notice[]>("notifications"),
+        api<{ id: string; run: string; partial_text: string }[]>(
+          "runs/partials",
+        ),
         thread
           ? api<Message[]>("messages?conversation=" + thread)
           : Promise.resolve([] as Message[]),
       ]);
       if (alive) {
+        display((prev) => {
+          const next = { ...prev };
+          for (const p of partials)
+            if ((prev[p.id]?.text.length || 0) <= p.partial_text.length)
+              next[p.id] = { run: p.run, text: p.partial_text };
+          return next;
+        });
         setThreads(list);
         setRuns(history);
         setNotices(alerts);
@@ -212,9 +227,14 @@ function Workspace({ user, motion }: { user: User; motion: boolean }) {
           </p>
         ))}
         {runs
-          .filter((r) => r.conversation === thread && r.status === "RUNNING")
+          .filter((r) => r.conversation === thread && r.status !== "COMPLETED")
           .map((r) => (
-            <p key={r.id}>{stream[r.id]}</p>
+            <p key={r.id}>
+              {Object.values(stream)
+                .filter((x) => x.run === r.id)
+                .map((x) => x.text)
+                .join("\n")}
+            </p>
           ))}
         <form
           onSubmit={(e) => {
