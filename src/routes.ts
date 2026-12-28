@@ -5,9 +5,12 @@ import {
   route,
 } from "@react-router/dev/routes";
 
+const local = process.env.NODE_ENV !== "production";
 export default [
   // Public AsterForge experience and its dedicated workspace shell.
   index("routes/asterforge-public.tsx"),
+
+  ...(!local ? [route("app/:section?", "routes/asterforge-core.tsx"), route("*","routes/asterforge-redirect.tsx")] : [
   route("design-system", "routes/asterforge-design-system.tsx"),
   route("app", "routes/asterforge-app-layout.tsx", [
     route(":section", "routes/asterforge-app-section.tsx"),
@@ -40,7 +43,9 @@ export default [
       route("verification", "routes/verification-settings.tsx"),
       route("conversation-limits", "routes/conversation-limits-settings.tsx"),
       route("runtime", "routes/runtime-settings.tsx"),
-      route("app", "routes/app-settings.tsx"),
+      ...(!local ? [route("app/:section?", "routes/asterforge-core.tsx"), route("*","routes/asterforge-redirect.tsx")] : [
+  route("design-system", "routes/asterforge-design-system.tsx"),
+  route("app", "routes/app-settings.tsx"),
       route("experimental", "routes/experimental-settings.tsx"),
       route("secrets", "routes/secrets-settings.tsx"),
     ]),
@@ -64,4 +69,5 @@ export default [
     // Unknown URLs (including /settings/<x>) render inside the app shell.
     route("*", "routes/not-found.tsx"),
   ]),
+]),
 ] satisfies RouteConfig;

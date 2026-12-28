@@ -1,0 +1,116 @@
+import {useEffect,useState} from "react";
+import {Link,NavLink,useParams,Navigate} from "react-router";
+import {PiFire,PiShieldCheck,PiSidebar,PiChartLine} from "react-icons/pi";
+import {Bot,LayoutDashboard,Cpu,Rocket,Wallet,Activity,Settings2,Home,Menu} from "#/asterforge/icons";
+import {Brand,Portrait} from "#/asterforge/demo/common";
+import {copyPhase} from "#/asterforge/demo/copyPhase";
+import {WalletButton} from "#/asterforge/demo/wallet";
+import {CorePanel} from "#/asterforge/core-panel";
+import {api} from "#/asterforge/core-client";
+import {ASTERFORGE_CONFIG} from "#/asterforge/public-config";
+const nav = [
+  ["home", "Overview", LayoutDashboard],
+  ["prometheus", "PROMETHEUS", PiFire],
+  ["my-agents", "My Agents", Bot],
+  ["trading", "Trading Terminal", PiChartLine],
+  ["mining", "Mining Center", Cpu],
+  ["launchpad", "Launchpad", Rocket],
+  ["security", "Security Center", PiShieldCheck],
+  ["treasury", "Treasury", Wallet],
+  ["activity", "Activity", Activity],
+  ["settings", "Settings", Settings2],
+] as const;
+
+const routes:Record<string,string> = {prometheus:"prometheus", trading:"nexus",mining:"helios",launchpad:"genesis",security:"sentinel",treasury:"nexus"};
+type System = {configured:boolean;features:Record<string,boolean>};
+export default function Console(){
+  const {section:page="home"}=useParams();
+  const [menu,setMenu]=useState(false),[fold,setFold]=useState(false);
+  const [system,setSystem]=useState<System|null>(),[failed,fail]=useState(false);
+  useEffect(()=>{void api<System>("system").then(setSystem).catch(()=>fail(true))},[]);
+  if(!nav.some(([slug])=>slug===page)) return <Navigate to="/app/home" replace/>;
+  const agent=routes[page];
+  const navItems = nav.map(([key, label, Icon]) => (
+    <NavLink
+      key={key}
+      to={"/app/" + key}
+      title={label}
+      onClick={() => setMenu(false)}
+    >
+      <Icon />
+      <span>{label}</span>
+    </NavLink>
+  ));
+  return (
+    <div
+      className="df df-shell"
+      data-menu={menu}
+      data-fold={fold}
+      data-motion="true"
+    >
+      <aside>
+        <Brand />
+        {navItems.slice(0, -1)}
+        <footer>
+          {navItems.at(-1)}
+          <Link to="/" title={copyPhase.backToHome}>
+            <Home />
+            <span>{copyPhase.backToHome}</span>
+          </Link>
+        </footer>
+      </aside>
+      {menu && (
+        <button
+          className="df-shade"
+          aria-label={copyPhase.closeMenu}
+          onClick={() => setMenu(false)}
+        />
+      )}
+      <main key={page} className={page === "home" ? "df-home" : "df-inner"}>
+        <header>
+          <button
+            className="df-menu"
+            aria-label={copyPhase.menu}
+            onClick={() => setMenu(true)}
+          >
+            <Menu />
+          </button>
+          <button
+            className="df-fold"
+            aria-label={copyPhase.toggleSidebar}
+            onClick={() => setFold(!fold)}
+          >
+            <PiSidebar />
+          </button>
+          <h1>
+            {page === "home"
+              ? copyPhase.commandCenter
+              : nav.find((n) => n[0] === page)?.[1]}
+          </h1>
+
+          <span>ASTER CORE</span>
+          {system?.configured && <WalletButton/>}
+        </header>
+        {(!agent || !system?.features[agent]) && page!=="settings" && page!=="activity" && (
+          <section className="df-panel df-info">
+            <h3>{agent ? agent.toUpperCase() : "Agent directory"}</h3>
+            <div className="df-grid">
+              {ASTERFORGE_CONFIG.platform.agents.map(id=>{
+                const path=Object.keys(routes).find(key=>routes[key]===id)!;
+                return <Link key={id} className="df-mini" to={"/app/"+path}>
+                  {id==="prometheus"?<PiFire size={42}/>:<Portrait avatar={id.toUpperCase()}/>}
+                  <span><b>{id.toUpperCase()}</b><small>{nav.find(n=>n[0]===path)?.[1]}</small>
+                  <small>{failed?"Unavailable":!system?"Connecting…":system.features[id]?"Enabled":"Not configured"}</small></span>
+                </Link>
+              })}
+            </div>
+          </section>
+        )}
+        {system?.configured ? <CorePanel key={page} page={page} initialAgent={agent} motion={true}/> :
+          <section role="status" className="df-panel df-info"><h3>Private workspace</h3>
+            <p>{failed?"ASTER CORE is unavailable.":system?"Sign-in and saved activity require server configuration.":"Connecting to ASTER CORE…"}</p>
+          </section>}
+      </main>
+    </div>
+  )
+}

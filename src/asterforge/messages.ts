@@ -1,5 +1,6 @@
 /** English interface catalogue for the AsterForge routes, independent of the Canvas locale. */
 export const copyText = {
+  operationsCenter: "AsterForge operations center",
   executeWithOpenhands: "Execute with OpenHands",
   onlyRestrictedToolFreeDockerProfilesWithConfirmationEnabledNative:
     "Only restricted, tool-free Docker profiles with confirmation enabled. Native profile owns model parameters and iteration limits.",

@@ -1,6 +1,6 @@
 # OpenHands — integración fase 4
 
-Se conserva OpenHands Agent Canvas 1.57.0 y SDK TypeScript 1.73.1 (Agent Server fijado a 1.73.1 en config/defaults.json). Se reutilizan AgentProfilesService, ProfilesService, SettingsService, AgentServerConversationService, ConversationClient y EventService. No hay endpoints de OpenHands inventados ni servicio paralelo. `forge/private/engine.ts`, `forge/private/service.mjs`, `forge/companion`, `forge/isolate` y el Studio anterior permanecen intactos. La nueva interfaz utiliza la sesión del backend activo en Canvas.
+Se conserva OpenHands Agent Canvas 1.57.0 y SDK TypeScript 1.73.1 (Agent Server fijado a 1.73.1 en config/defaults.json). Se reutilizan AgentProfilesService, ProfilesService, SettingsService, AgentServerConversationService, ConversationClient y EventService. No hay endpoints de OpenHands inventados ni servicio paralelo. `forge/private/engine.ts`, `forge/private/service.mjs`, `forge/isolate` se conservan. Canvas es local. El worker de producción usa core/studio.ts y private/engine.ts con aislamiento obligatorio.
 
 ## Configuración local
 1. Instala Node 24, uv y Docker Desktop / Docker Engine. Ejecuta `npm ci` y `npm run dev` según README y config/defaults.json. Configura un **Agent Server local que anuncie runtime Docker**, no el runtime host.

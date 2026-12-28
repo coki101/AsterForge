@@ -1,0 +1,17 @@
+# Continuidad de AsterForge
+
+## Consolidación sobre main
+
+Base publicada 90e3d3b. Se integra el trabajo previo de feature/asterforge-design-system con main f947de6. Se conserva recovery/production-90e3d3b en GitHub. Las ramas antiguas quedan como referencias históricas. Se retiran el Studio web duplicado, el servidor de contraseñas y las capturas antiguas. Canvas queda disponible para desarrollo. El frontend comparte origen con la API v1. El directorio muestra configuración, sin atribuir actividad a un agente.
+
+## Estado recuperado en código
+
+Motores de 2–7 por solicitud expresa. No reiniciar su implementación. 4f7af22 añade sesiones nativas, roles por organización y recuperación de texto. 1b21d5c integra perfiles, archivos, dispositivos, modelos Zod, conectores y worker remoto.
+
+- PROMETHEUS integra proyectos, ideas, fuentes, planes multiagente, comunidad y tareas de Studio. La investigación es evidencia preliminar.
+- SENTINEL inspecciona autoridades SPL, cuentas mayores, balances, delegados y último commit de un repositorio público.
+- NEXUS usa precios, cotizaciones, alertas, estrategia condicional, cartera y síntesis con Sentinel.
+- GENESIS calcula asignaciones, prepara pools devnet, lee curvas y administra posiciones DAMM v2 existentes mediante instrucciones sin firmar.
+- HELIOS lee recibos y pesos, prepara depósito, retirada y claim en Devnet y distribuye cantidades teóricas por restos mayores.
+
+Continuar desde los controladores de core/engines.ts, core/protocols.ts, core/studio.ts, core/monitor.ts y el panel compartido. Consultar docs/pending.md antes de ampliar o validar. Sin migración remota. Completar la conexión de 1/7 antes de ampliar PROMETHEUS en 2/7.

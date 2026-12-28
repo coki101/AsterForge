@@ -2336,6 +2336,7 @@ export default function AsterForgeAppSection() {
   const segment = location.pathname.split("/").filter(Boolean).at(-1) || "home";
   switch (segment) {
     case "home":
+    case "workspace":
       return <HomeView />;
     case "command-center":
       return <CommandCenterView />;

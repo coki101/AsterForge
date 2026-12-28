@@ -744,6 +744,8 @@ export function startStaticServer(config) {
 
   const ollama = createOllamaGateway({ sessionApiKey: config.sessionApiKey, basePath });
   const workspace = createWorkspaceGateway({ sessionApiKey: config.sessionApiKey, basePath });
+  const hosted = process.env.RENDER === "true" || process.env.ASTERFORGE_SERVER === "true";
+  let core;
   const server = createServer((req, res) => {
     if (isForeignLoopbackRequest(req, host)) {
       res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
@@ -751,7 +753,16 @@ export function startStaticServer(config) {
       return;
     }
     const url = req.url ?? "/";
-    if (workspace(req, res) || ollama(req, res)) return;
+    if (hosted && url.startsWith("/api/v1/")) {
+      core ??= import("../forge/private/service.mjs");
+      void core.then(m => m.serve(req,res)).catch((error) => {
+        console.error("ASTER CORE unavailable", error.code || error.name);
+        if (!res.headersSent) res.writeHead(503, {"Content-Type":"application/json"});
+        res.end('{"error":"Service unavailable"}');
+      });
+      return;
+    }
+    if (!hosted && (workspace(req, res) || ollama(req, res))) return;
     if (marsWeb?.handleHttp(req, res)) return;
     const backend = route(url);
     if (backend) {

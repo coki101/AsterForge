@@ -1,82 +1,9 @@
-# Agent Canvas architecture
+# Arquitectura de AsterForge
 
-Agent Canvas is a React and TypeScript frontend for running and monitoring OpenHands agents across local, remote, and hosted environments. It is adapted from the OpenHands frontend to talk directly to the OpenHands Agent Server and related automation services.
+React Router sirve la portada y /app/:section desde src/routes/asterforge-public.tsx y asterforge-core.tsx. La identidad pública se genera en src/asterforge/public-config.ts a partir de token-config.ts. El perfil de X solo aparece con URL válida. El laboratorio local requiere VITE_PAPER_TRADING=true y modo de desarrollo. Ni sus balances ni su historial alimentan ASTER CORE.
 
-## System boundaries
+scripts/static-server.mjs sirve build y deriva /api/v1 al servicio Node de forge/private. Las rutas públicas system, agents y providers informan de configuración. Las rutas privadas requieren PostgreSQL y un secreto válido. Wallet Standard y Phantom firman un desafío. El servidor comprueba la firma y mantiene una sesión revocable por dispositivo.
 
-Agent Canvas is responsible for:
+core/resources.ts aplica permisos y activación de módulos. core/organizations.ts gestiona miembros y roles. core/models.ts y domain.ts validan y versionan registros. core/runs.ts crea planes y core/worker.ts ejecuta LangGraph mediante pg-boss. Los fragmentos se recuperan mediante eventos y runs/partials. La continuación generativa puede variar. El almacenamiento externo requiere un bucket privado.
 
-- Rendering the agent conversation, terminal, browser, files, settings, and automation UI.
-- Managing frontend state for conversations, backend selection, settings, profiles, and local metadata.
-- Translating UI actions into OpenHands Agent Server API calls.
-- Packaging the UI both as a standalone app and as library entrypoints for host applications.
-
-Agent Canvas is not responsible for:
-
-- Executing agent actions directly.
-- Providing the sandbox or workspace isolation layer.
-- Hosting LLM provider credentials outside the configured backend.
-- Running scheduled or event-triggered automations without an automation backend.
-
-## Runtime services
-
-The primary backend is the [OpenHands Agent Server](https://github.com/OpenHands/software-agent-sdk/tree/main/openhands-agent-server/openhands/agent_server). Agent Canvas can connect to one or more Agent Server instances and switch between them from the UI.
-
-Optional runtime services include:
-
-- An ingress service that routes frontend, Agent Server, and automation traffic behind one local origin.
-- An Automation Server for scheduled or event-triggered agent runs.
-- OpenHands Cloud APIs for hosted sandbox and organization workflows.
-
-Agent Canvas stack launchers expose runtime service information through the backend `/server_info.runtime_services` field. The frontend forwards that backend-provided information into new conversations as an agent context suffix so agents can use the correct URLs instead of guessing ports.
-
-## Frontend modules
-
-The most important source areas are:
-
-- `src/api/`: service adapters for Agent Server, cloud, settings, git, skills, automations, and backend registry behavior.
-- `src/components/`: route and feature UI, including conversation, chat, browser, files, settings, backend, automation, and onboarding components.
-- `src/hooks/`: reusable React Query, state, and feature hooks.
-- `src/stores/`: Zustand state stores for conversation and UI state.
-- `src/i18n/`: translation resources and generated bundles.
-- `src/mocks/`: MSW handlers for mock-mode development and tests.
-- `bin/` and `scripts/`: CLI and development stack launchers.
-
-## Runtime modes
-
-Agent Canvas supports several modes:
-
-| Mode | Purpose |
-|---|---|
-| `npm run dev` | Starts the full local stack directly on the host: agent-server and automation backend via `uvx`, the Vite dev server, and an ingress proxy. The agent has host filesystem access; use only in trusted environments. |
-| `npm run dev:minimal` | Starts just the agent-server plus Vite dev server, without the automation backend. |
-| `npm run dev:static` | Same as `dev`, but serves a production build of the frontend instead of the Vite dev server. |
-| `npm run dev:mock` | Runs the frontend against MSW mocks for UI development and tests. |
-| `npm run build` | Builds the standalone application. |
-| `npm run build:lib` | Builds library entrypoints for embedding Agent Canvas components. |
-
-## Packaging and distribution
-
-The npm package is `@openhands/agent-canvas`. The package exposes:
-
-- The `agent-canvas` binary for launching a local stack.
-- A standalone app build.
-- Library entrypoints for browser, conversation, files, settings, sidebar, terminal, and i18n modules.
-
-Tagged releases are published through the `Publish to npm` GitHub Actions workflow using npm trusted publishing and provenance.
-
-## Quality gates
-
-The main CI workflow installs dependencies with `npm ci` and runs:
-
-- Typecheck, ESLint, and Prettier through `npm run lint`.
-- Unit and component tests through `npm test`.
-- Standalone app build through `npm run build`.
-- Library build through `npm run build:lib`.
-- Package verification through `npm pack --dry-run`.
-
-Additional workflows run optional live end-to-end QA.
-
-## Security posture
-
-Local operation can give agents access to user workspaces. The README and self-hosting guide call out this risk and recommend Docker sandbox mode for laptop usage. Self-hosted deployments should use normal server hardening practices, authentication, HTTPS, firewall rules, and careful workspace scoping.
+Canvas y Ollama quedan para desarrollo. Studio reutiliza el cliente de OpenHands en un servidor aislado. No se exponen servidores locales a través del servicio público.

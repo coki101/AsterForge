@@ -10,6 +10,7 @@ import {
 } from "./icons";
 export const moduleArtwork = {
   home: "Home",
+  workspace: "Dashboard",
   "command-center": "Command Center",
   "neural-chat": "Neural Chat",
   "agent-builder": "Agent Builder",
@@ -22,6 +23,7 @@ export type ModuleArtwork = keyof typeof moduleArtwork;
 
 const symbols = {
   home: LayoutDashboard,
+  workspace: LayoutDashboard,
   "command-center": PanelsTopLeft,
   "neural-chat": MessagesSquare,
   "agent-builder": Bot,

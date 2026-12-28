@@ -1,3 +1,5 @@
+import Console from "./asterforge-core";
+import { Demo, isDemo } from "#/asterforge/demo/console";
 import { copyText } from "#/asterforge/messages";
 import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 import { NavLink, Outlet, useLocation, Link, useNavigate } from "react-router";
@@ -12,7 +14,8 @@ const groups = [
   {
     label: "WORKSPACE",
     items: [
-      { to: "/app/home", label: "Dashboard" },
+      { to: "/app/home", label: "Crypto demo" },
+      { to: "/app/workspace", label: "Dashboard" },
       { to: "/app/command-center", label: "Command Center" },
       { to: "/app/neural-chat", label: "Neural Chat" },
       { to: "/app/agent-builder", label: "Agent Builder" },
@@ -32,6 +35,10 @@ const titles = Object.fromEntries(
   groups.flatMap((g) => g.items.map((i) => [i.to, i.label])),
 );
 export default function AsterForgeAppLayout() {
+  const location = useLocation();
+  return isDemo(location.pathname) ? (import.meta.env.DEV && import.meta.env.VITE_PAPER_TRADING==="true" ? <Demo/> : <Console/>) : <Workspace/>;
+}
+function Workspace() {
   const ollama = useOllama();
   const storage = useStorageStatus();
   const [menuOpen, setMenuOpen] = useState(false);

@@ -318,6 +318,10 @@ function FirstRunOnboardingSequence({
 
 export const links: LinksFunction = () => [
   {
+    rel: "apple-touch-icon",
+    href: buildAgentCanvasPath("/apple-touch-icon.png"),
+  },
+  {
     rel: "icon",
     type: "image/svg+xml",
     href: buildAgentCanvasPath("/favicon.svg"),
@@ -342,6 +346,8 @@ export const meta: MetaFunction = () => [
 // Canvas routes (including unknown paths) retain their bootstrap/auth gates.
 const ASTERFORGE_STANDALONE_ROUTE_IDS = new Set([
   "routes/asterforge-public",
+  "routes/asterforge-core",
+  "routes/asterforge-redirect",
   "routes/asterforge-design-system",
   "routes/asterforge-app-layout",
 ]);

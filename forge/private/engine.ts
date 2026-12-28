@@ -24,6 +24,22 @@ export function privateEngine(env: NodeJS.ProcessEnv) {
   const conversations = new ConversationClient(options);
   return {
     ready: () => server.getReady(),
+    start: (profile: string, goal: string) =>
+      conversations.createConversation({
+        agent_profile_id: profile,
+        workspace: {
+          kind: "DockerExecutionWorkspace",
+          working_dir: "/workspace",
+        },
+        max_iterations: 12,
+        initial_message: {
+          role: "user",
+          content: [{ type: "text", text: goal }],
+          run: true,
+        },
+      }),
+    result: (id: string) => conversations.getAgentFinalResponse(id),
+    resume: (id: string) => conversations.runConversation(id),
     status: async (id: string) =>
       (await conversations.getConversation(id)).execution_status,
     pause: (id: string) => conversations.pauseConversation(id),

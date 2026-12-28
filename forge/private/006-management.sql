@@ -1,0 +1,11 @@
+SET LOCAL search_path=aster;
+CREATE TABLE organizations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),name text NOT NULL CHECK(length(name) BETWEEN 1 AND 100),owner uuid NOT NULL REFERENCES users,created timestamptz NOT NULL DEFAULT now());
+CREATE TABLE organization_members(org uuid REFERENCES organizations ON DELETE CASCADE,member uuid REFERENCES users,role text NOT NULL CHECK(role IN ('Admin','Editor','Viewer','Moderator')),accepted boolean NOT NULL DEFAULT false, invited_by uuid NOT NULL REFERENCES users,expires timestamptz NOT NULL DEFAULT now()+interval '7 days',PRIMARY KEY(org,member));
+CREATE INDEX org_user ON organization_members(member,accepted);
+CREATE TABLE organization_projects(org uuid REFERENCES organizations ON DELETE CASCADE,project uuid UNIQUE REFERENCES projects ON DELETE CASCADE,PRIMARY KEY(org,project));
+ALTER TABLE tasks ADD COLUMN partial_text text NOT NULL DEFAULT '',ADD COLUMN partial_model text,ADD COLUMN response_ready boolean NOT NULL DEFAULT false;
+CREATE TABLE publications(project uuid PRIMARY KEY REFERENCES projects,owner uuid NOT NULL REFERENCES users,summary text NOT NULL,title text NOT NULL,published timestamptz NOT NULL DEFAULT now(),FOREIGN KEY(owner,project) REFERENCES projects(owner,id));
+CREATE TABLE interactions(project uuid REFERENCES publications ON DELETE CASCADE,member uuid REFERENCES users,kind text CHECK(kind IN ('vote','follow','waitlist','collaborate','comment')),content text NOT NULL,created timestamptz DEFAULT now(),PRIMARY KEY(project,member,kind));
+CREATE TABLE remote_jobs(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),owner uuid NOT NULL,project uuid NOT NULL,request uuid NOT NULL,remote_id uuid UNIQUE,goal text NOT NULL,status text NOT NULL DEFAULT 'queued',created timestamptz DEFAULT now(),updated timestamptz DEFAULT now(),UNIQUE(owner,request),FOREIGN KEY(owner,project) REFERENCES projects(owner,id));
+CREATE INDEX remote_jobs_due ON remote_jobs(status,updated);
+CREATE INDEX partial_runs ON tasks(owner,run) WHERE partial_text<>'';

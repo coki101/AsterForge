@@ -78,50 +78,52 @@ type OperationEvent = {
 };
 
 function buildOperationEvents(history: ExecutionRecord[]): OperationEvent[] {
-  return history.flatMap((record) => {
-    const lifecycle: OperationEvent[] = [
-      {
-        id: record.id + ":started",
-        at: record.startedAt,
-        title: copyText.executionStarted,
-        detail: record.name + " · " + record.kind,
-        tone: "neutral",
-      },
-    ];
-    const recorded = (record.events ?? []).map(
-      (event, index): OperationEvent => {
-        const status = event.status.toLowerCase();
-        const tone: OperationTone = /fail|error/.test(status)
-          ? "danger"
-          : /complete|finish|success/.test(status)
-            ? "success"
-            : /wait|queue|approv/.test(status)
-              ? "warning"
-              : "neutral";
-        return {
-          id: record.id + ":event:" + index,
-          at: event.at,
-          title: event.node + " · " + event.status,
+  return history
+    .flatMap((record) => {
+      const lifecycle: OperationEvent[] = [
+        {
+          id: record.id + ":started",
+          at: record.startedAt,
+          title: copyText.executionStarted,
           detail: record.name + " · " + record.kind,
-          tone,
-        };
-      },
-    );
-    if (record.finishedAt) {
-      lifecycle.push({
-        id: record.id + ":finished",
-        at: record.finishedAt,
-        title: copyText.execution + " " + record.status.toLowerCase(),
-        detail: record.name + " · " + record.kind,
-        tone: record.status === "Completed"
-          ? "success"
-          : record.status === "Failed"
+          tone: "neutral",
+        },
+      ];
+      const recorded = (record.events ?? []).map(
+        (event, index): OperationEvent => {
+          const status = event.status.toLowerCase();
+          const tone: OperationTone = /fail|error/.test(status)
             ? "danger"
-            : "warning",
-      });
-    }
-    return [...lifecycle, ...recorded];
-  })
+            : /complete|finish|success/.test(status)
+              ? "success"
+              : /wait|queue|approv/.test(status)
+                ? "warning"
+                : "neutral";
+          return {
+            id: record.id + ":event:" + index,
+            at: event.at,
+            title: event.node + " · " + event.status,
+            detail: record.name + " · " + record.kind,
+            tone,
+          };
+        },
+      );
+      if (record.finishedAt) {
+        lifecycle.push({
+          id: record.id + ":finished",
+          at: record.finishedAt,
+          title: copyText.execution + " " + record.status.toLowerCase(),
+          detail: record.name + " · " + record.kind,
+          tone:
+            record.status === "Completed"
+              ? "success"
+              : record.status === "Failed"
+                ? "danger"
+                : "warning",
+        });
+      }
+      return [...lifecycle, ...recorded];
+    })
     .filter((event) => Number.isFinite(Date.parse(event.at)))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, 10);
@@ -192,7 +194,7 @@ function OperationsPanel({
   const liveReady = sessionsAvailable && !sessionsError && !sessionsLoading;
 
   return (
-    <section className="af-ops" aria-label="AsterForge operations center">
+    <section className="af-ops" aria-label={copyText.operationsCenter}>
       <div className="af-ops-heading">
         <div>
           <p className="af-ops-eyebrow">{copyText.commandCenterEyebrow}</p>
@@ -387,7 +389,6 @@ function OperationsPanel({
     </section>
   );
 }
-
 
 const timeFormat = { hour: "2-digit", minute: "2-digit" } as const;
 const dayFormat = { month: "short", day: "numeric" } as const;
@@ -684,7 +685,10 @@ export function HomeView() {
   const live =
     sessions.available && sessions.isSuccess ? sessions.data : undefined;
   const activeSessions = (live ?? []).filter(isActiveSession);
-  const operationEvents = useMemo(() => buildOperationEvents(history), [history]);
+  const operationEvents = useMemo(
+    () => buildOperationEvents(history),
+    [history],
+  );
   const working = history.filter(
     (r) =>
       r.kind === "agent" &&

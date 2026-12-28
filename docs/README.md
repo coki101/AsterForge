@@ -1,4 +1,4 @@
-# Agent Canvas docs
+# Documentación técnica de Canvas para desarrollo local
 
 This directory contains the project documentation.
 
