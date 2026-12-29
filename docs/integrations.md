@@ -52,3 +52,9 @@ Se integran @octokit/rest 22.0.1, cheerio 1.2.0, rss-parser 3.13.0 y fflate 0.8.
 Se consultaron como referencias Plane, AppFlowy y Fider (AGPL), OpenProject y Discourse (GPL) y Outline (BSL). No se incorporó código de esas aplicaciones. Se mantienen los permisos, proyectos, editor, modelo local y cola de ASTER CORE.
 
 Studio reutiliza Monaco 0.58.0 y @monaco-editor/react 4.7.0 (MIT), fflate 0.8.2 (MIT) y el cliente de OpenHands ya instalado. El build copia Monaco y sus avisos. GitHub REST se invoca desde el navegador con autorización transitoria del propietario. Se revisaron las referencias de Bolt.diy, Open Lovable, Dyad, Continue, Cline y Open Interpreter sin importar código de ellas.
+
+Studio usa @babel/parser 7.28.5 (MIT) para JavaScript y TypeScript. El compilador esbuild-wasm 0.25.12 (MIT) empaqueta módulos locales en el navegador. WebLLM 0.2.89 (Apache-2.0) ofrece Qwen2.5-Coder 1.5B y 7B cuantizados, con descarga voluntaria en un equipo WebGPU. El modelo del servidor no cambia.
+
+El flujo de GitHub App requiere GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET y la URL de retorno https://asterforge.onrender.com/app/studio/authorize. La comprobación PKCE se vincula a la sesión firmada. El token temporal permanece en memoria de la pestaña. Desconectar la pestaña no revoca la autorización en GitHub.
+
+BashClient se limita a conversaciones de OpenHands del propietario en Docker remoto, por comando confirmado y con tiempo limitado. No hay ejecución de shell en el proceso web.

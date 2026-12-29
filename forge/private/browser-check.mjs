@@ -9,7 +9,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
 });
 try {
-  const page = await browser.newPage();
+  const page = await (await browser.newContext()).newPage();
   page.setDefaultTimeout(13000);
   page.on("pageerror", (e) => console.error(e.message));
   page.on("response", (r) => {
@@ -62,6 +62,55 @@ try {
     if (path !== "settings")
       await page.getByLabel("Operation", { exact: true }).waitFor();
   }
+  await page.goto(base + "/app/studio");
+  await page
+    .getByRole("button", { name: "Import GitHub", exact: true })
+    .click();
+  await page.getByPlaceholder("owner/repository").waitFor();
+  const button = (name) =>
+    page.getByRole("button", { name, exact: true }).first();
+  await button("Files").click();
+  await page.locator(".dev input[type=file]").setInputFiles([
+    {
+      name: "main.ts",
+      mimeType: "text/plain",
+      buffer: Buffer.from(
+        "import {answer} from './math';document.body.textContent=String(answer)",
+      ),
+    },
+    {
+      name: "math.ts",
+      mimeType: "text/plain",
+      buffer: Buffer.from("export const answer:number=42"),
+    },
+  ]);
+  page.on("dialog", (dialog) =>
+    dialog.type() === "prompt" ? dialog.accept("main.ts") : dialog.accept(),
+  );
+  await page.getByText("Approve all (2)").click();
+  await page.locator(".monaco-editor").first().waitFor();
+  await button("Deploy").click();
+  await button("Build local JS / TS").click();
+  await page
+    .frameLocator('iframe[title="Isolated web application"]')
+    .getByText("42", { exact: true })
+    .waitFor();
+  await button("Deploy").click();
+  await button("Publish v2").click();
+  const link = await page.getByText(/Open published v2/).getAttribute("href");
+  const live = await page.context().newPage();
+  await live.goto(base + link);
+  const frame = live.frameLocator("iframe").locator("body");
+  await frame.waitFor();
+  await live.frameLocator("iframe").getByText("42", { exact: true }).waitFor();
+  const value = await frame.evaluate(async () => {
+    await window.asterDB.put("saved", 13);
+    return window.asterDB.get("saved");
+  });
+  if (value !== 13) throw Error("Browser persistence failed");
+  await live.close();
+  await button("Unpublish").click();
+  await page.getByText(/Open published v2/).waitFor({ state: "detached" });
   console.log("Browser checks passed");
 } finally {
   await browser.close();

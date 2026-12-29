@@ -1,6 +1,7 @@
 import {
   ConversationClient,
   FileClient,
+  BashClient,
   ServerClient,
 } from "@openhands/typescript-client/clients";
 // Worker-only. Endpoints and credentials must never come from a draft.
@@ -39,6 +40,8 @@ export function privateEngine(env: NodeJS.ProcessEnv) {
           run,
         },
       }),
+    terminal: (conversationId: string) =>
+      new BashClient({ ...options, conversationId }),
     workspace: (conversationId: string) =>
       new FileClient({ ...options, conversationId }),
     events: (id: string) =>

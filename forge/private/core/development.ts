@@ -1,3 +1,4 @@
+import { syntax, linked } from "./symbols.ts";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { type DB, emit, one, fail } from "./db.ts";
@@ -35,7 +36,17 @@ export function indexFiles(files: Record<string, string>, old: any) {
   return Object.fromEntries(
     Object.entries(files).map(([name, text]) => {
       const hash = createHash("sha256").update(text).digest("hex");
-      if (old[name]?.hash === hash) return [name, old[name]];
+      if (old[name]?.hash === hash && old[name].parser)
+        return [
+          name,
+          { ...old[name], links: linked(name, old[name].imports, files) },
+        ];
+      const parsed = syntax(name, text);
+      if (parsed)
+        return [
+          name,
+          { hash, ...parsed, links: linked(name, parsed.imports, files) },
+        ];
       const collect = (r: RegExp) =>
         [...text.matchAll(r)].slice(0, 40).map((m) => m[1].slice(0, 120));
       return [
@@ -79,10 +90,13 @@ function context(w: any, goal: string, target: string) {
     })
     .sort((a, b) => b.score - a.score);
   const first = ranked[0]?.name;
-  const related = ranked.filter(({ name }) =>
-    w.symbols[first]?.imports.some((x: string) =>
-      x.endsWith(name.split("/").pop()!.split(".")[0]),
-    ),
+  const related = ranked.filter(
+    ({ name }) =>
+      w.symbols[first]?.links?.includes(name) ||
+      w.symbols[name]?.links?.includes(first) ||
+      w.symbols[first]?.imports.some((x: string) =>
+        x.endsWith(name.split("/").pop()!.split(".")[0]),
+      ),
   );
   const names = [
     ...new Set([
@@ -227,7 +241,21 @@ export async function development(
         project,
       ])
     )[0];
-    return { ...w, versions, site, remote: studioReady() };
+    if (
+      Object.keys(w.files).some(
+        (key) => !w.symbols[key]?.parser && /\.[jt]sx?$/.test(key),
+      )
+    )
+      w.symbols = indexFiles(w.files, w.symbols);
+    return {
+      ...w,
+      versions,
+      site,
+      remote: studioReady(),
+      githubApp: !!(
+        process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
+      ),
+    };
   }
   if (route === "GET forge/dev/jobs")
     return (

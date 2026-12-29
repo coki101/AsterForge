@@ -1,10 +1,17 @@
+import { useEffect, useRef } from "react";
+import { bridge, connect } from "./site-data";
 import { strToU8, zipSync } from "fflate";
 export type Files = Record<string, string>;
-export function Frame({ html }: { html: string }) {
+export function Frame({ html, site }: { html: string; site?: string }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    if (site && frame.current) return connect(frame.current, site);
+  }, [site]);
   const policy =
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data:; font-src data:; form-action 'none'; base-uri 'none'; frame-src 'none'; worker-src 'none'";
   return (
     <iframe
+      ref={frame}
       title="Isolated web application"
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
@@ -13,6 +20,7 @@ export function Frame({ html }: { html: string }) {
         '<!doctype html><meta http-equiv="Content-Security-Policy" content="' +
         policy +
         '">' +
+        (site ? bridge : "") +
         html
       }
     />

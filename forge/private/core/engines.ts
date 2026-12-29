@@ -119,6 +119,18 @@ export async function engines(
       owner,
       project,
     ]);
+  if (
+    method === "POST" &&
+    ["forge/dev/shell", "forge/dev/authorize", "forge/dev/exchange"].includes(
+      path,
+    )
+  )
+    return (await import("./delegation.ts")).delegated(
+      c,
+      u,
+      path.split("/")[2],
+      b,
+    );
   if (path.startsWith("forge/dev/"))
     return development(c, owner, route, project, b, q, request);
   if (

@@ -58,6 +58,56 @@ try {
   assert.equal((await api("organizations"))[0].role, "Owner");
   const project = await api("projects", { title: "Research" });
   assert.ok(project.id);
+  const dev = { project: project.id, revision: 1 };
+  await api("forge/dev/open", dev);
+  const files = {
+    "main.ts": "import {sum} from './math'; export const answer=sum(6,7)",
+    "math.ts": "export function sum(x:number,y:number){return x+y}",
+  };
+  await api("forge/dev/save", { ...dev, label: "First", files });
+  await api("forge/dev/save", { ...dev, label: "Stale", files }, "POST", 409);
+  const state = await api("forge/dev/state?project=" + project.id);
+  assert.equal(state.revision, 2);
+  assert.equal(state.symbols["main.ts"].parser, "babel");
+  assert.deepEqual(state.symbols["main.ts"].links, ["math.ts"]);
+  assert.deepEqual(state.symbols["math.ts"].symbols, ["sum"]);
+  dev.revision = 2;
+  await api(
+    "forge/dev/shell",
+    { ...dev, command: "pwd", approved: true },
+    "POST",
+    403,
+  );
+  const live = await api("forge/dev/publish", {
+    ...dev,
+    html: "<main>App</main>",
+    approved: true,
+  });
+  const path = "sites/" + live.id + "/data",
+    keyName = "test",
+    secret = randomUUID();
+  await api(path, { op: "put", key: keyName, value: { answer: 42 }, secret });
+  assert.equal(
+    (await api(path, { op: "get", key: keyName, secret })).value.answer,
+    42,
+  );
+  assert.equal(
+    (await api(path, { op: "get", key: keyName, secret: randomUUID() })).value,
+    null,
+  );
+  await api(path, { op: "remove", key: keyName, secret });
+  assert.equal(
+    (await api(path, { op: "get", key: keyName, secret })).value,
+    null,
+  );
+  await api("forge/dev/unpublish", dev);
+  await api(path, { op: "get", key: keyName, secret }, "POST", 404);
+  const codeJob = await api("forge/dev/generate", {
+    ...dev,
+    target: "math.ts",
+    instruction: "Write a TypeScript function sum that adds two numbers.",
+  });
+  console.log("Studio checks passed");
   await api(
     "profiles",
     {
@@ -105,7 +155,7 @@ try {
   const job = await api("runs", body, "POST", 200, key);
   assert.equal((await api("runs", body, "POST", 200, key)).id, job.id);
   await import("./core/worker.ts");
-  for (let i = 0; i < 35; i++) {
+  for (let i = 0; i < 95; i++) {
     await new Promise((r) => setTimeout(r, 1000));
     const history = await api("runs");
     const row = history.find((r) => r.id === job.id);
@@ -114,8 +164,14 @@ try {
       assert.ok(row.output[0].text);
       break;
     }
-    if (i === 34) throw Error(row?.status || "Missing job");
+    if (i === 94) throw Error(row?.status || "Missing job");
   }
+  const jobs = await api("forge/dev/jobs?project=" + project.id);
+  assert.ok(
+    jobs.find(
+      (j) => j.id === codeJob.id && j.status === "COMPLETED" && j.answer,
+    ),
+  );
   await api("auth/logout", {});
   await api("auth/session", null, "GET", 401);
   console.log("Functional checks passed");

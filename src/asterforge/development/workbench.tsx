@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { Coder, Terminal, bundle } from "./tools";
 import Editor, { DiffEditor, loader } from "@monaco-editor/react";
 import { api, useSession, subscribe } from "../core-client";
 import { Studio } from "../studio";
@@ -41,6 +42,41 @@ export default function Workbench() {
   );
 }
 function Workspace({ project, owner }: { project: string; owner: string }) {
+  const [built, compiled] = useState<any>();
+  const access = useRef(""),
+    popup = useRef<Window | null>(null);
+  const [connected, link] = useState(false);
+  useEffect(() => {
+    const exchange = async (e: MessageEvent) => {
+      if (
+        !popup.current ||
+        e.origin !== location.origin ||
+        e.source !== popup.current ||
+        e.data?.type !== "github.code"
+      )
+        return;
+      popup.current.close();
+      popup.current = null;
+      try {
+        const result = await post("exchange", {
+          code: e.data.code,
+          state: e.data.state,
+        });
+        if (result.project !== project) throw Error("Wrong workspace");
+        access.current = result.token;
+        link(true);
+        say("GitHub connected for this tab");
+      } catch (e: any) {
+        say(e.message);
+      }
+    };
+    window.addEventListener("message", exchange);
+    return () => {
+      window.removeEventListener("message", exchange);
+      access.current = "";
+      popup.current?.close();
+    };
+  }, []);
   const editor = useRef<any>(null);
   const [diagnostics, report] = useState<string[]>([]);
   const go = useNavigate(),
@@ -260,7 +296,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
         )
       )
         return;
-      const secret = token.current?.value || "";
+      const secret = token.current?.value || access.current;
       if (token.current) token.current.value = "";
       const result = await github(repo, secret, mode, files);
       if (result.files) stage(result.files);
@@ -368,7 +404,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
       </div>
     );
   const names = Object.keys(files),
-    html = web(files);
+    html = built?.revision === w.revision && !dirty ? built.html : web(files);
   const config = w.manifest.fields;
   let deps: any = {};
   try {
@@ -449,6 +485,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
             <p>
               Review every suggestion. The local model supports short edits.
             </p>
+            <Coder files={files} target={name} goal={goal} stage={stage} />
             {jobs.map((j) => (
               <article key={j.id}>
                 <b>
@@ -667,7 +704,10 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
               </p>
             ))}
           {tab === "Terminal" && (
-            <Studio key={name} remote={w.remote} source={files[name] || ""} />
+            <>
+              <Terminal jobs={jobs} project={project} />
+              <Studio key={name} remote={w.remote} source={files[name] || ""} />
+            </>
           )}
           {tab === "Changes" &&
             (comp ? (
@@ -766,6 +806,36 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
           {tab === "GitHub" && (
             <>
               <h3>GitHub</h3>
+              {connected ? (
+                <button
+                  onClick={() => {
+                    access.current = "";
+                    link(false);
+                  }}
+                >
+                  Disconnect tab
+                </button>
+              ) : w.githubApp ? (
+                <button
+                  onClick={() => {
+                    popup.current = window.open(
+                      "about:blank",
+                      "_blank",
+                      "popup,width=700,height=740",
+                    );
+                    if (!popup.current)
+                      return say("Allow the authorization popup");
+                    void run(async () => {
+                      const { url } = await post("authorize", { project });
+                      popup.current?.location.replace(url);
+                    });
+                  }}
+                >
+                  Connect GitHub App
+                </button>
+              ) : (
+                <p>GitHub App not configured. Manual access is available.</p>
+              )}
               <input
                 placeholder="owner/repository"
                 value={repo}
@@ -801,11 +871,38 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
           )}
           {tab === "Deploy" && (
             <>
-              <h3>Publish static web app</h3>
+              <h3>Publish web app</h3>
+              <button
+                disabled={busy || dirty}
+                onClick={() =>
+                  run(async () => {
+                    const entry = prompt(
+                      "JavaScript or TypeScript entry path",
+                      names.find((n) =>
+                        /^(src\/)?(main|index|app)\.[jt]sx?$/.test(n),
+                      ) || name,
+                    );
+                    if (!entry) return;
+                    const result = await bundle(files, entry);
+                    compiled({ revision: w.revision, html: result });
+                    say("Build ready · " + entry);
+                    show("Preview");
+                  })
+                }
+              >
+                Build local JS / TS
+              </button>
               <p>
-                Shares the saved index.html and its bundled local styles and
-                scripts. No server runtime, credentials, external requests or
-                database provisioning.
+                {built?.revision === w.revision
+                  ? "Compiled bundle selected"
+                  : "Publish index.html directly or build a local module tree."}
+              </p>
+              <p>
+                Publishing enables the PostgreSQL data API. Visitor data is
+                private to each browser. Use await asterDB.put("key", value),
+                asterDB.get("key") and asterDB.remove("key"). Up to 32 keys per
+                browser and 256 per app. Unpublishing deletes these records.
+                External requests are blocked.
               </p>
               <button
                 disabled={busy || dirty || !html}
@@ -837,6 +934,12 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                     disabled={busy || dirty}
                     onClick={() =>
                       run(async () => {
+                        if (
+                          !confirm(
+                            "Delete the publication and all visitor data?",
+                          )
+                        )
+                          return;
                         await post("unpublish", common);
                         await load();
                       })
@@ -854,10 +957,16 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
               <p>{config.architecture || config.description || config.idea}</p>
               {Object.entries(w.symbols).map(([n, s]: any) => (
                 <article key={n}>
-                  <b>{n}</b> → {s.imports.join(", ") || "No imports detected"}
+                  <b>{n}</b> · {s.parser || "lexical"} →{" "}
+                  {s.imports.join(", ") || "No imports detected"}
                   <p>
                     {s.symbols.join(", ")} {s.routes.join(", ")}
                   </p>
+                  {s.definitions?.map((d: any) => (
+                    <p key={d.name + d.line}>
+                      {d.kind} {d.name} · L{d.line}
+                    </p>
+                  ))}
                   <small>{s.hash}</small>
                 </article>
               ))}

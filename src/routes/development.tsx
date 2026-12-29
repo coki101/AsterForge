@@ -31,7 +31,7 @@ function Site({ id }: { id: string }) {
         information
       </small>
       {html ? (
-        <Frame html={html} />
+        <Frame site={id} html={html} />
       ) : error ? (
         "Publication unavailable"
       ) : (
@@ -42,9 +42,27 @@ function Site({ id }: { id: string }) {
 }
 export default function Development() {
   const slug = useParams()["*"] || "";
+  if (slug === "authorize") return <Callback />;
   return slug.startsWith("site/") ? (
     <Site key={slug} id={slug.slice(5)} />
   ) : (
     <Console />
   );
+}
+
+function Callback() {
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    history.replaceState(null, "", "/app/studio/authorize");
+    if (params.has("state"))
+      window.opener?.postMessage(
+        {
+          type: "github.code",
+          code: params.get("code"),
+          state: params.get("state"),
+        },
+        location.origin,
+      );
+  }, []);
+  return <p>Return to Development Studio to complete authorization.</p>;
 }

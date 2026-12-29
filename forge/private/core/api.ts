@@ -132,6 +132,14 @@ export function api(db: Pool | null, site: string) {
       }
 
       if (!db) fail(503);
+      if (method === "POST" && /^sites\/[a-f0-9-]{36}\/data$/.test(path)) {
+        const input = await body(req, 22000);
+        return send(
+          await tx(db, async (c) =>
+            (await import("./sites.ts")).siteData(c, path.split("/")[1], input),
+          ),
+        );
+      }
       const token =
         req.headers.cookie
           ?.split(/;\s*/)
