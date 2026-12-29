@@ -542,24 +542,7 @@ export async function engines(
           .string()
           .regex(/^[1-9]\d{0,18}$/)
           .parse(b.amount);
-      if (inputMint === outputMint) fail();
-      if (!env.JUPITER_API_KEY) {
-        if (Date.now() < nextQuote)
-          fail(429, "Wait two seconds before requesting another quote");
-        nextQuote = Date.now() + 2100;
-      }
-      const result = await json(
-        "https://api.jup.ag/swap/v2/order?" +
-          new URLSearchParams({ inputMint, outputMint, amount }),
-        env.JUPITER_API_KEY ? { "x-api-key": env.JUPITER_API_KEY } : {},
-      );
-      if (
-        result.inputMint !== inputMint ||
-        result.outputMint !== outputMint ||
-        result.inAmount !== amount ||
-        !result.outAmount
-      )
-        fail(503);
+      const result=await quote(inputMint,outputMint,amount);
       return save("trading_orders", randomUUID(), {
         mint: inputMint,
         quote: outputMint,
@@ -627,4 +610,26 @@ export async function engines(
     default:
       fail(404, "Unknown operation");
   }
+}
+
+export async function quote(inputMint:string, outputMint:string, amount:string){
+      if (inputMint === outputMint) fail();
+      if (!env.JUPITER_API_KEY) {
+        if (Date.now() < nextQuote)
+          fail(429, "Wait two seconds before requesting another quote");
+        nextQuote = Date.now() + 2100;
+      }
+      const result = await json(
+        "https://api.jup.ag/swap/v2/order?" +
+          new URLSearchParams({ inputMint, outputMint, amount }),
+        env.JUPITER_API_KEY ? { "x-api-key": env.JUPITER_API_KEY } : {},
+      );
+      if (
+        result.inputMint !== inputMint ||
+        result.outputMint !== outputMint ||
+        result.inAmount !== amount ||
+        !result.outAmount
+      )
+        fail(503);
+  return result;
 }

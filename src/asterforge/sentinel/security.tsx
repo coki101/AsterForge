@@ -134,7 +134,7 @@ export default function Security() {
         Holders: { distribution: r.distribution, positions: r.holders },
         "Bubble Map": null,
         Developer: r.creator,
-        Liquidity: r.pools,
+        Liquidity: r.liquidity,
         "Early Buyers": r["early-buyers"],
         "Market Activity": r.volume || r.market,
         Evidence: r.evidence,
@@ -268,9 +268,57 @@ export default function Security() {
               Inspect curve creator ↗
             </Link>
           )}
+          {tab === "Liquidity" && <Depth mint={r.mint} />}
           {tab === "Bubble Map" ? <Graph r={r} /> : <Data v={fields[tab]} />}
         </section>
       )}
     </div>
+  );
+}
+function Depth({ mint }: { mint: string }) {
+  const [amount, set] = useState("100"),
+    [v, result] = useState<any>();
+  return (
+    <>
+      <form
+        className="snrow"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          result("Requesting quote…");
+          try {
+            result(
+              await api(
+                "security/tokens/" +
+                  mint +
+                  "/depth?amount=" +
+                  encodeURIComponent(amount),
+              ),
+            );
+          } catch (e: any) {
+            result(e.message);
+          }
+        }}
+      >
+        <label>
+          USDC{" "}
+          <input
+            list="sizes"
+            type="number"
+            min={1}
+            max={999999}
+            required
+            value={amount}
+            onChange={(e) => set(e.target.value)}
+          />
+        </label>
+        <datalist id="sizes">
+          {[10, 50, 100, 250, 500, 1000].map((x) => (
+            <option key={x} value={x} />
+          ))}
+        </datalist>
+        <button>Check price impact</button>
+      </form>
+      {v && <Data v={v} />}
+    </>
   );
 }

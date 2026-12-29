@@ -1,3 +1,4 @@
+import { depth, marketQuality } from "./market.ts";
 import { launchHistory, launches } from "./launch.ts";
 import { wallet, graph } from "./activity.ts";
 import { owners } from "./owners.ts";
@@ -32,6 +33,8 @@ export async function analyze(
     await owners(report, refresh);
     await graph(report);
     await launchHistory(db, report);
+    await marketQuality(report, prior?.data);
+    progress("Market quality", report.market.pair ? "PARTIAL" : "UNAVAILABLE");
     progress(
       "Launch evidence",
       report.creator.initialization ? "PARTIAL" : "UNAVAILABLE",
@@ -66,6 +69,8 @@ export async function security(
 ) {
   const [, area, key, part] = path.split("/");
   const input = String(b.input || key || q.get("input") || "").slice(0, 512);
+  if (area === "tokens" && part === "depth")
+    return depth(key, q.get("amount") || "100");
   if (area === "wallets" || area === "developers") {
     const w: any = await wallet(key);
     if (area === "developers") w.launches = await launches(db, key);
