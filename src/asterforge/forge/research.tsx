@@ -43,11 +43,7 @@ function comparison(s: any) {
   return {
     sector: a.sector || "",
     ...a,
-    reuse:
-      a.reuse ||
-      (r.name && r.license !== "Unknown" && r.license !== "NOASSERTION"
-        ? "Yes"
-        : ""),
+    reuse: a.reuse || "",
     growth:
       a.growth ||
       (change === null
@@ -188,13 +184,14 @@ function Evidence({ s, act, onPick, picked, research, create }: any) {
 export default function Research({ data, act, f, change, ask, busy }: any) {
   const [query, set] = useState<string>(f.idea || ""),
     [choices, select] = useState<string[]>(
-      data.draft.mode === "open-source" && /github.com\//.test(f.idea)
+      /^https:\/\/github\.com\//i.test(f.idea?.trim() || "")
         ? ["repository"]
         : data.draft.mode === "improve" && /^https:/.test(f.idea)
           ? ["article"]
           : ["github", "hn", "papers"],
     );
   const [filters, filter] = useState<Fields>({}),
+    [target, chooseTarget] = useState(""),
     [ids, pick] = useState<string[]>([]),
     [refresh, force] = useState(false),
     [warning, warn] = useState("");
@@ -304,7 +301,10 @@ export default function Research({ data, act, f, change, ask, busy }: any) {
         </button>
         <button
           onClick={() =>
-            set((f.problem || f.idea).slice(0, 140) + " alternatives pricing")
+            set(
+              (f.problem || f.idea || "").slice(0, 140) +
+                " alternatives pricing",
+            )
           }
         >
           Find alternatives
@@ -406,8 +406,7 @@ export default function Research({ data, act, f, change, ask, busy }: any) {
           </div>
           <small>
             Filters use saved assessments. GitHub growth compares consecutive
-            star counts. Positive, unchanged and negative changes map to high,
-            medium and low.
+            star counts. Reuse requires a manual license assessment.
           </small>
         </details>
         <button disabled={!saved.length} onClick={() => ask("opportunity")}>
@@ -422,6 +421,26 @@ export default function Research({ data, act, f, change, ask, busy }: any) {
         </p>
         {selected.length > 0 && (
           <div className="fg-table">
+            <label>
+              Add selected sources to another workspace
+              <select
+                value={target}
+                onChange={(e) => chooseTarget(e.target.value)}
+              >
+                <option value="">Select a project</option>
+                {data.destinations.map((p: any) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              disabled={busy || !target || ids.length > 20}
+              onClick={() => act("copy", { target, ids })}
+            >
+              Add to project · up to 20
+            </button>
             <table>
               <thead>
                 <tr>

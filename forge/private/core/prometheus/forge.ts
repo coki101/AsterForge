@@ -171,6 +171,10 @@ export async function forge(
   if (route === "GET forge/work") {
     return {
       draft: d,
+      destinations: await rows(
+        "select p.id,p.title from projects p join forge_drafts d on d.project=p.id where p.owner=$1 and p.id<>$2 order by d.updated desc limit 200",
+        [owner, project],
+      ),
       sources: await sources(),
       history: await rows(
         "select revision,created,stage from forge_history where project=$1 order by revision desc limit 80",
@@ -329,6 +333,25 @@ export async function forge(
       "update forge_sources set annotation=annotation||$3::jsonb where project=$1 and id=$2 returning id",
       [project, id.parse(b.id), annotation],
     );
+  }
+  if (route === "POST forge/copy") {
+    const target = id.parse(b.target);
+    if (target === project) fail(400);
+    const ids = [...new Set(z.array(id).min(1).max(20).parse(b.ids))];
+    await one(
+      c,
+      "select project from forge_drafts where project=$1 and owner=$2",
+      [target, owner],
+    );
+    const copied = await rows(
+      `insert into forge_sources(project,url,evidence,annotation,retrieved)
+      select $1,url,evidence,annotation||'{"state":"saved"}'::jsonb,retrieved from forge_sources where project=$2 and id=any($3::uuid[])
+      on conflict(project,url) do update set annotation=forge_sources.annotation||'{"state":"saved"}'::jsonb returning id`,
+      [target, project, ids],
+    );
+    if (copied.length !== ids.length) fail(404);
+    await emit(c, owner, "forge.researched", { copied: copied.length }, target);
+    return { copied: copied.length };
   }
   if (route === "POST forge/ask") {
     const topic = z.enum(["chat", ...Object.keys(sections)]).parse(b.topic);

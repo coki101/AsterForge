@@ -11,3 +11,5 @@
 ## THE FORGE
 
 La configuración opcional de Reddit, Product Hunt y sitios autorizados depende del operador. La clasificación de señales, las estimaciones y la conciliación de contradicciones requieren revisión humana. El modelo local usa contexto corto y los adjuntos de imagen quedan como referencia. El prompt 3/7 amplía la recepción de manifiestos con ejecución aislada de OpenHands.
+
+Verificar en la etapa funcional el avance de la entrevista y la transferencia entre proyectos, incluida la conservación de anotaciones existentes.

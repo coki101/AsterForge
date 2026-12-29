@@ -149,6 +149,7 @@ function Start({ mode }: { mode: Mode }) {
 function Hub() {
   const [data, update] = useState<any>(),
     [error, tell] = useState(""),
+    [term, find] = useState(""),
     [view, choose] = useState("My Projects"),
     [busy, wait] = useState(false);
   const go = useNavigate();
@@ -186,7 +187,12 @@ function Hub() {
       ? data.community
           .filter(
             (p: any) =>
-              key === "published" || (key === "ballot" ? p.weekly : p[key] > 0),
+              (key === "published" ||
+                (key === "ballot" ? p.weekly : p[key] > 0)) &&
+              (view !== "Discover Projects" ||
+                (p.title + " " + p.summary)
+                  .toLowerCase()
+                  .includes(term.toLowerCase())),
           )
           .sort((a: any, b: any) =>
             key === "published"
@@ -217,6 +223,14 @@ function Hub() {
       </nav>
       <section>
         <h3>{view}</h3>
+        {view === "Discover Projects" && (
+          <input
+            type="search"
+            value={term}
+            onChange={(e) => find(e.target.value)}
+            placeholder="Search title or description"
+          />
+        )}
         {key === "ballot" && (
           <p>
             Current UTC week · ranked by votes cast since entry. Enter a
@@ -345,6 +359,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
   const go = useNavigate(),
     [data, set] = useState<any>(),
     [tab, show] = useState(""),
+    [editing, keep] = useState<keyof typeof brief | null>(null),
     [f, display] = useState<Fields>({}),
     [note, report] = useState(""),
     [state, status] = useState(""),
@@ -470,6 +485,8 @@ function Work({ project, owner }: { project: string; owner: string }) {
             ? v.queued + " searches queued"
             : "Existing results or pending search reused",
         );
+      else if (path === "copy")
+        report("Selection saved to the target project.");
       else if (path === "handoff")
         report("Manifest delivered to Studio. No code has been executed.");
       else if (path === "weekly") report("Entered this week’s ballot.");
@@ -485,8 +502,13 @@ function Work({ project, owner }: { project: string; owner: string }) {
   const { draft, history, sources, messages, runs } = data;
   const score = assessment(f, sources);
   const aiDraft = messages.find((m: any) => m.role === "assistant");
-  const input = (key: string, label: string) => (
-    <label key={key}>
+  const input = (key: string, label: string, guided = false) => (
+    <label
+      key={key}
+      onFocus={() => {
+        if (guided) keep(key as keyof typeof brief);
+      }}
+    >
       {label}
       {key === "sector" ? (
         <select
@@ -509,7 +531,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
     </label>
   );
   const ask = (topic: string) => act("ask", { topic });
-  const first = score.missing[0] as keyof typeof brief;
+  const first = editing ?? (score.missing[0] as keyof typeof brief);
   async function attach(file: File) {
     if (file.size > 5242880) return report("Maximum attachment size is 5 MiB.");
     try {
@@ -618,15 +640,22 @@ function Work({ project, owner }: { project: string; owner: string }) {
           </p>
           {first && (
             <button
-              onClick={() =>
-                change({ [first]: "Assumption · unknown, needs confirmation" })
-              }
+              disabled={!!f[first]?.trim()}
+              onClick={() => {
+                change({ [first]: "Assumption · unknown, needs confirmation" });
+                keep(null);
+              }}
             >
               Continue with an explicit unknown
             </button>
           )}
           {first &&
-            input(first, "Answer or continue with a labeled assumption")}
+            input(first, "Answer or continue with a labeled assumption", true)}
+          {first && (
+            <button disabled={!f[first]?.trim()} onClick={() => keep(null)}>
+              Next question
+            </button>
+          )}
           {input("assumptions", "Unverified assumptions")}
           <form
             onSubmit={async (e) => {
@@ -656,9 +685,26 @@ function Work({ project, owner }: { project: string; owner: string }) {
               </small>
               <p>{m.content}</p>
               {!m.attachment && (
-                <button onClick={() => change({ solution: m.content })}>
-                  Use as editable solution
-                </button>
+                <>
+                  {first && (
+                    <button
+                      onClick={() => {
+                        change({
+                          [first]: m.content.slice(
+                            0,
+                            first === "name" ? 120 : 4000,
+                          ),
+                        });
+                        keep(null);
+                      }}
+                    >
+                      Use for current answer
+                    </button>
+                  )}
+                  <button onClick={() => change({ solution: m.content })}>
+                    Use as editable solution
+                  </button>
+                </>
               )}
             </article>
           ))}
