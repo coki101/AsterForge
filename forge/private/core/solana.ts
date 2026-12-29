@@ -13,6 +13,7 @@ export const network = z.enum(["mainnet-beta", "devnet", "testnet"]);
 type Network = z.infer<typeof network>;
 export const signature = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{64,88}$/);
 const cache = new Map<string, { until: number; value: unknown }>();
+const cooldown = new Map<string, number>();
 let since = 0,
   count = 0;
 export function endpoint(n: Network) {
@@ -37,16 +38,19 @@ export async function rpc(
   method: string,
   params: unknown[] | Record<string, unknown>,
   ttl = 10000,
+  maxBytes = 0,
 ): Promise<any> {
   const key = JSON.stringify([n, method, params]),
     hit = cache.get(key);
   if (hit && hit.until > Date.now()) return hit.value;
+  const lane = n + ":" + method;
+  if ((cooldown.get(lane) || 0) > Date.now()) fail(429, "RPC cooldown");
   for (let i = 0; i < 2; i++) {
     if (Date.now() - since > 1000) {
       since = Date.now();
       count = 0;
     }
-    if (i) await new Promise(resolve=>setTimeout(resolve,300));
+    if (i) await new Promise((resolve) => setTimeout(resolve, 300));
     if (++count > 12) fail(429, "RPC limit");
     try {
       const res = await fetch(endpoint(n), {
@@ -56,8 +60,34 @@ export async function rpc(
         signal: AbortSignal.timeout(6000),
         redirect: "error",
       });
+      if (res.status === 429 || res.status === 403) {
+        const delay = Math.max(
+          Number(res.headers.get("retry-after")) || 30,
+          10,
+        );
+        cooldown.set(lane, Date.now() + delay * 1000);
+        await res.body?.cancel();
+        fail(429, "RPC method limited");
+      }
       if (!res.ok) throw Error();
-      const json = JSON.parse(await res.text(), ((
+      let payload = "";
+      if (maxBytes && res.body) {
+        const reader = res.body.getReader(),
+          chunks: Uint8Array[] = [];
+        let bytes = 0;
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          bytes += value.byteLength;
+          if (bytes > maxBytes) {
+            await reader.cancel();
+            fail(413, "RPC response exceeds memory budget");
+          }
+          chunks.push(value);
+        }
+        payload = Buffer.concat(chunks).toString("utf8");
+      } else payload = await res.text();
+      const json = JSON.parse(payload, ((
         _: string,
         v: unknown,
         ctx: { source?: string },
@@ -69,7 +99,8 @@ export async function rpc(
       if (cache.size >= 128) cache.delete(cache.keys().next().value!);
       if (ttl) cache.set(key, { value: json.result, until: Date.now() + ttl });
       return json.result;
-    } catch {
+    } catch (e: any) {
+      if (e.status === 413 || e.status === 429) throw e;
       if (i) fail(503, "RPC unavailable");
     }
   }

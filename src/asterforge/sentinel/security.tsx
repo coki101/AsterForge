@@ -1,3 +1,4 @@
+import { Ledger, LP, Bundle } from "./evidence";
 import { Feed, Actions, Compare } from "./reports";
 import { Monitor } from "./monitor";
 import { useSession } from "../core-client";
@@ -226,6 +227,7 @@ export default function Security() {
           <h2>
             {mode === "wallet" ? "Wallet Intelligence" : "Developer History"}
           </h2>
+          <Ledger address={r.address} wallet />
           <Graph r={r} />
           <Data v={r} />
         </section>
@@ -317,7 +319,16 @@ export default function Security() {
               Inspect curve creator ↗
             </Link>
           )}
-          {tab === "Liquidity" && <Depth mint={r.mint} />}
+          {tab === "Liquidity" && (
+            <>
+              <Depth mint={r.mint} />
+              <LP r={r} />
+            </>
+          )}
+          {tab === "Early Buyers" && <Bundle mint={r.mint} />}
+          {(tab === "Developer" ||
+            tab === "Early Buyers" ||
+            tab === "Market Activity") && <Ledger address={r.mint} />}
           {tab === "History" ? (
             <Feed mint={r.mint} />
           ) : tab === "Bubble Map" ? (

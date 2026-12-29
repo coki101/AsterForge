@@ -74,6 +74,18 @@ export async function security(
   res: any,
 ) {
   const [, area, key, part] = path.split("/");
+  if (["tokens", "wallets", "developers"].includes(area) && part === "ledger") {
+    const { page } = await import("./ledger.ts");
+    return page(key, q.get("before"), q.has("fast"));
+  }
+  if (area === "tokens" && part === "bundle")
+    return (await import("./ledger.ts")).bundleEvidence(key, q.get("id") || "");
+  if (area === "tokens" && part === "locks")
+    return (await import("./locks.ts")).inspectPool(
+      key,
+      q.get("pool") || "",
+      Number(q.get("offset") || 0),
+    );
   const input = String(b.input || key || q.get("input") || "").slice(0, 512);
   if (
     ["reports", "trending", "recent"].includes(area) ||

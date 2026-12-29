@@ -21,7 +21,7 @@ export function risk(r: any) {
     volume: v,
     liquidity: l,
   } = r;
-  const ver = "1.0",
+  const ver = "1.1",
     critical = a.filter((x: any) => x.status === "CRITICAL"),
     warnings = a.filter((x: any) => ["HIGH", "WARNING"].includes(x.status));
   const mark = (name: string, reason: string, high = true) =>
@@ -140,11 +140,13 @@ export function risk(r: any) {
     "Launch",
     10,
     early?.trades.length >= 3
-      ? early.pattern === "LOW_CORRELATION"
-        ? 5
-        : 10
+      ? early.pattern === "MODERATE_CORRELATION"
+        ? 2
+        : early.pattern === "LOW_CORRELATION"
+          ? 5
+          : 10
       : null,
-    "At least three inferred early acquisitions. −5 for same-slot groups.",
+    "At least three inferred early acquisitions. −5 for same-slot groups, −8 with shared sender.",
   );
   rule(
     "Creator",
@@ -181,8 +183,9 @@ export function risk(r: any) {
     categories.slice(0, 3).every((x) => x.points != null)
       ? categories.reduce((n, x) => n + (x.points ?? 0), 0)
       : null;
-  const classification =
-    score == null
+  const classification = critical.length
+    ? "CRITICAL FLAGS"
+    : score == null
       ? "INSUFFICIENT DATA"
       : score >= 90
         ? "LOWER OBSERVED RISK"
@@ -198,20 +201,29 @@ export function risk(r: any) {
     ? "BLOCKED"
     : score == null || m.marketCap == null || v.volumeToCap == null
       ? "INSUFFICIENT_DATA"
-      : score < 70
+      : a.some(
+            (x: any) =>
+              x.status === "HIGH" ||
+              (x.status === "UNKNOWN" &&
+                x.name !== "Metadata update authority"),
+          )
         ? "RESTRICTED"
-        : score >= policy.minScore &&
-            m.liquidity >= policy.minLiquidity &&
-            m.marketCap <= policy.maxCap &&
-            m.volume.h24 >= policy.minVolume &&
-            v.volumeToCap >= policy.minRatio &&
-            (!policy.requireRevokedMint || r.info.mintAuthority === null) &&
-            (!policy.requireRevokedFreeze || r.info.freezeAuthority === null)
-          ? "ELIGIBLE"
-          : "WATCH";
+        : score < 70
+          ? "RESTRICTED"
+          : score >= policy.minScore &&
+              m.liquidity >= policy.minLiquidity &&
+              m.marketCap <= policy.maxCap &&
+              m.volume.h24 >= policy.minVolume &&
+              v.volumeToCap >= policy.minRatio &&
+              (!policy.requireRevokedMint || r.info.mintAuthority === null) &&
+              (!policy.requireRevokedFreeze || r.info.freezeAuthority === null)
+            ? "ELIGIBLE"
+            : "WATCH";
   r.flags = [...critical, ...warnings];
   r.score = {
     score,
+    observedPoints: categories.reduce((n, x) => n + (x.points ?? 0), 0),
+    unknownWeight: 100 - coverage,
     classification,
     coverage,
     criticalFlags: critical,

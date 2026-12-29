@@ -1,0 +1,195 @@
+import { useState, useRef } from "react";
+import { api } from "../core-client";
+import { Data } from "./security";
+import { realized } from "./fifo";
+export function Ledger({
+  address,
+  wallet = false,
+}: {
+  address: string;
+  wallet?: boolean;
+}) {
+  const url =
+    "security/" + (wallet ? "wallets" : "tokens") + "/" + address + "/ledger";
+  const [rows, set] = useState<any[]>([]),
+    [next, cursor] = useState<string | null>(""),
+    [count, inc] = useState(0),
+    [busy, wait] = useState(false),
+    [message, msg] = useState(""),
+    [first, update] = useState<any>(),
+    stop = useRef(false);
+  async function read(fast: boolean) {
+    wait(true);
+    stop.current = false;
+    msg("");
+    try {
+      let before = fast ? first?.next : next;
+      for (let i = 0; i < (fast ? 10 : 1) && !stop.current; i++) {
+        const data = await api<any>(
+          url +
+            "?" +
+            (fast ? "fast=1&" : "") +
+            (before ? "before=" + before : ""),
+        );
+        if (fast) update(data);
+        else {
+          set((x) => x.concat(data.rows));
+          inc((x) => x + data.count);
+          cursor(data.next);
+        }
+        if (!data.next || data.next === before) break;
+        before = data.next;
+      }
+    } catch (e: any) {
+      msg(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <article>
+      <h3>Finalized address history</h3>
+      <p>
+        Cursor pagination · 10 signatures per detailed page. The launch search
+        skips up to 10,000 signatures per pass to reach the oldest accessible
+        records. Provider retention can omit earlier activity.
+      </p>
+      <button disabled={busy || next === null} onClick={() => read(false)}>
+        {next === null ? "End of RPC history" : "Read next page"}
+      </button>
+      <button
+        disabled={busy || first?.next === null}
+        onClick={() => read(true)}
+      >
+        {first?.next ? "Continue launch search" : "Find oldest records"}
+      </button>
+      {busy && (
+        <button onClick={() => (stop.current = true)}>Stop after page</button>
+      )}
+      {message}
+      {first && (
+        <Data
+          v={{
+            oldestInPage: first.oldest
+              ? new Date(first.oldest * 1000).toISOString()
+              : null,
+            more: !!first.next,
+            launches: first.launches,
+            oldestRows: first.rows,
+          }}
+        />
+      )}
+      {count > 0 && (
+        <>
+          <p>
+            {count} signatures · {rows.filter((x) => x.unavailable).length}{" "}
+            unavailable
+          </p>
+          {wallet && (
+            <>
+              <h3>Realized P&amp;L · matched sales</h3>
+              <Data v={realized(rows)} />
+            </>
+          )}
+          <Data
+            v={{
+              initializations: rows.flatMap((x) => x.initializations || []),
+              history: rows,
+            }}
+          />
+        </>
+      )}
+    </article>
+  );
+}
+export function LP({ r }: { r: any }) {
+  const [pool, edit] = useState(r.pools[0]?.pairAddress || ""),
+    [result, set] = useState<any>();
+  async function load(offset = 0) {
+    set("Reading on-chain accounts…");
+    try {
+      set(
+        await api(
+          "security/tokens/" +
+            r.mint +
+            "/locks?pool=" +
+            encodeURIComponent(pool) +
+            "&offset=" +
+            offset,
+        ),
+      );
+    } catch (e: any) {
+      set(e.message);
+    }
+  }
+  return (
+    <article>
+      <h3>LP ownership & lock evidence</h3>
+      <p>
+        Inspect a Meteora DAMM v2, PumpSwap or Raydium CPMM pool. Bonding curves
+        are separate from liquidity locks.
+      </p>
+      <div className="snrow">
+        <input
+          list="pools"
+          placeholder="Pool address"
+          value={pool}
+          onChange={(e) => {
+            edit(e.target.value);
+            set(null);
+          }}
+        />
+        <datalist id="pools">
+          {r.pools.map((p: any) => (
+            <option key={p.pairAddress} value={p.pairAddress}>
+              {p.dexId}
+            </option>
+          ))}
+        </datalist>
+        <button onClick={() => load()}>Verify LP</button>
+        {result?.next != null && (
+          <button onClick={() => load(result.next)}>Next positions</button>
+        )}
+      </div>
+      {result && <Data v={result} />}
+    </article>
+  );
+}
+export function Bundle({ mint }: { mint: string }) {
+  const [id, edit] = useState(""),
+    [result, set] = useState<any>();
+  return (
+    <article>
+      <h3>Verify Jito bundle</h3>
+      <form
+        className="snrow"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          set("Checking Jito and Solana…");
+          try {
+            set(
+              await api(
+                "security/tokens/" + mint + "/bundle?id=" + id.toLowerCase(),
+              ),
+            );
+          } catch (e: any) {
+            set(e.message);
+          }
+        }}
+      >
+        <input
+          required
+          pattern="[0-9A-Fa-f]{64}"
+          placeholder="Jito bundle ID"
+          value={id}
+          onChange={(e) => {
+            edit(e.target.value);
+            set(null);
+          }}
+        />
+        <button>Cross-check signatures</button>
+      </form>
+      {result && <Data v={result} />}
+    </article>
+  );
+}

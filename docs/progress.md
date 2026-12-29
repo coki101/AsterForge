@@ -48,3 +48,5 @@ SENTINEL público reutiliza Solana RPC de ASTER CORE. Persistencia 015 aplicada 
 015 y bloques 1–8 integrados. 2814cfb, 509ac9c, 3e24d2a, 9d576e2, 0bc5eee, 5f4199b, c848391 y 20381f5. Cierre 4/7 con formulario de portada, autoridad Metaplex, seguimiento y conexión a LangGraph. Render agrupa commits pendientes. Validación funcional diferida. Continuar desde docs/nexus-handoff.md.
 
 Las rutas security y report se registran en el shell público de root.tsx para no requerir Agent Server.
+
+SENTINEL 1.1 · Censo RPC por programa, paginación finalizada, FIFO acotado y lectura de LP y Jito con confirmación por firma. Nueva prioridad de alertas críticas y control de cuota por método. Se valida en PostgreSQL desechable y Mainnet de solo lectura.

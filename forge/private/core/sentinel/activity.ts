@@ -79,7 +79,7 @@ export function parseTransaction(t: any) {
     deltas: [...deltas.values()].filter((x) => x.raw !== "0").slice(0, 60),
   };
 }
-export async function activity(key: string, limit = 5) {
+export async function activity(key: string, limit = 10) {
   address.parse(key);
   return cached("history:" + key + ":" + limit, ttl("GRAPH", 900), async () => {
     const signatures = await chain("getSignaturesForAddress", [
@@ -179,7 +179,7 @@ export async function wallet(key: string) {
     relationships,
     initializations: tx.flatMap((t: any) => t.initializations),
     coverage:
-      "Up to 30 signatures, five successful transactions and 100 nonzero positions. Changes are not necessarily trades.",
+      "Up to 30 signatures, ten successful transactions and 100 nonzero positions. Changes are not necessarily trades.",
   };
 }
 export async function graph(r: any) {
@@ -214,7 +214,7 @@ export async function graph(r: any) {
   }));
   r.evidence.push({
     source:
-      "RPC · direct transfers, up to 5 recent mint transactions. Connections do not imply shared ownership.",
+      "RPC · direct transfers, up to 10 recent mint transactions. Connections do not imply shared ownership.",
     observedAt: h?.observedAt,
     status: h?.transactions.length ? "PARTIAL" : "UNAVAILABLE",
   });
