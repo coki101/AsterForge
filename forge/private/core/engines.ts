@@ -15,6 +15,7 @@ import {
 } from "./protocols.ts";
 import { alert, units } from "./monitor.ts";
 import { studioReady } from "./studio.ts";
+let nextQuote = 0;
 const now = () => new Date().toISOString();
 const title = z.string().trim().min(1).max(120);
 async function json(url: string, headers: Record<string, string> = {}) {
@@ -489,7 +490,6 @@ export async function engines(
       return data;
     }
     case "POST trading/quote": {
-      if (!env.JUPITER_API_KEY) fail(503);
       const inputMint = address.parse(b.mint),
         outputMint = address.parse(b.quote),
         amount = z
@@ -497,10 +497,15 @@ export async function engines(
           .regex(/^[1-9]\d{0,18}$/)
           .parse(b.amount);
       if (inputMint === outputMint) fail();
+      if (!env.JUPITER_API_KEY) {
+        if (Date.now() < nextQuote)
+          fail(429, "Wait two seconds before requesting another quote");
+        nextQuote = Date.now() + 2100;
+      }
       const result = await json(
         "https://api.jup.ag/swap/v2/order?" +
           new URLSearchParams({ inputMint, outputMint, amount }),
-        { "x-api-key": env.JUPITER_API_KEY },
+        env.JUPITER_API_KEY ? { "x-api-key": env.JUPITER_API_KEY } : {},
       );
       if (
         result.inputMint !== inputMint ||

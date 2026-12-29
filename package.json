@@ -93,7 +93,7 @@
     "dev:minimal": "node --env-file-if-exists=.env scripts/dev-safe.mjs",
     "dev:frontend": "npm run make-i18n && cross-env VITE_MOCK_API=false react-router dev",
     "dev:mock": "npm run make-i18n && cross-env VITE_MOCK_API=true react-router dev",
-    "build": "npm ci --prefix forge/private --omit=dev --ignore-scripts --no-audit --no-fund && npm run build:app",
+    "build": "npm ci --prefix forge/private --omit=dev --omit=optional --ignore-scripts --no-audit --no-fund && npm ci --prefix forge/isolate --ignore-scripts --no-audit --no-fund && node forge/private/model.mjs && npm run build:app",
     "build:mock": "npm run make-i18n && cross-env VITE_MOCK_API=true react-router build",
     "start": "cross-env ASTERFORGE_SERVER=true node scripts/static-server.mjs --dir build --disable-telemetry --reject-prefix /api --reject-prefix /server_info",
     "test": "npm run make-i18n && vitest run",

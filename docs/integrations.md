@@ -38,3 +38,9 @@ providers.ts integra AI SDK con OpenAI, Gemini, Anthropic y chat compatible para
 | @coral-xyz/anchor | 0.31.1 y 0.28.0 | MIT o Apache-2.0 | Meteora y alias stake-anchor para el IDL de staking |
 
 Fuentes públicas de investigación mediante GitHub y Hacker News Algolia. Precios por DexScreener y cotizaciones con Jupiter /swap/v2/order sin firmante. OpenHands requiere instalar las dependencias de la raíz y de forge/private en el worker, URL del Agent Server, clave, ID de perfil y aislamiento remoto Docker. OPENHANDS_ISOLATED solo declara una configuración externa. Exigir modelo local configurado o autorización explícita de proveedores de pago. Si no se conoce el resultado de una creación remota, needs_review evita duplicar el trabajo.
+
+## Inferencia y aislamiento
+
+[SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) con [pesos GGUF Q4_K_M](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF), Apache-2.0. Motor [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) 3.14.5 MIT. El modelo pequeño tiene una ventana de 1024 tokens y genera hasta 144 tokens por respuesta. Apto para borradores breves. No verificar datos ni ejecutar decisiones financieras con estas salidas.
+
+Studio local ejecuta JavaScript en QuickJS WASM en un Web Worker descartable, con límites de memoria, tiempo y salida. OpenHands remoto permanece bloqueado hasta configurar un Agent Server con Docker aislado, clave, perfil y modelo en las variables indicadas en .env.example. No usar ejecución de host. El aislamiento del servidor se debe verificar antes de activar OPENHANDS_ISOLATED y FEATURE_BUILD_STUDIO.

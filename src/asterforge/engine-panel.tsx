@@ -1,3 +1,4 @@
+import { Studio } from "./studio";
 import { useEffect, useState } from "react";
 import { api, restore } from "./core-client";
 import { identity } from "./public-config";
@@ -235,14 +236,24 @@ type Publication = {
   moderate: boolean;
 };
 type Build = { id: string; status: string; goal: string; result?: string };
-export function EnginePanel({ agent, worker, quotes, studio, ai }: {
-  agent: string; worker:boolean; quotes:boolean; studio:boolean; ai:boolean
+export function EnginePanel({
+  agent,
+  worker,
+  quotes,
+  studio,
+  ai,
+}: {
+  agent: string;
+  worker: boolean;
+  quotes: boolean;
+  studio: boolean;
+  ai: boolean;
 }) {
-  const options = (tools[agent] || []).filter(t=>{
-    if(t.path==="workspaces") return studio && worker;
-    if(t.path==="forge/plan") return ai && worker;
-    if(t.path==="trading/quote") return quotes;
-    if(t.path==="markets/alerts" && !t.method) return worker;
+  const options = (tools[agent] || []).filter((t) => {
+    if (t.path === "workspaces") return studio && worker;
+    if (t.path === "forge/plan") return ai && worker;
+    if (t.path === "trading/quote") return quotes;
+    if (t.path === "markets/alerts" && !t.method) return worker;
     return true;
   });
   const [index, select] = useState(0),
@@ -298,6 +309,7 @@ export function EnginePanel({ agent, worker, quotes, studio, ai }: {
   return (
     <section className="df-panel df-info af-core-tools">
       <h3>{agent.toUpperCase()} · Tools</h3>
+      {agent === "prometheus" && <Studio remote={studio && worker} />}
       <fieldset disabled={busy}>
         <select
           aria-label="Operation"

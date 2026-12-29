@@ -50,3 +50,4 @@ build-fresh/
 /resources/bin-*/
 /resources/node-*/
 /.aster-files/
+/forge/private/models/

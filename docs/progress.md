@@ -17,3 +17,7 @@ Motores de 2–7 por solicitud expresa. No reiniciar su implementación. 4f7af22
 Continuar desde los controladores de core/engines.ts, core/protocols.ts, core/studio.ts, core/monitor.ts y el panel compartido. Consultar docs/pending.md antes de ampliar o validar. Migraciones 004–009 instaladas en el esquema aster. Configurados en Render la conexión de aplicación, el origen, los secretos y los cinco módulos de herramientas directas. Sin worker activo, Studio, modelos ni operaciones financieras. Completar la conexión de 1/7 antes de ampliar PROMETHEUS en 2/7.
 
 Render ya sigue main con despliegue automático por commit. La API confirmó acceso al esquema aster en 5a90337. Se incorpora almacenamiento en PostgreSQL con la migración 010. Las pruebas funcionales siguen pendientes.
+
+## Ejecución y validación
+
+Se incorporan inferencia CPU local, worker integrado, Studio JavaScript y cotizaciones sin clave. Validación con PostgreSQL desechable local, firma Ed25519 de prueba, carga, descarga y borrado de archivos, organización, perfil, preferencias, asignaciones, ideas, idempotencia, generación de texto y cierre de sesión. Chromium con proveedor Phantom de prueba verificó navegación, sesión y ejecución aislada de 6*7. Las pruebas de QuickJS pasaron. No se ha utilizado una extensión Phantom real ni un servidor Docker remoto.

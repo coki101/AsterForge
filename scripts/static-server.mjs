@@ -746,6 +746,12 @@ export function startStaticServer(config) {
   const workspace = createWorkspaceGateway({ sessionApiKey: config.sessionApiKey, basePath });
   const hosted = process.env.RENDER === "true" || process.env.ASTERFORGE_SERVER === "true";
   let core;
+  if(hosted && process.env.WORKER_ENABLED==="true" && process.env.WORKER_MODE==="embedded"){
+    import("../forge/private/core/worker.ts").catch(e=>{
+      process.env.WORKER_ENABLED="false";
+      console.error("Worker unavailable",e.code||e.name);
+    });
+  }
   const server = createServer((req, res) => {
     if (isForeignLoopbackRequest(req, host)) {
       res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });

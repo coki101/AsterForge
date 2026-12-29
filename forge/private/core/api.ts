@@ -99,6 +99,10 @@ export function api(db: Pool | null, site: string) {
             commit: env.RENDER_GIT_COMMIT,
             configured: await ready(),
             features: features(),
+            worker: env.WORKER_ENABLED !== "true" ? "disabled" :
+              env.WORKER_MODE !== "embedded" ? "external" :
+              Date.now()-Number(env.ASTER_LAST_CYCLE || 0)<120000 ? "active" : "waiting",
+            quoteMode: env.JUPITER_API_KEY ? "authenticated" : "keyless",
             identity: publicConfig(env.ASTERFORGE_X_URL),
             modules,
             mainnetTransactions: false,

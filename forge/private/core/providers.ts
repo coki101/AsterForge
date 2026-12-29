@@ -1,3 +1,4 @@
+import { localReady } from "./local.ts";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createAnthropic } from "@ai-sdk/anthropic";
@@ -6,6 +7,7 @@ import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 import { z } from "zod";
 import { env, fail } from "./db.ts";
 export const providers = [
+  "local",
   "ollama",
   "openai",
   "gemini",
@@ -16,6 +18,7 @@ export const providers = [
 export const provider = z.enum(providers);
 type Provider = z.infer<typeof provider>;
 export const keys = {
+  local: "AI_DEFAULT_MODEL",
   openai: "OPENAI_API_KEY",
   gemini: "GEMINI_API_KEY",
   anthropic: "ANTHROPIC_API_KEY",
@@ -44,6 +47,7 @@ export function unseal(value: string, scope: string) {
   return Buffer.concat([c.update(b.subarray(12, -16)), c.final()]).toString();
 }
 export function configured(p: Provider, key?: string) {
+  if (p === "local") return localReady();
   if (p === "ollama") return !!env.OLLAMA_BASE_URL;
   return (
     env.AI_PAID_PROVIDERS_ENABLED === "true" &&
@@ -52,6 +56,7 @@ export function configured(p: Provider, key?: string) {
   );
 }
 export function modelFor(p: Provider, name: string, key?: string) {
+  if (p === "local") return;
   if (!configured(p, key) || !name) return;
   const apiKey = key || env[keys[p]];
   if (p === "anthropic") return createAnthropic({ apiKey })(name);

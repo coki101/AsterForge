@@ -6,6 +6,7 @@ type Agent = {
   enabled: boolean;
   worker: boolean;
   quotes: boolean;
+  localModel: boolean;
   studio: boolean;
   id: string;
   name: string;
@@ -28,11 +29,17 @@ type Run = {
 };
 type Notice = { id: string; type: string; seen: boolean };
 type Message = { id: string; role: string; content: string };
-type View = {motion:boolean;page?:string;initialAgent?:string};
-export function CorePanel({ motion,page,initialAgent }: View) {
+type View = { motion: boolean; page?: string; initialAgent?: string };
+export function CorePanel({ motion, page, initialAgent }: View) {
   const user = useSession();
   return user ? (
-    <Workspace key={user.id} page={page} initialAgent={initialAgent} user={user} motion={motion} />
+    <Workspace
+      key={user.id}
+      page={page}
+      initialAgent={initialAgent}
+      user={user}
+      motion={motion}
+    />
   ) : (
     <section className="df-panel df-info">
       <h3>ASTER CORE</h3>
@@ -42,7 +49,12 @@ export function CorePanel({ motion,page,initialAgent }: View) {
     </section>
   );
 }
-function Workspace({ user, motion,page,initialAgent }: View & { user: User }) {
+function Workspace({
+  user,
+  motion,
+  page,
+  initialAgent,
+}: View & { user: User }) {
   const [agents, setAgents] = useState<Agent[]>([]),
     [agent, select] = useState(initialAgent || "prometheus");
   const [threads, setThreads] = useState<Thread[]>([]),
@@ -168,10 +180,13 @@ function Workspace({ user, motion,page,initialAgent }: View & { user: User }) {
     write("");
   }
   const selected = agents.find((a) => a.id === agent);
-  const ai = selected?.capabilities.some(c=>c.name==="chat" && c.status==="AVAILABLE") ?? false;
+  const ai =
+    selected?.capabilities.some(
+      (c) => c.name === "chat" && c.status === "AVAILABLE",
+    ) ?? false;
   return (
     <>
-      {(!page || page==="settings") && <AccountPanel user={user} />}
+      {(!page || page === "settings") && <AccountPanel user={user} />}
       <section className="df-panel df-info">
         <h3>
           {user.profile.displayName || user.wallet.slice(0, 8)} ·{" "}
@@ -204,94 +219,133 @@ function Workspace({ user, motion,page,initialAgent }: View & { user: User }) {
                 ? "Loading agents…"
                 : "Private workspace")}
         </p>
-        {page!=="settings" && page!=="activity" && <>
-        <select
-          aria-label="Agent"
-          value={agent}
-          onChange={(e) => {
-            select(e.target.value);
-            mode("chat");
-          }}
-        >
-          {agents.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name} · {a.role}
-            </option>
-          ))}
-        </select>
-        {selected?.enabled ? <>
-        <EnginePanel key={agent} agent={agent} worker={selected.worker} quotes={selected.quotes} studio={selected.studio} ai={ai} />
-        <select
-          aria-label="Conversation"
-          value={thread}
-          onChange={(e) => {
-            setMessages([]);
-            open(e.target.value);
-          }}
-        >
-          <option value="">New conversation</option>
-          {threads
-            .filter((t) => !t.archived)
-            .map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title}
-              </option>
-            ))}
-        </select>
-        {selected && (
-          <p>
-            AI · {selected.capabilities.find((c) => c.name === "chat")?.status}{" "}
-            · {selected.role}
-          </p>
-        )}
-        {messages.map((m) => (
-          <p key={m.id}>
-            <strong>{m.role}</strong> {m.content}
-          </p>
-        ))}
-        {runs
-          .filter((r) => r.conversation === thread && r.status !== "COMPLETED")
-          .map((r) => (
-            <p key={r.id}>
-              {Object.values(stream)
-                .filter((x) => x.run === r.id)
-                .map((x) => x.text)
-                .join("\n")}
-            </p>
-          ))}
-        {selected.worker ? <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void perform(send);
-          }}
-        >
-          <textarea
-            aria-label="Message"
-            value={prompt}
-            maxLength={4000}
-            onChange={(e) => write(e.target.value)}
-          />
-          <select
-            aria-label="Action"
-            value={action}
-            onChange={(e) => mode(e.target.value)}
-          >
-            <option value="chat">AI response</option>
-            {(agent === "sentinel" || agent === "nexus") && (
-              <option value="joint">Review mint with Sentinel + Nexus</option>
+        {page !== "settings" && page !== "activity" && (
+          <>
+            <select
+              aria-label="Agent"
+              value={agent}
+              onChange={(e) => {
+                select(e.target.value);
+                mode("chat");
+              }}
+            >
+              {agents.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} · {a.role}
+                </option>
+              ))}
+            </select>
+            {selected?.enabled ? (
+              <>
+                {selected.localModel && (
+                  <p>
+                    Local AI · SmolLM2 135M · Short drafts only. Verify all
+                    outputs independently.
+                  </p>
+                )}
+                <EnginePanel
+                  key={agent}
+                  agent={agent}
+                  worker={selected.worker}
+                  quotes={selected.quotes}
+                  studio={selected.studio}
+                  ai={ai}
+                />
+                <select
+                  aria-label="Conversation"
+                  value={thread}
+                  onChange={(e) => {
+                    setMessages([]);
+                    open(e.target.value);
+                  }}
+                >
+                  <option value="">New conversation</option>
+                  {threads
+                    .filter((t) => !t.archived)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.title}
+                      </option>
+                    ))}
+                </select>
+                {selected && (
+                  <p>
+                    AI ·{" "}
+                    {
+                      selected.capabilities.find((c) => c.name === "chat")
+                        ?.status
+                    }{" "}
+                    · {selected.role}
+                  </p>
+                )}
+                {messages.map((m) => (
+                  <p key={m.id}>
+                    <strong>{m.role}</strong> {m.content}
+                  </p>
+                ))}
+                {runs
+                  .filter(
+                    (r) =>
+                      r.conversation === thread && r.status !== "COMPLETED",
+                  )
+                  .map((r) => (
+                    <p key={r.id}>
+                      {Object.values(stream)
+                        .filter((x) => x.run === r.id)
+                        .map((x) => x.text)
+                        .join("\n")}
+                    </p>
+                  ))}
+                {selected.worker ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void perform(send);
+                    }}
+                  >
+                    <textarea
+                      aria-label="Message"
+                      value={prompt}
+                      maxLength={4000}
+                      onChange={(e) => write(e.target.value)}
+                    />
+                    <select
+                      aria-label="Action"
+                      value={action}
+                      onChange={(e) => mode(e.target.value)}
+                    >
+                      <option value="chat">AI response</option>
+                      {(agent === "sentinel" || agent === "nexus") && (
+                        <option value="joint">
+                          Review mint with Sentinel + Nexus
+                        </option>
+                      )}
+                      <option value="structured">Structured response</option>
+                      <option value="context">Save context only</option>
+                    </select>
+                    <button
+                      className="df-primary"
+                      disabled={
+                        busy ||
+                        !selected ||
+                        !prompt.trim() ||
+                        (!ai && action !== "context")
+                      }
+                    >
+                      Submit
+                    </button>
+                  </form>
+                ) : (
+                  <p>
+                    Background runs are disabled. Direct tools remain available.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p>{selected ? "Agent not configured" : "Loading…"}</p>
             )}
-            <option value="structured">Structured response</option>
-            <option value="context">Save context only</option>
-          </select>
-          <button
-            className="df-primary"
-            disabled={busy || !selected || !prompt.trim() || (!ai && action!=="context")}
-          >
-            Submit
-          </button>
-        </form> : <p>Background runs are disabled. Direct tools remain available.</p>}
-        </> : <p>{selected ? "Agent not configured" : "Loading…"}</p>}
-        </>}
+          </>
+        )}
       </section>
       <section className="df-panel df-info">
         <h3>Run history</h3>

@@ -9,3 +9,9 @@ El comando de compilación es `npm ci --include=dev --ignore-scripts && npm run 
 El servidor web tiene DATABASE_URL, SESSION_SECRET y CREDENTIAL_ENCRYPTION_KEY. Reservar DATABASE_DIRECT_URL para migraciones y ejecución del worker con los permisos necesarios para aster_queue. Usar npm run start:worker con WORKER_ENABLED=true en infraestructura disponible. No se inicia el worker durante la compilación. Activar solo módulos con sus dependencias listas. Mantener los cuatro controles financieros en false.
 
 Para recuperar la versión anterior usar el despliegue de 90e3d3b o la referencia recovery/production-90e3d3b. Revertir por commit, sin restablecer datos.
+
+## Worker y modelo locales
+
+En el servicio gratuito usar WORKER_ENABLED=true, WORKER_MODE=embedded, AI_DEFAULT_PROVIDER=local y AI_DEFAULT_MODEL=SmolLM2-135M-Instruct. No arrancar un segundo proceso. La cola usa aster.tasks y bloqueos transaccionales. Un ciclo cada cinco segundos y mantenimiento por minuto mientras esté activo el proceso. Cuando Render suspende el servicio, se detiene el procesamiento. Las tareas vencen tras un día. /api/v1/system indica active si hubo un ciclo correcto durante los dos últimos minutos.
+
+El build de Linux x64 instala el motor CPU y obtiene los pesos fijados por revisión y SHA-256. Una inferencia corta debe funcionar antes de publicar. No se envían prompts a APIs de pago. Jupiter usa solo cotizaciones, con un mínimo de 2,1 segundos entre solicitudes sin clave en cada instancia. Una JUPITER_API_KEY de servidor habilita las solicitudes autenticadas.

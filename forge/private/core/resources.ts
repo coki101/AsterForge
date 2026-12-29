@@ -267,6 +267,7 @@ export async function resource(
     );
   if (group === "providers" && key && method === "PUT") {
     const p = provider.parse(key);
+    if (p === "local") fail(400);
     if (p === "ollama") fail();
     return one(
       c,

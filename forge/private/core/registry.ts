@@ -101,38 +101,46 @@ export const agents = () =>
     const [role, module, list] = catalog[id],
       c = config(id);
     return {
-      id, enabled: enabled(id),
+      id,
+      enabled: enabled(id),
       worker: env.WORKER_ENABLED === "true",
       studio: enabled("build_studio"),
-      quotes: !!env.JUPITER_API_KEY,
+      quotes: true,
+      localModel: c.provider === "local",
       name: id.toUpperCase(),
       role,
       module,
-      capabilities: !enabled(id) ? [] : [
-        { name: "context", status: "AVAILABLE" },
-        {
-          name: "chat",
-          status:
-            env.WORKER_ENABLED === "true" && c.provider && c.model && configured(c.provider)
-              ? "AVAILABLE"
-              : "NOT_CONFIGURED",
-        },
-        ...list
-          .split(",")
-          .map((name) => ({
-            name,
-            status: [
-              "idea analysis",
-              "business planning",
-              "product architecture",
-              "opportunity discovery",
-            ].includes(name)
-              ? env.WORKER_ENABLED === "true" && c.provider && c.model && configured(c.provider)
-                ? "AVAILABLE"
-                : "NOT_CONFIGURED"
-              : capability(name),
-          })),
-      ],
+      capabilities: !enabled(id)
+        ? []
+        : [
+            { name: "context", status: "AVAILABLE" },
+            {
+              name: "chat",
+              status:
+                env.WORKER_ENABLED === "true" &&
+                c.provider &&
+                c.model &&
+                configured(c.provider)
+                  ? "AVAILABLE"
+                  : "NOT_CONFIGURED",
+            },
+            ...list.split(",").map((name) => ({
+              name,
+              status: [
+                "idea analysis",
+                "business planning",
+                "product architecture",
+                "opportunity discovery",
+              ].includes(name)
+                ? env.WORKER_ENABLED === "true" &&
+                  c.provider &&
+                  c.model &&
+                  configured(c.provider)
+                  ? "AVAILABLE"
+                  : "NOT_CONFIGURED"
+                : capability(name),
+            })),
+          ],
     };
   });
 export const step = z
@@ -188,7 +196,7 @@ export function connectors() {
       connector(
         p,
         configured(p) ? "CONFIGURED" : "NOT_CONFIGURED",
-        [keys[p]],
+        p === "local" ? [] : [keys[p]],
         ["chat", "structured"],
       ),
     ),
@@ -218,7 +226,7 @@ export function connectors() {
       "HELIUS_API_KEY",
     ]),
     connector(
-      "pg-boss",
+      env.WORKER_MODE === "embedded" ? "PostgreSQL task queue" : "pg-boss",
       env.WORKER_ENABLED === "true" ? "CONFIGURED" : "DISABLED",
     ),
     connector(
@@ -258,9 +266,9 @@ export function connectors() {
     connector("DexScreener", "CONFIGURED", [], ["pairs"]),
     connector(
       "Jupiter",
-      env.JUPITER_API_KEY ? "CONFIGURED" : "NOT_CONFIGURED",
-      ["JUPITER_API_KEY"],
-      ["quote"],
+      "CONFIGURED",
+      [],
+      [env.JUPITER_API_KEY ? "quote" : "quote (keyless)"],
     ),
     connector(
       "SPL Token Staking",

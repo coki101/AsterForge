@@ -1,3 +1,4 @@
+import { generate, localReady } from "./local.ts";
 import { enabled } from "./features.ts";
 import { monitor } from "./monitor.ts";
 import { market, inspectToken } from "./engines.ts";
@@ -71,7 +72,7 @@ async function ask({ job: j }: typeof state.State) {
         model,
         key ? unseal(key, r.owner + ":" + p) : undefined,
       );
-      if (!lm) continue;
+      if (!lm && !(p === "local" && localReady())) continue;
       const reservation = await tx(db, async (c) => {
         await valid(c, j);
         await c.query("select id from users where id=$1 for update", [r.owner]);
@@ -94,38 +95,52 @@ async function ask({ job: j }: typeof state.State) {
         );
       });
       try {
-        const result = await infer(
-          lm,
-          JSON.stringify(context),
-          spec.agent,
-          spec.action === "structured",
-          signal,
-          (delta) =>
-            tx(db, async (c) => {
-              await valid(c, j);
-              const saved = await one(
-                c,
-                "update tasks set partial_text=partial_text||$2,partial_model=$3 where id=$1 and lease=$4 and length(partial_text)+length($2)<=32000 returning partial_text",
-                [j.t.id, delta, model, j.lease],
+        const persist = (delta: string) =>
+          tx(db, async (c) => {
+            await valid(c, j);
+            const saved = await one(
+              c,
+              "update tasks set partial_text=partial_text||$2,partial_model=$3 where id=$1 and lease=$4 and length(partial_text)+length($2)<=32000 returning partial_text",
+              [j.t.id, delta, model, j.lease],
+            );
+            partial = saved.partial_text;
+            await emit(
+              c,
+              r.owner,
+              "agent.delta",
+              {
+                run: r.id,
+                task: j.t.id,
+                attempt: j.lease,
+                delta,
+                offset: partial.length - delta.length,
+              },
+              r.project,
+              r.id,
+            );
+          });
+        const result =
+          p === "local"
+            ? await generate(
+                context.prompt +
+                  (context.dependencies.length
+                    ? "\n" + JSON.stringify(context.dependencies).slice(0, 600)
+                    : ""),
+                spec.agent,
+                signal,
+                persist,
+                partial,
+                spec.action === "structured",
+              )
+            : await infer(
+                lm!,
+                JSON.stringify(context),
+                spec.agent,
+                spec.action === "structured",
+                signal,
+                persist,
+                partial,
               );
-              partial = saved.partial_text;
-              await emit(
-                c,
-                r.owner,
-                "agent.delta",
-                {
-                  run: r.id,
-                  task: j.t.id,
-                  attempt: j.lease,
-                  delta,
-                  offset: partial.length - delta.length,
-                },
-                r.project,
-                r.id,
-              );
-            }),
-          partial,
-        );
         if (spec.action === "chat")
           await tx(db, async (c) => {
             await valid(c, j);
@@ -306,70 +321,102 @@ async function deliver() {
  sent as (update aster.events set processed=now() where id in(select id from batch) returning *)
  insert into aster.notifications(id,owner,type) select id,owner,type from sent where type in ('agent.completed','agent.failed','agent.waiting_for_approval','transaction.confirmed','transaction.failed','organization.invitation','organization.role','roles.changed','development.finished','security.risk.detected','signal.generated') on conflict do nothing`);
 }
-await boss.start();
-await boss.createQueue("market.scan");
-await boss.work("market.scan", async () => { if (enabled("nexus")) await monitor(db); });
-await boss.schedule("market.scan", "* * * * *");
-if (studioReady()) {
-  await boss.createQueue("project.build");
-  await boss.work("project.build", () => studio(db));
-  await boss.schedule("project.build", "* * * * *");
-}
-const concurrency = Math.max(
-  1,
-  Math.min(8, parseInt(env.WORKER_CONCURRENCY || "2") || 2),
-);
-for (const name of ["agent.execute", "notification.send", "blockchain.sync"])
-  await boss.createQueue(name);
-await boss.work(
-  "agent.execute",
-  { batchSize: concurrency, pollingIntervalSeconds: 2 },
-  async (jobs) => {
-    await Promise.all(jobs.map(() => execute()));
-  },
-);
-await boss.work("notification.send", deliver);
-await boss.work("blockchain.sync", maintenance);
-await boss.schedule("blockchain.sync", "* * * * *");
-let busy = false;
-async function pump() {
-  if (busy) return;
-  busy = true;
-  try {
-    const pending = await db.query(
-      "select 1 from aster.tasks t join aster.runs r on r.id=t.run where r.status in ('RUNNING','QUEUED') and t.status in ('QUEUED','RUNNING') and t.due<=now() limit $1",
-      [concurrency],
-    );
-    for (let i = 0; i < pending.rows.length; i++)
-      await boss.send(
-        "agent.execute",
-        {},
-        {
-          singletonKey: String(i),
-          singletonSeconds: 5,
-          retryLimit: 2,
-          retryBackoff: true,
-          expireInSeconds: 120,
-        },
+if (env.WORKER_MODE === "embedded") {
+  let busy = false,
+    last = 0;
+  async function cycle() {
+    if (busy) return;
+    busy = true;
+    try {
+      await execute();
+      await deliver();
+      env.ASTER_LAST_CYCLE = String(Date.now());
+      if (Date.now() - last >= 60000) {
+        last = Date.now();
+        await maintenance();
+        if (studioReady()) await studio(db);
+        if (enabled("nexus")) await monitor(db);
+      }
+    } catch (error) {
+      console.error(
+        "Background cycle failed",
+        (error as any).code || (error as Error).name,
       );
-    if (
-      (
-        await db.query(
-          "select 1 from aster.events where processed is null limit 1",
-        )
-      ).rowCount
-    )
-      await boss.send("notification.send", {}, { singletonSeconds: 5 });
-  } catch {
-    console.error("Dispatch delayed");
-  } finally {
-    busy = false;
+    } finally {
+      busy = false;
+    }
   }
-}
-const timer = setInterval(pump, 5000);
-for (const s of ["SIGINT", "SIGTERM"])
-  process.once(s, async () => {
-    clearInterval(timer);
-    await boss.stop({ graceful: true, timeout: 75000 });
-    await db.end();
+  setInterval(cycle, 5000).unref();
+  void cycle();
+  console.info("ASTER worker started (embedded)");
+} else {
+  await boss.start();
+  await boss.createQueue("market.scan");
+  await boss.work("market.scan", async () => {
+    if (enabled("nexus")) await monitor(db);
   });
+  await boss.schedule("market.scan", "* * * * *");
+  if (studioReady()) {
+    await boss.createQueue("project.build");
+    await boss.work("project.build", () => studio(db));
+    await boss.schedule("project.build", "* * * * *");
+  }
+  const concurrency = Math.max(
+    1,
+    Math.min(8, parseInt(env.WORKER_CONCURRENCY || "2") || 2),
+  );
+  for (const name of ["agent.execute", "notification.send", "blockchain.sync"])
+    await boss.createQueue(name);
+  await boss.work(
+    "agent.execute",
+    { batchSize: concurrency, pollingIntervalSeconds: 2 },
+    async (jobs) => {
+      await Promise.all(jobs.map(() => execute()));
+    },
+  );
+  await boss.work("notification.send", deliver);
+  await boss.work("blockchain.sync", maintenance);
+  await boss.schedule("blockchain.sync", "* * * * *");
+  let busy = false;
+  async function pump() {
+    if (busy) return;
+    busy = true;
+    try {
+      const pending = await db.query(
+        "select 1 from aster.tasks t join aster.runs r on r.id=t.run where r.status in ('RUNNING','QUEUED') and t.status in ('QUEUED','RUNNING') and t.due<=now() limit $1",
+        [concurrency],
+      );
+      for (let i = 0; i < pending.rows.length; i++)
+        await boss.send(
+          "agent.execute",
+          {},
+          {
+            singletonKey: String(i),
+            singletonSeconds: 5,
+            retryLimit: 2,
+            retryBackoff: true,
+            expireInSeconds: 120,
+          },
+        );
+      if (
+        (
+          await db.query(
+            "select 1 from aster.events where processed is null limit 1",
+          )
+        ).rowCount
+      )
+        await boss.send("notification.send", {}, { singletonSeconds: 5 });
+    } catch {
+      console.error("Dispatch delayed");
+    } finally {
+      busy = false;
+    }
+  }
+  const timer = setInterval(pump, 5000);
+  for (const s of ["SIGINT", "SIGTERM"])
+    process.once(s, async () => {
+      clearInterval(timer);
+      await boss.stop({ graceful: true, timeout: 75000 });
+      await db.end();
+    });
+}
