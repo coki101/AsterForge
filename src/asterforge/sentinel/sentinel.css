@@ -55,3 +55,23 @@
     display: block;
   }
 }
+@media print {
+  .df:has(.sentinel) :is(header, aside, button, .snrow, .fg-intro, textarea) {
+    display: none !important;
+  }
+  .df:has(.sentinel),
+  .df:has(.sentinel) main,
+  .df .sentinel,
+  .df .sentinel section {
+    display: block !important;
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    background: white !important;
+    color: black !important;
+  }
+  .df .sentinel * {
+    color: black !important;
+    break-inside: avoid-page;
+  }
+}

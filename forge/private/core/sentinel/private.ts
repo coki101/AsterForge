@@ -139,6 +139,8 @@ export async function privateSecurity(
   b: any,
 ) {
   const [, area, key, part] = path.split("/");
+  if (area === "alerts" || area === "watchlists")
+    return (await import("./watch.ts")).watch(c, owner, key, part, method, b);
   if (area === "verification") {
     if (!key && method === "GET")
       return (

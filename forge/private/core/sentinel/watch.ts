@@ -1,0 +1,196 @@
+import type { Pool } from "pg";
+import { one, emit, fail, tx, type DB } from "../db.ts";
+import { address, id } from "../auth.ts";
+import { z } from "zod";
+import { wallet } from "./activity.ts";
+import { analyze } from "./api.ts";
+const rules = z.enum([
+  "Critical flags",
+  "Authorities",
+  "Supply",
+  "Liquidity %",
+  "Score drop",
+  "Top 10",
+  "Volume %",
+  "Metadata",
+  "Curve",
+  "Wallet SOL",
+  "Wallet positions",
+]);
+const freq = z.number().refine((n) => [0, 15, 60, 360, 1440].includes(n));
+const threshold = z.number().min(0).max(1e12);
+function measure(w: any, r: any) {
+  switch (w.rule) {
+    case "Critical flags":
+      return r.score?.criticalFlags.map((x: any) => x.name).sort();
+    case "Authorities":
+      return r.info
+        ? [r.info.mintAuthority, r.info.freezeAuthority, r.extensions]
+        : null;
+    case "Supply":
+      return r.info?.supply;
+    case "Liquidity %":
+      return r.market.liquidity;
+    case "Score drop":
+      return r.score?.score;
+    case "Top 10":
+      return r.distribution?.adjusted.top10;
+    case "Volume %":
+      return r.market.volume?.h24;
+    case "Metadata":
+      return r.metadata?.symbol ? [r.metadata.name, r.metadata.symbol] : null;
+    case "Curve":
+      return r.launch?.complete;
+    case "Wallet SOL":
+      return r.lamports == null ? null : Number(r.lamports) / 1e9;
+    case "Wallet positions":
+      return r.positions?.sort((a: any, b: any) =>
+        a.mint.localeCompare(b.mint),
+      );
+  }
+}
+async function evaluate(c: DB, w: any, r: any) {
+  const v = measure(w, r),
+    p = w.baseline;
+  if (v == null)
+    fail(503, "Missing measurement. Previous observation retained.");
+  const n = Number(w.threshold);
+  let changed = p != null && JSON.stringify(p) !== JSON.stringify(v);
+  if (changed) {
+    if (w.rule.endsWith("%")) changed = p > 0 && Math.abs(v / p - 1) * 100 >= n;
+    if (w.rule === "Score drop") changed = p > v && p - v >= n;
+    if (["Top 10", "Wallet SOL"].includes(w.rule))
+      changed = Math.abs(v - p) >= n;
+    if (w.rule === "Critical flags")
+      changed = v.some((k: string) => !p.includes(k));
+    if (w.rule === "Supply") changed = BigInt(v) > BigInt(p);
+  }
+  await c.query(
+    "update sentinel_watch set updated=now(),baseline=$2,due=now()+minutes*interval '1 minute' where id=$1",
+    [w.id, JSON.stringify(v)],
+  );
+  if (changed) {
+    await c.query(
+      "insert into sentinel_changes(watch,evidence) values($1,$2)",
+      [
+        w.id,
+        { previous: p, current: v, report: r.id, observedAt: r.observedAt },
+      ],
+    );
+    await c.query(
+      "delete from sentinel_changes where watch=$1 and observed in (select observed from sentinel_changes where watch=$1 order by observed desc offset 25)",
+      [w.id],
+    );
+    await emit(c, w.owner, "sentinel.alert.triggered", {
+      watch: w.id,
+      target: w.target,
+      rule: w.rule,
+      report: r.id,
+    });
+  }
+  return { changed, baseline: v, observedAt: r.observedAt };
+}
+export async function watch(
+  c: DB,
+  owner: string,
+  key: string,
+  part: string,
+  method: string,
+  b: any,
+) {
+  if (!key && method === "GET")
+    return (
+      await c.query(
+        "select * from sentinel_watch where owner=$1 order by target",
+        [owner],
+      )
+    ).rows;
+  if (!key && method === "POST") {
+    await c.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [
+      owner,
+    ]);
+    if (
+      (
+        await one(
+          c,
+          "select count(*)::int n from sentinel_watch where owner=$1",
+          [owner],
+        )
+      ).n >= 10
+    )
+      fail(409, "Ten monitors per account");
+    const rule = rules.parse(b.rule);
+    return one(
+      c,
+      "insert into sentinel_watch(owner,target,kind,rule,threshold,minutes) values($1,$2,$3,$4,$5,$6) returning *",
+      [
+        owner,
+        address.parse(b.target),
+        rule.startsWith("Wallet") ? "wallet" : "token",
+        rule,
+        threshold.parse(b.threshold),
+        freq.parse(b.minutes),
+      ],
+    );
+  }
+  const w = await one(
+    c,
+    "select * from sentinel_watch where owner=$1 and id=$2 for update",
+    [owner, id.parse(key)],
+  );
+  if (method === "DELETE")
+    return one(c, "delete from sentinel_watch where id=$1 returning id", [key]);
+  if (method === "PATCH")
+    return one(
+      c,
+      "update sentinel_watch set threshold=$2,minutes=$3,due=now() where id=$1 returning *",
+      [key, threshold.parse(b.threshold), freq.parse(b.minutes)],
+    );
+  if (method === "POST" && ["resume", "pause"].includes(part))
+    return one(
+      c,
+      "update sentinel_watch set paused=$2,due=now() where id=$1 returning *",
+      [key, part === "pause"],
+    );
+  if (method === "POST" && part === "check" && !w.paused) {
+    const r =
+      w.kind === "wallet"
+        ? await wallet(w.target)
+        : (
+            await one(
+              c,
+              "select data||jsonb_build_object('id',id) as r from sentinel_reports where mint=$1 and observed>now()-interval '2 minutes' order by observed desc limit 1",
+              [w.target],
+            )
+          ).r;
+    return evaluate(c, w, r);
+  }
+  if (method === "GET" && part === "history")
+    return (
+      await c.query(
+        "select * from sentinel_changes where watch=$1 order by observed desc limit 25",
+        [key],
+      )
+    ).rows;
+  if (method === "GET") return w;
+  fail(400);
+}
+export async function tick(db: Pool) {
+  const w = (
+    await db.query(
+      "update aster.sentinel_watch set due=date_trunc('milliseconds',now())+interval '5 minutes' where id=(select id from aster.sentinel_watch where not paused and minutes>0 and due<=now() order by due for update skip locked limit 1) returning *",
+    )
+  ).rows[0];
+  if (!w) return;
+  const r =
+    w.kind === "wallet" ? await wallet(w.target) : await analyze(db, w.target);
+  await tx(db, async (c) => {
+    const current = (
+      await c.query(
+        "select * from sentinel_watch where id=$1 and not paused and minutes>0 and due=$2 for update",
+        [w.id, w.due],
+      )
+    ).rows[0];
+    if (current) await evaluate(c, current, r);
+  });
+}

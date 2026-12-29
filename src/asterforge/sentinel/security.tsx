@@ -1,3 +1,5 @@
+import { Feed, Actions, Compare } from "./reports";
+import { Monitor } from "./monitor";
 import { useSession } from "../core-client";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -181,6 +183,9 @@ export default function Security() {
         </form>
         <div className="snrow">
           <Link to={path + identity.ca}>Analyze AFORGE</Link>
+          <Link to={base}>Scanner</Link>
+          <Link to={base + "/compare"}>Compare Tokens</Link>
+          <Link to={base + "/monitor"}>Monitor</Link>
           <Link to={base + "/verification"}>Project Verification</Link>
           {["wallet", "developer"].map((k) => (
             <button
@@ -197,6 +202,14 @@ export default function Security() {
         </div>
       </section>
       {mode === "verification" && <Proof key={user?.id || "guest"} />}
+      {!mode && !report && (
+        <div className="fg-grid">
+          <Feed />
+          <Feed trending />
+        </div>
+      )}
+      {mode === "monitor" && <Monitor key={user?.id || "guest"} />}
+      {mode === "compare" && <Compare />}
       {busy && (
         <section role="status">
           Reading evidence… {status}
@@ -243,6 +256,11 @@ export default function Security() {
             </button>
           </div>
           <code>{r.mint}</code>
+          <Actions key={r.id} r={r} />
+          <small>
+            Public snapshot · retained within the most recent 1,500 reports.
+            Save a copy for long-term use.
+          </small>
           <p>
             Snapshot · {new Date(r.observedAt).toLocaleString()} · Slot{" "}
             {r.slot ?? "—"}
@@ -300,7 +318,13 @@ export default function Security() {
             </Link>
           )}
           {tab === "Liquidity" && <Depth mint={r.mint} />}
-          {tab === "Bubble Map" ? <Graph r={r} /> : <Data v={fields[tab]} />}
+          {tab === "History" ? (
+            <Feed mint={r.mint} />
+          ) : tab === "Bubble Map" ? (
+            <Graph r={r} />
+          ) : (
+            <Data v={fields[tab]} />
+          )}
         </section>
       )}
     </div>

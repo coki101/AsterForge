@@ -1,3 +1,5 @@
+import { reports } from "./reports.ts";
+import { address } from "../auth.ts";
 import { risk, policy } from "./risk.ts";
 import { depth, marketQuality } from "./market.ts";
 import { launchHistory, launches } from "./launch.ts";
@@ -72,6 +74,34 @@ export async function security(
 ) {
   const [, area, key, part] = path.split("/");
   const input = String(b.input || key || q.get("input") || "").slice(0, 512);
+  if (
+    ["reports", "trending", "recent"].includes(area) ||
+    (area === "tokens" && part === "history")
+  )
+    return reports(db, area, key, part, q);
+  if (area === "compare") {
+    const ids = [...new Set(b.mints ?? q.getAll("mint"))];
+    if (!ids.length || ids.length > 5) fail(400, "Use one to five mints");
+    const rows = [];
+    for (const m of ids) {
+      const mint = address.parse(m);
+      try {
+        const r = await analyze(db, mint, method === "POST");
+        rows.push({
+          mint,
+          id: r.id,
+          market: r.market,
+          assessment: r.assessment,
+          uniqueBuyers: r.volume?.uniqueBuyers,
+          developer: r.creator?.curveCreator,
+          volumeToCap: r.volume?.volumeToCap,
+        });
+      } catch {
+        rows.push({ mint, error: "Unavailable" });
+      }
+    }
+    return rows;
+  }
   if (area === "policies" && ["nexus", "genesis", "helios"].includes(key))
     return key === "nexus"
       ? policy
