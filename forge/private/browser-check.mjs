@@ -58,6 +58,8 @@ try {
     "settings",
   ]) {
     await page.goto(base + "/app/" + path);
+    if (path === "security")
+      await page.getByText("Private agent tools", { exact: true }).click();
     await page.getByText("Sign out", { exact: true }).waitFor();
     if (path === "security")
       await page.getByText("Know the risks before you trade.").waitFor();
@@ -72,7 +74,7 @@ try {
   const button = (name) =>
     page.getByRole("button", { name, exact: true }).first();
   await button("Files").click();
-  await page.locator(".dev input[type=file]").setInputFiles([
+  await page.locator('.dev input[type=file]:not([accept=".bin"])').setInputFiles([
     {
       name: "main.ts",
       mimeType: "text/plain",
@@ -93,7 +95,16 @@ try {
   await page.locator(".monaco-editor").first().waitFor();
   if (process.env.V86_CHECK) {
     await button("Terminal").click();
-    await button("Start Linux").click();
+    if (process.env.V86_IMAGES) {
+      await page.getByText("Offline boot", { exact: true }).click();
+      await page
+        .getByLabel("Verified boot images")
+        .setInputFiles(
+          ["seabios.bin", "vgabios.bin", "buildroot-bzimage68.bin"].map(
+            (n) => process.env.V86_IMAGES + "/" + n,
+          ),
+        );
+    } else await button("Start Linux").click();
     const command = page.getByLabel("Linux command");
     try {
       await command.fill("uname -s; echo $((6*7)); mount", { timeout: 90000 });

@@ -28,3 +28,5 @@ En forge/private, db:generate desde la raíz con un nombre crea el siguiente arc
 014-studio-services.sql incorpora el manejador de cada publicación y la configuración única de GitHub App con secreto cifrado. El rol aster_web necesita SELECT e INSERT en studio_github_app. El estado del manejador ocupa la clave reservada @state de cada visitante.
 
 015-sentinel.sql en aster. sentinel_reports guarda instantáneas JSONB públicas con fecha y UUID, hasta 1500 por orden de observación. sentinel_watch y sentinel_changes conservan umbral, próxima ejecución, última lectura y 25 cambios por regla. sentinel_proofs registra la revisión vigente de cada proyecto. Propiedad verificada por sesión y consultas acotadas.
+
+016-monitor añade reserva, último intento y doce resultados recientes por regla, con índices por propietario y por creador observado. La cola agrupa por objetivo y tipo, conserva la próxima revisión y libera reservas caducadas. Las escrituras finales comprueban la reserva vigente. No se duplica la base de datos.

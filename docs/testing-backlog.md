@@ -13,3 +13,5 @@ Usar una base PostgreSQL local desechable en 127.0.0.1. Tras migrar, con SITE_OR
 En la etapa de validación comprobar con dos cuentas la privacidad, las revisiones en conflicto, el streaming, las citas, la cancelación, las cuotas, la moderación y los votos semanales. Comprobar la correspondencia entre el ZIP y la revisión recibida en Studio.
 
 SENTINEL · Validar rutas públicas, SSE, datos ausentes, extensiones y curvas, cuotas RPC, caché y antigüedad, relaciones, muestras y calibración de reglas, expiración y revocación, segregación entre usuarios, cola tras suspensión, comparación, PNG e impresión.
+
+Actualización 4.5. Superados en entorno desechable los casos de reglas, autenticación por firma de prueba, propuestas Pi, publicación, revisión de bytes e invalidación, alertas y persistencia de Studio. Se mantiene la validación con dispositivos físicos, carga sostenida, historial multifuente y calibración empírica para la etapa específica.

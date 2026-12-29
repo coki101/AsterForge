@@ -50,3 +50,6 @@ SENTINEL público reutiliza Solana RPC de ASTER CORE. Persistencia 015 aplicada 
 Las rutas security y report se registran en el shell público de root.tsx para no requerir Agent Server.
 
 SENTINEL 1.1 · Censo RPC por programa, paginación finalizada, FIFO acotado y lectura de LP y Jito con confirmación por firma. Nueva prioridad de alertas críticas y control de cuota por método. Se valida en PostgreSQL desechable y Mainnet de solo lectura.
+
+## 4.5 · Consolidación
+Base 3067726. Reglas y contrato 3a6d05a, carga diferida 8f343e2, LP e historial 5e6c6d4, monitor 016 y límites ca49501, correcciones de ASTER CORE y Studio 78fb6e5, procedencia y SOL a84d99c. Estado vigente en optimization.md y pending.md. No se habilita ejecución financiera.

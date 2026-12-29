@@ -2,20 +2,41 @@ import { useEffect, useRef, useState } from "react";
 import type { V86 } from "v86";
 import type { Files } from "./artifacts";
 
-async function image(path: string, hash: string, signal: AbortSignal) {
-  const response = await fetch("https://raw.githubusercontent.com/" + path, {
-    credentials: "omit",
-    referrerPolicy: "no-referrer",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
-  });
+async function image(
+  path: string,
+  hash: string,
+  signal: AbortSignal,
+  local?: File,
+) {
+  const key = new URL("/studio-editor/boot/" + hash, location.origin).href;
+  const cache = await window.caches
+    ?.open("aster-v86-v1")
+    .catch(() => undefined);
+  const saved = local ? null : await cache?.match(key).catch(() => null);
+  if (local && local.size > 16 * 1024 * 1024)
+    throw Error("Image exceeds 16 MiB");
+  const response = local
+    ? new Response(local)
+    : (saved ??
+      (await fetch("https://raw.githubusercontent.com/" + path, {
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
+      })));
   if (!response.ok)
     throw Error("Boot image unavailable (" + response.status + ")");
   const buffer = await response.arrayBuffer();
+  signal.throwIfAborted();
   const digest = Array.from(
     new Uint8Array(await crypto.subtle.digest("SHA-256", buffer)),
     (b) => b.toString(16).padStart(2, "0"),
   ).join("");
-  if (digest !== hash) throw Error("Boot image verification failed");
+  if (digest !== hash) {
+    if (saved) await cache?.delete(key).catch(() => false);
+    throw Error("Boot image verification failed");
+  }
+  if (!saved) await cache?.put(key, new Response(buffer)).catch(() => {});
+  signal.throwIfAborted();
   return { buffer };
 }
 export function Linux({
@@ -51,12 +72,17 @@ export function Linux({
     },
     [],
   );
-  async function boot() {
+  async function boot(local: File[] = []) {
     const id = ++epoch.current;
     const ctrl = new AbortController();
     loading.current = ctrl;
     const imageForBoot = (path: string, hash: string) =>
-      image(path, hash, ctrl.signal);
+      image(
+        path,
+        hash,
+        ctrl.signal,
+        local.find((f) => path.endsWith("/" + f.name)),
+      );
     status("Loading verified Linux image…");
     tell("");
     if (screen.current) screen.current.value = "";
@@ -153,7 +179,47 @@ export function Linux({
       <h3>Linux · v86</h3>
       <p>Temporary browser VM · 128 MiB · no network relay · {state}</p>
       {state === "Off" ? (
-        <button onClick={boot}>Start Linux</button>
+        <>
+          <button onClick={() => boot()}>Start Linux</button>
+          <details>
+            <summary>Offline boot</summary>
+            <p>
+              Choose seabios.bin, vgabios.bin and buildroot-bzimage68.bin. Only
+              images matching the pinned checksums are accepted. Verified images
+              are cached on this device when supported.
+            </p>
+            <input
+              aria-label="Verified boot images"
+              type="file"
+              multiple
+              accept=".bin"
+              onChange={(e) => {
+                const files = Array.from(e.target.files || []);
+                e.target.value = "";
+                if (
+                  ![
+                    "seabios.bin",
+                    "vgabios.bin",
+                    "buildroot-bzimage68.bin",
+                  ].every((n) => files.some((f) => f.name === n))
+                ) {
+                  tell("Choose all three boot images.");
+                  return;
+                }
+                void boot(files);
+              }}
+            />
+            <button
+              onClick={() =>
+                void window.caches
+                  ?.delete("aster-v86-v1")
+                  .then(() => tell("Boot cache cleared."))
+              }
+            >
+              Clear boot cache
+            </button>
+          </details>
+        </>
       ) : (
         <button onClick={stop}>Power off</button>
       )}

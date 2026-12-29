@@ -15,3 +15,5 @@ Canvas y Ollama quedan para desarrollo. Studio reutiliza el cliente de OpenHands
 El worker reserva consultas con SKIP LOCKED. Una cancelación invalida la reserva e impide persistir una respuesta tardía. El límite es de 60 consultas nuevas por usuario y hora. La caché dura 30 minutos y admite actualización explícita. Los votos semanales cuentan desde la inscripción durante la semana UTC iniciada el lunes. El manifiesto de Studio conserva la revisión de origen.
 
 SENTINEL usa forge/private/core/sentinel, el cliente RPC y la ruta central de ASTER CORE. Lecturas públicas sin sesión, comprobaciones de proyecto y alertas privadas con sesión. El nodo inspect de LangGraph entrega la evaluación determinista. No requiere IA.
+
+En producción pública se difiere el arranque de Canvas. Los entornos protegidos y de desarrollo conservan sus proveedores y controles. Las vistas de seguridad, Forge y Studio se importan por ruta. Qwen y v86 se inicializan por acción expresa.

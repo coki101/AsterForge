@@ -64,3 +64,5 @@ El worker utiliza Pi Agent Core para las propuestas de Studio. Solo permite una 
 Para publicar lógica de servidor, guardar backend.js con una función síncrona handle({request,state}) que devuelva {response,state}. El cliente publicado invoca await asterAPI.call(request). El código se ejecuta en QuickJS WASM en un proceso desechable con entorno vacío. Límite de 16 KB de código, 13 500 bytes de entrada con estado y 30 llamadas por minuto por aplicación e instancia. Sin módulos externos, red ni acceso directo a PostgreSQL.
 
 SENTINEL reutiliza Solana Web3.js, Octokit, pg y Zod en las versiones ya registradas. Sin dependencias nuevas. Referencias y disponibilidad en sentinel-providers.md.
+
+4.5. El SDK de Meteora DBC 2.0.1 expone poolState y creator.createPool. El flujo conserva la restricción de Devnet y la salida sin firmar. Qwen detecta adaptadores de software, consulta la caché y libera el motor al cancelar. En equipos sin WebGPU queda el proveedor de servidor. Las imágenes de Linux se validan por SHA-256 en descarga o apertura local. No se envían a Render.

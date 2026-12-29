@@ -23,3 +23,5 @@ El build de Studio copia los recursos locales a build/studio-editor. La versión
 Con 014 aplicada, el propietario coki101 puede registrar la aplicación desde /app/studio/register y elegir los repositorios en GitHub. El manifiesto solicita escritura de contenidos. La clave privada devuelta se descarta. /app/studio/gpu ejecuta la comprobación local de cada modelo bajo demanda.
 
 SENTINEL · 015 aplicada en Neon. Recuperación previa al bloque en b08699be2bff01f062919b13cce7be4aa237b9ca. FEATURE_SENTINEL_PUBLIC_ANALYSIS y FEATURE_SENTINEL_MONITORING admiten desactivación con false. Monitor embebido al estar activo el servicio. Sin segundo proceso. Revisar live y /api/v1/system tras los commits de main.
+
+016-monitor.sql aplicada en Neon. El worker embebido procesa alertas pendientes al reanudarse. Existe un ejecutor opcional en forge/private/sentinel-worker.mjs para infraestructura autorizada con acceso a la misma base, con opción --once. No está provisionado fuera de Render. No mantener despierto el plan gratuito con tráfico artificial. Recuperación previa a 4.5 en el commit 306772641fa44109c47a1c9253b88c204ec2235d.
