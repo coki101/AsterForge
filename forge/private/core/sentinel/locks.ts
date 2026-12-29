@@ -65,22 +65,72 @@ export async function inspectPool(mint: string, pool: string, offset: number) {
       slot: x.context.slot,
       url: "https://solscan.io/account/" + pool,
     };
+    if (program === "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P") {
+      const expected = PublicKey.findProgramAddressSync(
+        [Buffer.from("bonding-curve"), new PublicKey(mint).toBuffer()],
+        new PublicKey(program),
+      )[0];
+      if (
+        expected.toBase58() !== pool ||
+        data.length < 49 ||
+        !data.subarray(0, 8).equals(disc("BondingCurve"))
+      )
+        fail(400, "Invalid bonding curve");
+      return {
+        ...evidence,
+        protocol: "Pump.fun",
+        complete: !!data[48],
+        realTokenReserves: String(data.readBigUInt64LE(24)),
+        realSolReservesLamports: String(data.readBigUInt64LE(32)),
+        lock: "NOT_APPLICABLE",
+        scope:
+          "Bonding curve, no LP shares. Check the migrated pool separately.",
+      };
+    }
     const fungible = poolMints(program, data);
     if (fungible) {
       if (!fungible.tokens.includes(mint))
         fail(400, "Pool does not contain mint");
+      const snapshot = await chain("getAccountInfo", [
+        fungible.lpMint,
+        { encoding: "jsonParsed" },
+      ]).catch(() => null);
+      const tally =
+        snapshot?.value?.data?.parsed?.type === "mint"
+          ? await (
+              await import("./owners.ts")
+            )
+              .census({
+                mint: fungible.lpMint,
+                standard: snapshot.value.data.program,
+                program: snapshot.value.owner,
+                slot: snapshot.context.slot,
+              })
+              .catch(() => null)
+          : null;
       const [supply, owners] = await Promise.all([
         chain("getTokenSupply", [fungible.lpMint]).catch(() => null),
-        custody(fungible.lpMint).catch(() => null),
+        tally
+          ? tally.rows
+              .slice(offset, offset + 50)
+              .map(([owner, raw]) => ({
+                owner,
+                raw: String(raw),
+                slot: tally.slot,
+              }))
+          : custody(fungible.lpMint).catch(() => null),
       ]);
       return {
         ...evidence,
         ...fungible,
         supply: supply?.value?.amount ?? null,
         owners,
+        ownerCount: tally?.rows.length ?? null,
+        next: tally && offset + 50 < tally.rows.length ? offset + 50 : null,
         lock: "UNKNOWN",
         scope:
-          "Largest LP accounts only. Custody, frozen accounts and low supply alone do not prove a lock.",
+          (tally ? "Program census. " : "Largest LP accounts only. ") +
+          "Custody, frozen accounts and low supply alone do not prove a lock.",
       };
     }
     const { cpAmmCoder, CP_AMM_PROGRAM_ID, positionByPoolFilter } =

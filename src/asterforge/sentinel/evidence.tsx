@@ -103,7 +103,9 @@ export function Ledger({
   );
 }
 export function LP({ r }: { r: any }) {
-  const [pool, edit] = useState(r.pools[0]?.pairAddress || ""),
+  const [pool, edit] = useState(
+      r.pools[0]?.pairAddress || r.launch?.curve || "",
+    ),
     [result, set] = useState<any>();
   async function load(offset = 0) {
     set("Reading on-chain accounts…");

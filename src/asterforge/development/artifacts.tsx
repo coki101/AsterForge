@@ -26,27 +26,7 @@ export function Frame({ html, site }: { html: string; site?: string }) {
     />
   );
 }
-export function web(files: Files) {
-  const local = (url: string) => url.replace(/^\.?\//, "").split(/[?#]/)[0];
-  return (files["index.html"] || "")
-    .replace(
-      /<script\b([^>]*?)\bsrc=["']([^"']+)["']([^>]*)>\s*<\/script>/gi,
-      (tag, a, url, b) =>
-        Object.hasOwn(files, local(url))
-          ? "<script " +
-            a +
-            b +
-            ">" +
-            files[local(url)].replace(/<\/script/gi, "<\\/script") +
-            "</script>"
-          : tag,
-    )
-    .replace(/<link\b[^>]*?href=["']([^"']+)["'][^>]*>/gi, (tag, url) =>
-      local(url).endsWith(".css") && Object.hasOwn(files, local(url))
-        ? "<style>" + files[local(url)] + "</style>"
-        : tag,
-    );
-}
+export { web } from "./build";
 export function download(files: Files) {
   const zip = zipSync(
     Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])),

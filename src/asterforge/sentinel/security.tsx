@@ -227,7 +227,7 @@ export default function Security() {
           <h2>
             {mode === "wallet" ? "Wallet Intelligence" : "Developer History"}
           </h2>
-          <Ledger address={r.address} wallet />
+          <Ledger key={r.address} address={r.address} wallet />
           <Graph r={r} />
           <Data v={r} />
         </section>
@@ -322,13 +322,15 @@ export default function Security() {
           {tab === "Liquidity" && (
             <>
               <Depth mint={r.mint} />
-              <LP r={r} />
+              <LP key={r.mint} r={r} />
             </>
           )}
           {tab === "Early Buyers" && <Bundle mint={r.mint} />}
           {(tab === "Developer" ||
             tab === "Early Buyers" ||
-            tab === "Market Activity") && <Ledger address={r.mint} />}
+            tab === "Market Activity") && (
+            <Ledger key={r.mint} address={r.mint} />
+          )}
           {tab === "History" ? (
             <Feed mint={r.mint} />
           ) : tab === "Bubble Map" ? (
@@ -393,6 +395,8 @@ function Proof() {
     [id, set] = useState(
       new URLSearchParams(location.search).get("project") || "",
     ),
+    [commit, pin] = useState(""),
+    [entry, setEntry] = useState(""),
     [repo, edit] = useState(""),
     [data, result] = useState<any>();
   useEffect(() => {
@@ -407,7 +411,7 @@ function Proof() {
         await api<any>(
           "security/verification/" + id,
           method,
-          method === "POST" ? { repo } : undefined,
+          method === "POST" ? { repo, commit, entry } : undefined,
         ),
       );
     } catch (e: any) {
@@ -440,6 +444,16 @@ function Proof() {
           placeholder="Optional GitHub owner/repository"
           value={repo}
           onChange={(e) => edit(e.target.value)}
+        />
+        <input
+          placeholder="Full Git commit SHA"
+          value={commit}
+          onChange={(e) => pin(e.target.value.trim())}
+        />
+        <input
+          placeholder="JS/TS entry · blank for HTML"
+          value={entry}
+          onChange={(e) => setEntry(e.target.value.trim())}
         />
         {["POST", "GET", "DELETE"].map((m, i) => (
           <button

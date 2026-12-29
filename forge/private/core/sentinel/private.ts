@@ -1,4 +1,5 @@
-import { one, emit, fail, type DB } from "../db.ts";
+import { attest } from "./attest.ts";
+import { env, one, emit, fail, type DB } from "../db.ts";
 import { id } from "../auth.ts";
 import { cached, now } from "./sources.ts";
 import { identity } from "../../../../src/asterforge/public-config.ts";
@@ -7,7 +8,7 @@ import { validate, inspect } from "../prometheus/research.ts";
 async function proof(c: DB, owner: string, project: string, input: any) {
   const x = await one(
     c,
-    `select d.revision,d.manifest,v.files,v.created,s.id site,s.revision published,
+    `select d.revision,d.manifest,v.files,v.created,s.id site,s.handler,s.html,s.created::text publication,s.revision published,
  (select count(*)::int from development_versions where project=d.project) versions,
  (select count(distinct member)::int from interactions where project=d.project and member<>d.owner) community
  from development d join development_versions v using(project,revision)
@@ -35,18 +36,12 @@ async function proof(c: DB, owner: string, project: string, input: any) {
   } catch {}
   const date = now(),
     expiresAt = new Date(Date.now() + 21600000).toISOString();
-  const url = x.site ? identity.domain + "/app/studio/site/" + x.site : null;
-  const live =
-    url &&
-    (await fetch(identity.domain + "/api/v1/sites/" + x.site, {
-      signal: AbortSignal.timeout(3500),
-      redirect: "error",
-    })
-      .then(async (r) => {
-        await r.body?.cancel();
-        return r.ok;
-      })
-      .catch(() => false));
+  const origin = new URL(
+    env.SITE_ORIGIN || env.RENDER_EXTERNAL_URL || identity.domain,
+  ).origin;
+  const url = x.site ? origin + "/app/studio/site/" + x.site : null;
+  const proofData = await attest(x, origin, repo, input);
+  const live = proofData.live;
   const badges: any[] = [];
   const add = (name: string, criterion: string, evidence: any) => {
     if (evidence)
@@ -88,6 +83,16 @@ async function proof(c: DB, owner: string, project: string, input: any) {
   const declared =
     license && !["Unknown", "NOASSERTION", "NONE"].includes(license);
   add("LICENSE IDENTIFIED", "Reference repository only", declared && license);
+  add(
+    "BUILD MATCH",
+    "Rebuilt Studio artifact matches published bytes",
+    proofData.buildConfirmed && proofData.sha256,
+  );
+  add(
+    "COMMIT MATCH",
+    "All workspace inputs match Git blobs at this public commit and rebuild matches publication",
+    proofData.commitMatchesDeployment && proofData.commit,
+  );
   const points = {
     product: current ? 25 : 0,
     development: source.length && x.versions > 1 ? 20 : 0,
@@ -96,7 +101,7 @@ async function proof(c: DB, owner: string, project: string, input: any) {
     activity: recent ? 10 : 0,
     community: x.community ? 10 : 0,
     milestones: null,
-    provenance: null,
+    provenance: proofData.commitMatchesDeployment ? 5 : null,
   };
   const evidence = {
     checked: date,
@@ -114,8 +119,8 @@ async function proof(c: DB, owner: string, project: string, input: any) {
     site: url,
     publishedRevision: x.published,
     reference,
-    commitMatchesDeployment: null,
-    buildConfirmed: null,
+    publication: x.publication,
+    ...proofData,
     note: "Evidence points out of 100. No points for unknown milestones or unverified provenance. Not a security audit. An external reference does not prove ownership.",
   };
   await c.query(
@@ -158,13 +163,14 @@ export async function privateSecurity(
         [owner, project],
       );
     if (method === "GET") {
-      const { evidence, revision, site } = await one(
+      const { evidence, revision, site, publication } = await one(
         c,
-        "select s.evidence,d.revision,t.id site from sentinel_proofs s join development d using(project) left join development_sites t using(project) where d.owner=$1 and s.project=$2",
+        "select s.evidence,d.revision,t.id site,t.created::text publication from sentinel_proofs s join development d using(project) left join development_sites t using(project) where d.owner=$1 and s.project=$2",
         [owner, project],
       );
       if (
         Date.parse(evidence.expiresAt) <= Date.now() ||
+        publication !== evidence.publication ||
         revision !== evidence.version ||
         Boolean(site) !== Boolean(evidence.site)
       )

@@ -37,6 +37,8 @@ export function ledgerRow(t: any, owner: string) {
     time: x.time,
     slot: x.slot,
     initializations: x.initializations,
+    mintChanges: x.deltas.filter((d) => d.mint === owner),
+    signers: x.signers,
     feeLamports: fee,
     venue,
     mine,
@@ -142,10 +144,13 @@ export async function bundleEvidence(mint: string, id: string) {
     };
     if (
       !item ||
+      !Number.isSafeInteger(item.slot) ||
       item.bundle_id !== id ||
       item.confirmation_status !== "finalized" ||
       !(item.err === null || item.err?.Ok === null) ||
-      !item.transactions?.length ||
+      !Array.isArray(item.transactions) ||
+      !item.transactions.length ||
+      new Set(item.transactions).size !== item.transactions.length ||
       item.transactions.length > 5
     )
       return evidence;

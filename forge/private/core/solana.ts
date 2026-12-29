@@ -57,7 +57,17 @@ export async function rpc(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-        signal: AbortSignal.timeout(6000),
+        signal: AbortSignal.timeout(
+          n === "mainnet-beta" &&
+            [
+              "getSignaturesForAddress",
+              "getProgramAccounts",
+              "getTransaction",
+              "getAccountInfo",
+            ].includes(method)
+            ? 12000
+            : 6000,
+        ),
         redirect: "error",
       });
       if (res.status === 429 || res.status === 403) {

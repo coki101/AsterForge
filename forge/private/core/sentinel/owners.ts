@@ -206,15 +206,12 @@ export async function owners(r: any, refresh: boolean) {
     source: sample.full ? "getProgramAccounts" : "getTokenLargestAccounts",
     reconciled: !!sample.full && supply === total,
     cumulative,
-    histogram: bins
-      .slice(1)
-      .map((max, i) => ({
-        min: bins[i],
-        below: max,
-        count: holders.filter(
-          (h: any) => h.percent >= bins[i] && h.percent < max,
-        ).length,
-      })),
+    histogram: bins.slice(1).map((max, i) => ({
+      min: bins[i],
+      below: max,
+      count: holders.filter((h: any) => h.percent >= bins[i] && h.percent < max)
+        .length,
+    })),
     slot: sample.slot,
     observedAt: sample.observedAt,
     accounts: sample.accounts,
@@ -239,7 +236,7 @@ export async function owners(r: any, refresh: boolean) {
     url: "https://solscan.io/token/" + r.mint + "#holders",
   });
 }
-async function census(r: any) {
+export async function census(r: any) {
   const filters: any[] = [{ memcmp: { offset: 0, bytes: r.mint } }];
   if (r.standard === "spl-token") filters.push({ dataSize: 165 });
   // Include the account state and validate initialized/frozen; Token-2022 mints

@@ -16,6 +16,10 @@ export function Monitor() {
       .catch((e) => show(e.message));
   useEffect(() => {
     void load();
+    const timer = setInterval(() => {
+      if (!document.hidden) void load();
+    }, 60000);
+    return () => clearInterval(timer);
   }, []);
   async function action(w: any, part: string, method = "POST") {
     try {
@@ -103,7 +107,14 @@ export function Monitor() {
           </strong>
           <p>
             {w.minutes ? w.minutes + " min" : "On demand"} · Δ {w.threshold} ·
-            Last checked {w.updated || "Pending"}
+            Last checked {w.updated || "Pending"} ·{" "}
+            {w.paused
+              ? "Paused"
+              : w.minutes
+                ? Date.parse(w.due) < Date.now() - 60000
+                  ? "Overdue · awaiting worker"
+                  : "Scheduled " + new Date(w.due).toLocaleString()
+                : "Manual"}
           </p>
           <button disabled={w.paused} onClick={() => action(w, "/check")}>
             Check now

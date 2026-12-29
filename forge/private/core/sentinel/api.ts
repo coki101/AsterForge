@@ -35,7 +35,14 @@ export async function analyze(
     const report: any = await collect(key, progress);
     await supplement(report);
     await owners(report, refresh);
-    progress("Holder sample", report.holders ? "PARTIAL" : "UNAVAILABLE");
+    progress(
+      "Holder sample",
+      report.distribution?.reconciled
+        ? "AVAILABLE"
+        : report.holders
+          ? "PARTIAL"
+          : "UNAVAILABLE",
+    );
     await graph(report);
     progress(
       "Transaction sample",

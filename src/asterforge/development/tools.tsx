@@ -1,6 +1,7 @@
+import { compile } from "./build";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../core-client";
-import { web, type Files } from "./artifacts";
+import { type Files } from "./artifacts";
 let setup: Promise<void> | undefined;
 export async function bundle(files: Files, entry: string) {
   const es = await import("esbuild-wasm");
@@ -10,66 +11,7 @@ export async function bundle(files: Files, entry: string) {
       setup = undefined;
       throw error;
     }));
-  const build = await es.build({
-    entryPoints: [entry],
-    write: false,
-    bundle: true,
-    format: "iife",
-    platform: "browser",
-    outfile: "app.js",
-    target: "es2022",
-    plugins: [
-      {
-        name: "project",
-        setup(build) {
-          build.onResolve({ filter: /.*/ }, ({ path, importer, kind }) => {
-            if (
-              kind !== "entry-point" &&
-              !path.startsWith(".") &&
-              !path.startsWith("/")
-            )
-              throw Error(
-                "Only local imports are bundled. Vendor the dependency: " +
-                  path,
-              );
-            const folder = importer.split("/").slice(0, -1).join("/");
-            const p = new URL(
-              path,
-              "https://project.invalid/" + (folder ? folder + "/" : ""),
-            ).pathname.slice(1);
-            const resolved = [
-              p,
-              ...[".ts", ".js", ".tsx", ".jsx", ".json", ".css"].flatMap(
-                (x) => [p + x, p + "/index" + x],
-              ),
-            ].find((k) => Object.hasOwn(files, k));
-            if (!resolved) throw Error("Missing local file " + path);
-            return { path: resolved, namespace: "studio" };
-          });
-          build.onLoad({ filter: /.*/, namespace: "studio" }, ({ path }) => ({
-            contents: files[path],
-            loader: (path.split(".").pop() || "js") as any,
-          }));
-        },
-      },
-    ],
-  });
-  const js = build.outputFiles.find((f) => f.path.endsWith(".js"))?.text;
-  if (!js) throw Error("No JavaScript output");
-  const css = build.outputFiles.find((f) => f.path.endsWith(".css"))?.text;
-  const html = (files["index.html"] || '<main id="root"></main>').replace(
-    /<script\b[^>]*\bsrc=["'][^"']+["'][^>]*>\s*<\/script>/gi,
-    "",
-  );
-  return web({
-    ...files,
-    "index.html":
-      html +
-      (css ? "<style>" + css + "</style>" : "") +
-      "<script>" +
-      js.replace(/<\/script/gi, "<\\/script") +
-      "</script>",
-  });
+  return compile(es, files, entry);
 }
 export function Coder({
   diagnostics = false,
