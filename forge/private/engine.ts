@@ -1,5 +1,6 @@
 import {
   ConversationClient,
+  FileClient,
   ServerClient,
 } from "@openhands/typescript-client/clients";
 // Worker-only. Endpoints and credentials must never come from a draft.
@@ -24,7 +25,7 @@ export function privateEngine(env: NodeJS.ProcessEnv) {
   const conversations = new ConversationClient(options);
   return {
     ready: () => server.getReady(),
-    start: (profile: string, goal: string) =>
+    start: (profile: string, goal: string, run = true) =>
       conversations.createConversation({
         agent_profile_id: profile,
         workspace: {
@@ -35,9 +36,14 @@ export function privateEngine(env: NodeJS.ProcessEnv) {
         initial_message: {
           role: "user",
           content: [{ type: "text", text: goal }],
-          run: true,
+          run,
         },
       }),
+    workspace: (conversationId: string) =>
+      new FileClient({ ...options, conversationId }),
+    events: (id: string) => conversations.searchEvents(id, { limit: 8 }),
+    cancel: (id: string) => conversations.interruptConversation(id),
+    archive: (id: string) => conversations.archiveConversation(id),
     result: (id: string) => conversations.getAgentFinalResponse(id),
     resume: (id: string) => conversations.runConversation(id),
     status: async (id: string) =>

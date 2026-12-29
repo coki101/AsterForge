@@ -27,3 +27,6 @@ Se incorporan inferencia CPU local, worker integrado, Studio JavaScript y cotiza
 Integración de PROMETHEUS y THE FORGE con cuatro entradas, entrevista recuperable, fuentes, comparador, documentos, hitos, exportación ZIP, comunidad, candidaturas y bandeja de Studio. Migración 011 aplicada en Neon. Se reserva la validación integral para la etapa correspondiente.
 
 La entrevista conserva el campo activo hasta avanzar. El catálogo permite buscar por título y descripción. El comparador puede transferir hasta 20 fuentes entre proyectos del propietario sin sobrescribir las notas de destino.
+
+## Etapa 1 · 3/7
+Development Studio abre el proyecto por su UUID y reutiliza la sesión, la cola de ASTER CORE, el chat, SSE y QuickJS. Integra Monaco local, propuestas con revisión, GitHub y publicación de páginas estáticas aisladas. Punto de recuperación fad5778. No se han ejecutado suites.

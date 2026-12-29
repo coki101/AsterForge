@@ -1,0 +1,818 @@
+import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+import Editor, { DiffEditor, loader } from "@monaco-editor/react";
+import { api, useSession, subscribe } from "../core-client";
+import { Studio } from "../studio";
+import { Frame, download, web, github, protect, type Files } from "./artifacts";
+import "../forge/forge.css";
+import "./workbench.css";
+loader.config({ paths: { vs: "/studio-editor/vs" } });
+const base = "/app/studio/",
+  root = "forge/dev/";
+const tabs = [
+  "Preview",
+  "Code",
+  "Files",
+  "Changes",
+  "Terminal",
+  "Architecture",
+  "History",
+  "GitHub",
+  "Deploy",
+  "Settings",
+];
+const post = (path: string, b: any) =>
+  api<any>(root + path, "POST", b, crypto.randomUUID());
+export default function Workbench() {
+  const user = useSession(),
+    project = useParams()["*"] || "";
+  if (!user)
+    return (
+      <div className="forge">
+        <section>
+          <h2>Development Studio</h2>
+          <p>Connect Phantom and sign in to access your private workspaces.</p>
+          <Link to="/app/forge">Back to THE FORGE</Link>
+        </section>
+      </div>
+    );
+  return (
+    <Workspace key={user.id + project} project={project} owner={user.id} />
+  );
+}
+function Workspace({ project, owner }: { project: string; owner: string }) {
+  const go = useNavigate(),
+    store = "studio:" + owner + ":" + project;
+  const [list, setList] = useState<any[]>([]),
+    [w, set] = useState<any>(),
+    [notice, say] = useState(""),
+    [busy, wait] = useState(false),
+    [idea, describe] = useState(""),
+    [jobs, activity] = useState<any[]>([]);
+  const [files, edit] = useState<Files>({}),
+    [name, select] = useState("index.html"),
+    [query, search] = useState(""),
+    [goal, ask] = useState(""),
+    [diff, review] = useState<Files>({}),
+    [comp, compare] = useState(""),
+    [tab, show] = useState("Code"),
+    [repo, repository] = useState(""),
+    [left, fold] = useState(false),
+    [right, hide] = useState(false);
+  const token = useRef<HTMLInputElement>(null),
+    panel = useRef<HTMLDivElement>(null);
+  const dirty = !!w && JSON.stringify(files) !== JSON.stringify(w.files);
+  const get = (path: string) => api<any>(root + path + "?project=" + project);
+  async function run(fn: () => Promise<any>) {
+    if (busy) return;
+    wait(true);
+    say("");
+    try {
+      await fn();
+    } catch (e: any) {
+      say(e.message);
+    } finally {
+      wait(false);
+    }
+  }
+  async function load() {
+    const data = await get("state");
+    set(data);
+    edit(data.files);
+  }
+  async function refresh() {
+    activity(await get("jobs"));
+  }
+  useEffect(() => {
+    let live = true;
+    void run(async () => {
+      const items = await api<any[]>(root + "list");
+      if (!live) return;
+      setList(items);
+      if (!project) return;
+      await post("open", { project });
+      if (!live) return;
+      const data = await get("state");
+      set(data);
+      edit(data.files);
+      const pref = JSON.parse(localStorage.getItem(store) || "{}");
+      const initial = pref.name || Object.keys(data.files)[0] || "index.html";
+      select(initial);
+      ask(data.manifest.fields.description || data.manifest.fields.idea || "");
+      show(
+        pref.tab || new URLSearchParams(location.search).get("tab") || "Code",
+      );
+      fold(!!pref.left);
+      hide(!!pref.right);
+      localStorage.setItem("last-studio:" + owner, project);
+      await refresh();
+    });
+    if (!project) return;
+    let timer: number | undefined;
+    const stop = subscribe(owner, (e) => {
+      if (e.type.startsWith("agent.") || e.type.startsWith("development.")) {
+        if (!timer)
+          timer = window.setTimeout(() => {
+            timer = undefined;
+            void refresh().catch(() => {});
+          }, 700);
+      }
+    });
+    const poll = setInterval(() => {
+      if (!document.hidden) void refresh().catch(() => {});
+    }, 12000);
+    return () => {
+      live = false;
+      clearInterval(poll);
+      clearTimeout(timer);
+      stop();
+    };
+  }, []);
+  useEffect(() => {
+    if (!w) return;
+    localStorage.setItem(store, JSON.stringify({ name, tab, left, right }));
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (dirty) void run(() => save(files, "Edit " + name));
+      }
+    };
+    const leave = (e: BeforeUnloadEvent) => {
+      if (dirty) e.preventDefault();
+    };
+    window.addEventListener("keydown", key);
+    window.addEventListener("beforeunload", leave);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("beforeunload", leave);
+    };
+  });
+  const common = { project, revision: w?.revision };
+  async function save(next: Files, label: string) {
+    protect(next);
+    await post("save", { ...common, files: next, label });
+    await load();
+    say("Saved · " + label);
+  }
+  function change(path: string) {
+    select(path);
+    show("Code");
+  }
+  function stage(changes: Files) {
+    if (!Object.keys(changes).length) throw Error("No file changes returned");
+    review(changes);
+    compare(Object.keys(changes)[0]);
+    show("Changes");
+  }
+  async function generate(remote = false) {
+    if (
+      remote &&
+      !confirm(
+        "Send this workspace to the configured isolated OpenHands server and allow execution?",
+      )
+    )
+      return;
+    await post("generate", {
+      ...common,
+      target: name,
+      instruction: goal.slice(0, 900),
+      remote,
+      approved: remote,
+    });
+    await refresh();
+    ask("");
+  }
+  function control(job: any, action: string) {
+    void run(async () => {
+      await api(
+        job.remote ? "workspaces/" + action : "runs/" + job.id + "/" + action,
+        "POST",
+        { id: job.id },
+      );
+      await refresh();
+    });
+  }
+  function transfer(mode: string) {
+    void run(async () => {
+      if (
+        !confirm(
+          mode === "import"
+            ? "Import text files for review?"
+            : (mode === "create"
+                ? "Create a private repository and push"
+                : "Push") +
+                " to a new branch in " +
+                repo +
+                "? Existing files not in this workspace will remain.",
+        )
+      )
+        return;
+      const secret = token.current?.value || "";
+      if (token.current) token.current.value = "";
+      const result = await github(repo, secret, mode, files);
+      if (result.files) stage(result.files);
+      say(result.message);
+    });
+  }
+  const choose = (
+    <select
+      aria-label="Workspace"
+      value={project}
+      onChange={(e) => {
+        if (!dirty || confirm("Discard unsaved edits?"))
+          go(base + e.target.value);
+      }}
+    >
+      <option value="">All workspaces</option>
+      {list.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.title} ·{" "}
+          {p.revision ? "v" + p.revision : p.approved ? "THE FORGE" : "Project"}
+        </option>
+      ))}
+    </select>
+  );
+  const message = <div role="status">{busy ? "Working…" : notice}</div>;
+  if (!project) {
+    const last = localStorage.getItem("last-studio:" + owner);
+    return (
+      <div className="forge">
+        <div className="fg-intro">
+          <Link to="/app/forge">← THE FORGE</Link>
+          <h2>Development Studio</h2>
+          <p>Build with PROMETHEUS or bring your own source files.</p>
+          {message}
+        </div>
+        <section>
+          <h3>Build from Idea</h3>
+          <textarea
+            value={idea}
+            onChange={(e) => describe(e.target.value)}
+            placeholder="Describe the app you want to build"
+            maxLength={4000}
+          />
+          {["Build from Idea", "Import GitHub"].map((m, i) => (
+            <button
+              key={m}
+              disabled={busy || (!i && !idea.trim())}
+              onClick={() =>
+                run(async () => {
+                  const p = await api<any>("projects", "POST", {
+                    title: idea.trim().slice(0, 100) || "GitHub import",
+                    description: idea,
+                  });
+                  go(base + p.id + (i ? "?tab=GitHub" : ""));
+                })
+              }
+            >
+              {m}
+            </button>
+          ))}{" "}
+          <Link to="/app/forge/open-source">Open Source Builder ↗</Link>
+        </section>
+        <section>
+          <h3>Build from THE FORGE · Improve Project</h3>
+          {choose}
+          {list.some((p) => p.id === last) && (
+            <Link to={base + last}> Resume last session →</Link>
+          )}
+          {list.map((p) => (
+            <article key={p.id}>
+              <Link to={base + p.id}>{p.title}</Link> ·{" "}
+              {p.revision
+                ? "Revision " + p.revision
+                : p.approved
+                  ? "Approved handoff"
+                  : "Project"}
+            </article>
+          ))}
+        </section>
+      </div>
+    );
+  }
+  if (!w)
+    return (
+      <div className="forge">
+        {message}
+        <Link to="/app/forge">
+          Review the project and transfer its specification in THE FORGE →
+        </Link>
+        <Link to={base}>All workspaces</Link>
+      </div>
+    );
+  const names = Object.keys(files),
+    html = web(files);
+  const config = w.manifest.fields;
+  let deps: any = {};
+  try {
+    deps = JSON.parse(files["package.json"] || "{}").dependencies || {};
+  } catch {}
+  return (
+    <div className="forge dev" ref={panel}>
+      <div className="devbar">
+        <Link to="/app/forge">← THE FORGE</Link>
+        {choose}
+        <small>
+          {dirty ? "Unsaved edits" : "Saved · v" + w.revision} · QuickJS ·{" "}
+          {w.remote ? "OpenHands configured" : "OpenHands offline"}
+        </small>
+        <button
+          disabled={busy || !dirty}
+          onClick={() => run(() => save(files, "Edit " + name))}
+        >
+          Save
+        </button>
+        <button onClick={() => download(files)} disabled={!names.length}>
+          Export ZIP
+        </button>
+        <button onClick={() => panel.current?.requestFullscreen()}>
+          Fullscreen
+        </button>
+        {message}
+      </div>
+      <div className="devbar">
+        <button onClick={() => fold(!left)}>Agent</button>
+        {tabs.map((t) => (
+          <button aria-pressed={tab === t} key={t} onClick={() => show(t)}>
+            {t}
+          </button>
+        ))}
+        <button onClick={() => hide(!right)}>Inspector</button>
+      </div>
+      <div className="devgrid">
+        {!left && (
+          <section>
+            <h3>PROMETHEUS</h3>
+            <small>{jobs[0]?.status || "Ready for instructions"}</small>
+            <textarea
+              rows={5}
+              maxLength={900}
+              placeholder="Describe the change to the selected file…"
+              value={goal}
+              onChange={(e) => ask(e.target.value)}
+            />
+            <button
+              disabled={!goal.trim() || dirty || busy}
+              onClick={() => run(() => generate())}
+            >
+              Propose {name}
+            </button>
+            {w.remote && (
+              <button
+                disabled={!goal.trim() || dirty || busy}
+                onClick={() => run(() => generate(true))}
+              >
+                Build with OpenHands
+              </button>
+            )}
+            <p>
+              Review every suggestion. The local model supports short edits.
+            </p>
+            {jobs.map((j) => (
+              <article key={j.id}>
+                <b>
+                  {j.target} · {j.status}
+                </b>
+                <p>{j.instruction}</p>
+                <small>
+                  {j.remote ? "OpenHands" : j.model} {j.usage?.tokens} · v
+                  {j.revision}
+                </small>
+                {j.answer && (
+                  <details>
+                    <summary>Response</summary>
+                    <pre>{j.answer}</pre>
+                  </details>
+                )}
+                {j.answer && (
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      run(async () => {
+                        if (j.remote) {
+                          stage(JSON.parse(j.answer).changes || {});
+                        } else
+                          stage({
+                            [j.target]: j.answer
+                              .replace(/^\s*```[^\n]*\n/, "")
+                              .replace(/\n```\s*$/, ""),
+                          });
+                      })
+                    }
+                  >
+                    Review {j.revision !== w.revision ? "older " : ""}changes
+                  </button>
+                )}
+                {(j.remote
+                  ? ["running", "idle"].includes(j.status)
+                  : ["RUNNING", "QUEUED"].includes(j.status)) && (
+                  <button onClick={() => control(j, "pause")}>Pause</button>
+                )}
+                {[
+                  "PAUSED",
+                  "WAITING_FOR_PROVIDER",
+                  "paused",
+                  "unavailable",
+                ].includes(j.status) && (
+                  <button onClick={() => control(j, "resume")}>Resume</button>
+                )}
+                {[
+                  "running",
+                  "idle",
+                  "paused",
+                  "waiting_for_confirmation",
+                  "RUNNING",
+                  "PAUSED",
+                  "QUEUED",
+                  "WAITING_FOR_PROVIDER",
+                ].includes(j.status) && (
+                  <button onClick={() => control(j, "cancel")}>Cancel</button>
+                )}
+                {j.remote &&
+                  ["finished", "cancelled", "error"].includes(j.status) && (
+                    <button onClick={() => control(j, "archive")}>
+                      Archive
+                    </button>
+                  )}
+              </article>
+            ))}
+          </section>
+        )}
+        <section className="devmain">
+          <div className="devbar">
+            <select value={name} onChange={(e) => change(e.target.value)}>
+              {Array.from(new Set([name, ...names])).map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+            <button
+              onClick={() => {
+                const n = prompt("Relative file path");
+                if (n && !Object.hasOwn(files, n)) {
+                  edit({ ...files, [n]: "" });
+                  change(n);
+                }
+              }}
+            >
+              + File
+            </button>
+            <button onClick={() => show("Files")}>{names.length} files</button>
+          </div>
+          {tab === "Code" && (
+            <Editor
+              height="57vh"
+              theme="vs-dark"
+              path={project + "/" + name}
+              value={files[name] ?? ""}
+              onChange={(v) => {
+                if (!busy) edit({ ...files, [name]: v ?? "" });
+              }}
+              options={{
+                readOnly: busy,
+                minimap: { enabled: false },
+                wordWrap: "on",
+                automaticLayout: true,
+              }}
+            />
+          )}
+          {tab === "Files" && (
+            <>
+              <input
+                placeholder="Find path or text"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              <label>
+                Attach source files
+                <input
+                  type="file"
+                  multiple
+                  onChange={(e) => {
+                    const batch = Array.from(e.target.files || []);
+                    void run(async () => {
+                      const next: Files = {};
+                      for (const f of batch) {
+                        if (f.size > 150000) throw Error("File too large");
+                        next[f.name] = await f.text();
+                      }
+                      protect(next);
+                      stage(next);
+                    });
+                  }}
+                />
+              </label>
+              {names
+                .filter((n) =>
+                  (n + " " + files[n])
+                    .toLowerCase()
+                    .includes(query.toLowerCase()),
+                )
+                .map((n) => (
+                  <article key={n}>
+                    <button onClick={() => change(n)}>{n}</button>{" "}
+                    {files[n].length} chars
+                    <button
+                      onClick={() => {
+                        if (confirm("Remove " + n + " from the draft?")) {
+                          const next = { ...files };
+                          delete next[n];
+                          edit(next);
+                          if (n === name)
+                            select(Object.keys(next)[0] || "index.html");
+                        }
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </article>
+                ))}
+            </>
+          )}
+          {tab === "Preview" &&
+            (html ? (
+              <div style={{ height: "58vh" }}>
+                <Frame html={html} />
+              </div>
+            ) : (
+              <p>
+                Add index.html to preview static web files. Local script and
+                stylesheet references are bundled. External requests are
+                blocked.
+              </p>
+            ))}
+          {tab === "Terminal" && (
+            <Studio key={name} remote={w.remote} source={files[name] || ""} />
+          )}
+          {tab === "Changes" &&
+            (comp ? (
+              <>
+                <select value={comp} onChange={(e) => compare(e.target.value)}>
+                  {Object.keys(diff).map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+                <DiffEditor
+                  key={comp}
+                  theme="vs-dark"
+                  height="48vh"
+                  original={files[comp] || ""}
+                  modified={diff[comp]}
+                  options={{ readOnly: true, renderSideBySide: false }}
+                />
+                <button
+                  disabled={busy || dirty}
+                  onClick={() =>
+                    run(async () => {
+                      if (
+                        !confirm(
+                          "Apply all " +
+                            Object.keys(diff).length +
+                            " proposed files and create a version?",
+                        )
+                      )
+                        return;
+                      await save(
+                        { ...files, ...diff },
+                        "Apply proposal · " + comp,
+                      );
+                      change(comp);
+                      review({});
+                      compare("");
+                    })
+                  }
+                >
+                  Approve all ({Object.keys(diff).length})
+                </button>
+                <button
+                  onClick={() => {
+                    review({});
+                    compare("");
+                  }}
+                >
+                  Reject
+                </button>
+              </>
+            ) : (
+              <>
+                <p>Current file against last save</p>
+                <DiffEditor
+                  height="48vh"
+                  original={w.files[name] || ""}
+                  modified={files[name] || ""}
+                  theme="vs-dark"
+                  options={{ readOnly: true }}
+                />
+              </>
+            ))}
+          {tab === "History" &&
+            w.versions.map((v: any) => (
+              <article key={v.revision}>
+                v{v.revision} · {v.label} ·{" "}
+                {new Date(v.created).toLocaleString()}{" "}
+                <button
+                  disabled={dirty || busy}
+                  onClick={() =>
+                    run(async () => {
+                      if (confirm("Restore all files as a new version?")) {
+                        const prev = await api<any>(
+                          root +
+                            "version?project=" +
+                            project +
+                            "&v=" +
+                            v.revision,
+                        );
+                        await save(prev.files, "Restore v" + v.revision);
+                        change(Object.keys(prev.files)[0] || "index.html");
+                      }
+                    })
+                  }
+                >
+                  Restore
+                </button>
+              </article>
+            ))}
+          {tab === "GitHub" && (
+            <>
+              <h3>GitHub</h3>
+              <input
+                placeholder="owner/repository"
+                value={repo}
+                onChange={(e) => repository(e.target.value)}
+              />
+              <input
+                ref={token}
+                type="password"
+                autoComplete="off"
+                placeholder="Optional fine-grained token"
+              />
+              <p>
+                Sent directly to GitHub for one operation. Public reads need no
+                token. Check files for secrets and permissions before sharing.
+                Only text files are transferred.
+              </p>
+              <button disabled={busy} onClick={() => transfer("import")}>
+                Import for review
+              </button>
+              <button
+                disabled={busy || dirty || !names.length}
+                onClick={() => transfer("push")}
+              >
+                Push new branch
+              </button>
+              <button
+                disabled={busy || dirty || !names.length}
+                onClick={() => transfer("create")}
+              >
+                Create private repository
+              </button>
+            </>
+          )}
+          {tab === "Deploy" && (
+            <>
+              <h3>Publish static web app</h3>
+              <p>
+                Shares the saved index.html and its bundled local styles and
+                scripts. No server runtime, credentials, external requests or
+                database provisioning.
+              </p>
+              <button
+                disabled={busy || dirty || !html}
+                onClick={() =>
+                  run(async () => {
+                    if (confirm("Make the bundled web app public?")) {
+                      await post("publish", {
+                        ...common,
+                        html,
+                        approved: true,
+                      });
+                      await load();
+                    }
+                  })
+                }
+              >
+                Publish v{w.revision}
+              </button>
+              {w.site && (
+                <>
+                  <a
+                    href={base + "site/" + w.site.id}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open published v{w.site.revision} ↗
+                  </a>
+                  <button
+                    disabled={busy || dirty}
+                    onClick={() =>
+                      run(async () => {
+                        await post("unpublish", common);
+                        await load();
+                      })
+                    }
+                  >
+                    Unpublish
+                  </button>
+                </>
+              )}
+            </>
+          )}
+          {tab === "Architecture" && (
+            <>
+              <h3>Architecture</h3>
+              <p>{config.architecture || config.description || config.idea}</p>
+              {Object.entries(w.symbols).map(([n, s]: any) => (
+                <article key={n}>
+                  <b>{n}</b> → {s.imports.join(", ") || "No imports detected"}
+                  <p>
+                    {s.symbols.join(", ")} {s.routes.join(", ")}
+                  </p>
+                  <small>{s.hash}</small>
+                </article>
+              ))}
+              <pre>{JSON.stringify(w.manifest, null, 2)}</pre>
+            </>
+          )}
+          {tab === "Settings" && (
+            <>
+              <p>
+                Use variable names only. Configure secret values at your
+                deployment provider.
+              </p>
+              <button onClick={() => change("environment.example")}>
+                Edit environment template
+              </button>
+              <button
+                disabled={!w.manifest.revision || busy || dirty}
+                onClick={() =>
+                  run(async () => {
+                    if (
+                      confirm(
+                        "Replace context and task plan with the latest transferred revision?",
+                      )
+                    ) {
+                      await post("open", { ...common, refresh: true });
+                      await load();
+                    }
+                  })
+                }
+              >
+                Refresh handoff
+              </button>
+            </>
+          )}
+        </section>
+        {!right && (
+          <section>
+            <h3>Project Inspector</h3>
+            <p>{w.manifest.title}</p>
+            <small>
+              {w.plan.filter((t: any) => t.done).length}/{w.plan.length} tasks ·{" "}
+              {new Blob([JSON.stringify(files)]).size} bytes
+            </small>
+            {w.plan.map((t: any, i: number) => (
+              <article key={i}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={t.done}
+                    disabled={busy}
+                    onChange={() =>
+                      run(async () => {
+                        const plan = w.plan.map((x: any, k: number) =>
+                          i === k ? { ...x, done: !x.done } : x,
+                        );
+                        await post("plan", { ...common, plan });
+                        set({ ...w, plan });
+                      })
+                    }
+                  />
+                  {t.text}
+                </label>
+              </article>
+            ))}
+            <h4>Technologies</h4>
+            <p>{config.technology}</p>
+            <button onClick={() => change("package.json")}>
+              Edit dependencies
+            </button>
+            <pre>{JSON.stringify(deps, null, 2)}</pre>
+            {w.manifest.sources?.map((s: any) => (
+              <article key={s.id}>
+                {s.url} · {s.license || "Check license"}
+                <button
+                  onClick={() => {
+                    repository(s.url);
+                    show("GitHub");
+                  }}
+                >
+                  Inspect on GitHub
+                </button>
+              </article>
+            ))}
+            <Link to="/app/forge/open-source">Find reusable engines ↗</Link>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}

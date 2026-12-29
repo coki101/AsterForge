@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router";
 import { api } from "./core-client";
-export function Studio({ remote }: { remote: boolean }) {
+export function Studio({ remote, source }: { remote: boolean; source?:string }) {
   const [params] = useSearchParams();
   const project = params.get("project");
   const [handoffs, list] = useState<any[]>([]),
@@ -23,7 +23,7 @@ export function Studio({ remote }: { remote: boolean }) {
     };
   }, [project]);
   const ref = useRef<Worker | null>(null);
-  const [code, edit] = useState(""),
+  const [code, edit] = useState(source||""),
     [output, show] = useState(""),
     [busy, wait] = useState(false);
   const timer = useRef<number>(0);
@@ -61,7 +61,7 @@ export function Studio({ remote }: { remote: boolean }) {
     }
   }
   return (
-    <details open={!!project}>
+    <details open={!!project||source!==undefined}>
       <summary>Development Studio · JavaScript</summary>
       {project && (
         <section>

@@ -95,6 +95,16 @@ export function api(db: Pool | null, site: string) {
       if (method === "OPTIONS") return send({}, 204);
       limit(req.socket.remoteAddress || "unknown", 240);
       if (method === "GET") {
+        if (db && /^sites\/[a-f0-9-]{36}$/.test(path)) {
+          const site = (
+            await db.query(
+              "select html from aster.development_sites where id::text=$1",
+              [path.slice(6)],
+            )
+          ).rows[0];
+          if (!site) fail(404);
+          return send(site);
+        }
         if (path === "agents") return send(agents());
         if (path === "system")
           return send({
@@ -178,7 +188,14 @@ export function api(db: Pool | null, site: string) {
       const b =
         method === "GET"
           ? {}
-          : await body(req, path === "files" ? 7200000 : 65536);
+          : await body(
+              req,
+              path === "files"
+                ? 7200000
+                : path.startsWith("forge/dev/")
+                  ? 1100000
+                  : 65536,
+            );
       let next: string | undefined;
       const value = await tx(db, async (c) => {
         if (method === "POST" && path === "auth/challenge") {

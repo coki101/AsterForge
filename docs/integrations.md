@@ -50,3 +50,5 @@ Studio local ejecuta JavaScript en QuickJS WASM en un Web Worker descartable, co
 Se integran @octokit/rest 22.0.1, cheerio 1.2.0, rss-parser 3.13.0 y fflate 0.8.2 (MIT). Conservar los avisos de licencia de cada paquete. GitHub público, Hacker News vía Algolia, Hugging Face, Crossref y RSS están sujetos a disponibilidad y cuotas. La inspección de repositorios lee metadatos y archivos como datos externos sin ejecutar código. La vista de dependencias detalla package.json e identifica otros manifiestos. Las diferencias de versiones requieren revisión.
 
 Se consultaron como referencias Plane, AppFlowy y Fider (AGPL), OpenProject y Discourse (GPL) y Outline (BSL). No se incorporó código de esas aplicaciones. Se mantienen los permisos, proyectos, editor, modelo local y cola de ASTER CORE.
+
+Studio reutiliza Monaco 0.58.0 y @monaco-editor/react 4.7.0 (MIT), fflate 0.8.2 (MIT) y el cliente de OpenHands ya instalado. El build copia Monaco y sus avisos. GitHub REST se invoca desde el navegador con autorización transitoria del propietario. Se revisaron las referencias de Bolt.diy, Open Lovable, Dyad, Continue, Cline y Open Interpreter sin importar código de ellas.

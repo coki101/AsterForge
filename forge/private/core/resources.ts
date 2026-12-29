@@ -89,7 +89,7 @@ export async function resource(
     if (
       (restricted.includes(group) ||
         restricted.includes(path) ||
-        (["forge/ask", "forge/plan"].includes(path) &&
+        (["forge/ask", "forge/plan","forge/dev/generate"].includes(path) &&
           restricted.includes("runs"))) &&
       !(await access(u.wallet, u.roles)).levels.includes("HOLDER")
     )

@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+const Development = lazy(() => import("../asterforge/development/workbench"));
 const Forge = lazy(() => import("../asterforge/forge/forge"));
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useParams, Navigate } from "react-router";
@@ -28,6 +29,7 @@ import { api } from "#/asterforge/core-client";
 import { ASTERFORGE_CONFIG } from "#/asterforge/public-config";
 const nav = [
   ["home", "Overview", LayoutDashboard],
+  ["studio", "Development Studio", Cpu],
   ["forge", "THE FORGE", PiHammer],
   ["prometheus", "PROMETHEUS", PiFire],
   ["my-agents", "My Agents", Bot],
@@ -51,10 +53,13 @@ const routes: Record<string, string> = {
 type System = { configured: boolean; features: Record<string, boolean> };
 export default function Console() {
   const params = useParams();
+  const section = useLocation().pathname.split("/")[2];
   const page =
-    useLocation().pathname.split("/")[2] === "forge"
-      ? "forge"
-      : params.section || "home";
+    section === "studio"
+      ? "studio"
+      : section === "forge"
+        ? "forge"
+        : params.section || "home";
   const [menu, setMenu] = useState(false),
     [fold, setFold] = useState(false);
   const [system, setSystem] = useState<System | null>(),
@@ -128,7 +133,8 @@ export default function Console() {
           <span>ASTER CORE</span>
           {system?.configured && <WalletButton />}
         </header>
-        {page !== "forge" &&
+        {page !== "studio" &&
+          page !== "forge" &&
           (!agent || !system?.features[agent]) &&
           page !== "settings" &&
           page !== "activity" && (
@@ -165,7 +171,11 @@ export default function Console() {
               </div>
             </section>
           )}
-        {page === "forge" ? (
+        {page === "studio" ? (
+          <Suspense fallback={<p>Loading Studio…</p>}>
+            <Development />
+          </Suspense>
+        ) : page === "forge" ? (
           <Suspense fallback={<p>Loading THE FORGE…</p>}>
             <Forge
               enabled={!!system?.features.prometheus}

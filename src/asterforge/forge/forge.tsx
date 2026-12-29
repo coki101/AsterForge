@@ -834,8 +834,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
           <h3>Development handoff</h3>
           <p>
             Convert the draft to a project, then prepare its versioned
-            specification for Studio. Execution requires an approved isolated
-            server.
+            specification for Studio. Remote builds require your approval.
           </p>
           <button
             disabled={busy || draft.stage !== "project"}
@@ -846,8 +845,8 @@ function Work({ project, owner }: { project: string; owner: string }) {
           {data.handoff && (
             <>
               <pre>{JSON.stringify(data.handoff.manifest, null, 2)}</pre>
-              <Link to={"/app/prometheus?project=" + project}>
-                Open Studio inbox →
+              <Link to={"/app/studio/" + project}>
+                Start Building →
               </Link>
             </>
           )}

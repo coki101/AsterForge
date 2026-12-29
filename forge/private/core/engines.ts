@@ -1,3 +1,4 @@
+import { development } from "./development.ts";
 import { forge } from "./prometheus/forge.ts";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
@@ -118,6 +119,8 @@ export async function engines(
       owner,
       project,
     ]);
+  if (path.startsWith("forge/dev/"))
+    return development(c, owner, route, project, b, q, request);
   if (
     path.startsWith("forge/") &&
     ![
@@ -373,6 +376,20 @@ export async function engines(
           [owner],
         )
       ).rows;
+    case "POST workspaces/cancel":
+    case "POST workspaces/archive":
+      return one(
+        c,
+        "update remote_jobs set status=$3 where owner=$1 and id=$2 and remote_id is not null and status=any($4::text[]) returning id",
+        [
+          owner,
+          id.parse(b.id),
+          path.endsWith("cancel") ? "cancel_requested" : "archive_requested",
+          path.endsWith("cancel")
+            ? ["running", "idle", "paused", "waiting_for_confirmation"]
+            : ["finished", "cancelled", "error"],
+        ],
+      );
     case "POST workspaces/resume":
       return one(
         c,
