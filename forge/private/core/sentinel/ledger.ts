@@ -1,3 +1,4 @@
+import { swaps } from "./launch.ts";
 import { address } from "../auth.ts";
 import { fail } from "../db.ts";
 import { signature } from "../solana.ts";
@@ -38,6 +39,10 @@ export function ledgerRow(t: any, owner: string) {
     slot: x.slot,
     initializations: x.initializations,
     mintChanges: x.deltas.filter((d) => d.mint === owner),
+    transfers: x.transfers.filter(
+      (t) => t.from === owner || t.to === owner || t.mint === owner,
+    ),
+    acquisitions: swaps([x], owner),
     signers: x.signers,
     feeLamports: fee,
     venue,
@@ -60,12 +65,13 @@ export async function page(key: string, before: string | null, fast = false) {
   const limit = fast ? 1000 : 10;
   return cached(
     "ledger:" + key + ":" + before + ":" + limit,
-    before ? 600000 : 30000,
+    before ? 60000 : 30000,
     async () => {
       const sigs = await chain("getSignaturesForAddress", [
         key,
         { limit, commitment: "finalized", ...(before ? { before } : {}) },
       ]);
+      let limited = false;
       const rows: any[] = [];
       const selected =
         fast && sigs.length === limit ? [] : fast ? sigs.slice(-6) : sigs;
@@ -85,8 +91,16 @@ export async function page(key: string, before: string | null, fast = false) {
                 },
               ],
               60000,
-            ).catch(() => null);
-            if (!tx?.meta || tx.meta.err)
+            ).catch((e) => {
+              if (e.status === 429) limited = true;
+              return null;
+            });
+            if (
+              !tx?.meta ||
+              tx.meta.err ||
+              tx.transaction?.signatures?.[0] !== s.signature ||
+              tx.slot !== s.slot
+            )
               return {
                 signature: s.signature,
                 slot: s.slot,
@@ -100,6 +114,15 @@ export async function page(key: string, before: string | null, fast = false) {
       return {
         key,
         observedAt: now(),
+        status: limited
+          ? "RATE_LIMITED"
+          : rows.some((x) => x.unavailable)
+            ? "PARTIAL"
+            : sigs.length === limit
+              ? "BACKFILLING"
+              : sigs.length
+                ? "PARTIAL"
+                : "ARCHIVE_UNAVAILABLE",
         count: sigs.length,
         before,
         next: sigs.length === limit ? sigs.at(-1).signature : null,
@@ -155,6 +178,12 @@ export async function bundleEvidence(mint: string, id: string) {
     )
       return evidence;
     const signatures = [...new Set<string>(item.transactions)];
+    Object.assign(evidence, {
+      status: "PROVIDER_REPORTED_BUNDLE",
+      slot: item.slot,
+      signatures,
+      coverage: 0,
+    });
     const rows = [];
     for (const s of signatures) {
       const t = await chain("getTransaction", [
@@ -172,6 +201,7 @@ export async function bundleEvidence(mint: string, id: string) {
         t.transaction.signatures[0] !== s
       )
         return evidence;
+      evidence.coverage = (rows.length + 1) / signatures.length;
       const x = parseTransaction(t);
       rows.push({
         signature: s,
@@ -183,10 +213,10 @@ export async function bundleEvidence(mint: string, id: string) {
     return {
       ...evidence,
       rows,
-      status: rows.some((t) => t.mintFlow)
-        ? "CONFIRMED_BUNDLE"
-        : "NO_MINT_FLOW",
-      note: "Membership only. This does not establish common control or manipulation.",
+      status: "PROVIDER_REPORTED_BUNDLE",
+      mintFlow: rows.some((t) => t.mintFlow),
+      finalizedTransactionsVerified: true,
+      note: "Solana confirms finalized signatures and slot. Only Jito attests bundle membership.",
     };
   });
 }

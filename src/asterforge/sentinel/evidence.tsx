@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { api } from "../core-client";
 import { Data } from "./security";
 import { realized } from "./fifo";
@@ -11,13 +11,42 @@ export function Ledger({
 }) {
   const url =
     "security/" + (wallet ? "wallets" : "tokens") + "/" + address + "/ledger";
-  const [rows, set] = useState<any[]>([]),
-    [next, cursor] = useState<string | null>(""),
-    [count, inc] = useState(0),
+  const storageKey = "sentinel.ledger.1." + address;
+  const [saved] = useState(() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+      return v?.address === address && Array.isArray(v.rows) ? v : null;
+    } catch {
+      return null;
+    }
+  });
+  const [rows, set] = useState<any[]>(saved?.rows || []),
+    [next, cursor] = useState<string | null>(saved ? saved.next : ""),
+    [count, inc] = useState<number>(saved?.count || 0),
     [busy, wait] = useState(false),
     [message, msg] = useState(""),
-    [first, update] = useState<any>(),
+    [first, update] = useState<any>(saved?.first),
+    [state, label] = useState(saved?.state || ""),
+    [shown, show] = useState(30),
     stop = useRef(false);
+  useEffect(
+    () => () => {
+      stop.current = true;
+    },
+    [],
+  );
+  useEffect(() => {
+    if (count || first) {
+      try {
+        sessionStorage.setItem(
+          storageKey,
+          JSON.stringify({ address, rows, next, count, first, state }),
+        );
+      } catch {
+        msg("Tab storage full. Keep this page open.");
+      }
+    }
+  }, [rows, next, count, first, state, address, storageKey]);
   async function read(fast: boolean) {
     wait(true);
     stop.current = false;
@@ -31,9 +60,20 @@ export function Ledger({
             (fast ? "fast=1&" : "") +
             (before ? "before=" + before : ""),
         );
+        label(data.status);
+        if (data.status === "RATE_LIMITED") {
+          msg("Rate limited. Retry this page later.");
+          break;
+        }
         if (fast) update(data);
         else {
-          set((x) => x.concat(data.rows));
+          set((x) =>
+            Array.from(
+              new Map(
+                [...x, ...data.rows].map((v) => [v.signature, v]),
+              ).values(),
+            ),
+          );
           inc((x) => x + data.count);
           cursor(data.next);
         }
@@ -66,6 +106,22 @@ export function Ledger({
       {busy && (
         <button onClick={() => (stop.current = true)}>Stop after page</button>
       )}
+      <p>{state} · Tab-local history</p>
+      <button
+        disabled={busy}
+        onClick={() => {
+          sessionStorage.removeItem(storageKey);
+          set([]);
+          cursor("");
+          inc(0);
+          update(null);
+          label("");
+          msg("");
+          show(30);
+        }}
+      >
+        Clear & restart
+      </button>
       {message}
       {first && (
         <Data
@@ -85,6 +141,9 @@ export function Ledger({
             {count} signatures · {rows.filter((x) => x.unavailable).length}{" "}
             unavailable
           </p>
+          {shown < rows.length && (
+            <button onClick={() => show((n) => n + 30)}>Show older rows</button>
+          )}
           {wallet && (
             <>
               <h3>Realized P&amp;L · matched sales</h3>
@@ -94,7 +153,7 @@ export function Ledger({
           <Data
             v={{
               initializations: rows.flatMap((x) => x.initializations || []),
-              history: rows,
+              history: rows.slice(0, shown),
             }}
           />
         </>
@@ -128,8 +187,8 @@ export function LP({ r }: { r: any }) {
     <article>
       <h3>LP ownership & lock evidence</h3>
       <p>
-        Inspect a Meteora DAMM v2, PumpSwap or Raydium CPMM pool. Bonding curves
-        are separate from liquidity locks.
+        Inspect Pump, Raydium, Meteora or Orca accounts. Bonding curves are
+        separate from liquidity locks.
       </p>
       <div className="snrow">
         <input

@@ -112,3 +112,30 @@ test("AMM program and discriminator guard", () => {
   assert.equal(poolMints(id, b).protocol, "PumpSwap");
   assert.equal(poolMints("other", b), null);
 });
+test("FIFO conserves quantities, costs and lamports across partial closes", () => {
+  const tx = (slot, raw, payment) => ({
+    trade: { mint: "coin", raw, payment, quote: WSOL },
+    mine: [{ mint: "coin" }],
+    feeLamports: 3,
+    slot,
+    signature: String(slot),
+  });
+  const buy = tx(1, 9, -101),
+    sell = tx(2, -4, 64);
+  const r = realized([sell, sell, buy], {
+    coin: {
+      quote: WSOL,
+      paymentRaw: "10",
+      quantityRaw: "1",
+      asOf: "2026-12-29",
+    },
+  });
+  assert.equal(r.closed.length, 1);
+  assert.equal(r.open[0].quantityRaw, "5");
+  assert.equal(BigInt(r.open[0].costRaw) + BigInt(r.closed[0].costRaw), 101n);
+  assert.equal(
+    BigInt(r.open[0].feesLamports) + BigInt(r.closed[0].feesLamports),
+    6n,
+  );
+  assert.equal(r.open[0].unrealizedGrossRaw, "-7");
+});

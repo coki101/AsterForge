@@ -174,6 +174,14 @@ export async function launchHistory(db: Pool, r: any) {
     scope:
       "Sample only. Opposing signed token and quote flows suggest purchases. Same slot does not prove a bundle. Within-slot order unknown.",
   };
+  const early = r["early-buyers"];
+  early.coordination =
+    (
+      {
+        MODERATE_CORRELATION: "STRONG_CORRELATION",
+        LOW_CORRELATION: "POSSIBLE_COORDINATION",
+      } as Record<string, string>
+    )[early.pattern] ?? early.pattern;
   r.evidence.push({
     source: "Mint initialization",
     observedAt: now(),

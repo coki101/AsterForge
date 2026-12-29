@@ -12,6 +12,19 @@ const disc = (n: string) =>
     .digest()
     .subarray(0, 8);
 export function poolMints(program: string, data: Buffer) {
+  if (
+    program === "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8" &&
+    data.length === 752
+  ) {
+    const key = (i: number) =>
+      new PublicKey(data.subarray(i, i + 32)).toBase58();
+    return {
+      protocol: "Raydium AMM v4",
+      lpMint: key(464),
+      tokens: [key(400), key(432)],
+      vaults: [key(336), key(368)],
+    };
+  }
   if (program !== pump && program !== ray) return null;
   const isPump = program === pump;
   if (
@@ -111,26 +124,94 @@ export async function inspectPool(mint: string, pool: string, offset: number) {
       const [supply, owners] = await Promise.all([
         chain("getTokenSupply", [fungible.lpMint]).catch(() => null),
         tally
-          ? tally.rows
-              .slice(offset, offset + 50)
-              .map(([owner, raw]) => ({
-                owner,
-                raw: String(raw),
-                slot: tally.slot,
-              }))
+          ? tally.rows.slice(offset, offset + 50).map(([owner, raw]) => ({
+              owner,
+              raw: String(raw),
+              slot: tally.slot,
+            }))
           : custody(fungible.lpMint).catch(() => null),
       ]);
       return {
         ...evidence,
         ...fungible,
+        reserves: await balances(fungible.vaults, fungible.tokens),
+        mintAuthority: snapshot?.value?.data?.parsed?.info?.mintAuthority,
+        freezeAuthority: snapshot?.value?.data?.parsed?.info?.freezeAuthority,
         supply: supply?.value?.amount ?? null,
         owners,
         ownerCount: tally?.rows.length ?? null,
         next: tally && offset + 50 < tally.rows.length ? offset + 50 : null,
-        lock: "UNKNOWN",
+        lock: "UNVERIFIED",
         scope:
           (tally ? "Program census. " : "Largest LP accounts only. ") +
           "Custody, frozen accounts and low supply alone do not prove a lock.",
+      };
+    }
+    const layout = ranges[program];
+    if (layout) {
+      if (
+        !data.subarray(0, 8).equals(disc(layout.type)) ||
+        data.length < Math.max(...layout.offsets) + 32
+      )
+        fail(400, "Pool type mismatch");
+      const [a, b, x, y] = layout.offsets.map((n) =>
+        new PublicKey(data.subarray(n, n + 32)).toBase58(),
+      );
+      if (mint !== a && mint !== b) fail(400, "Pool does not contain mint");
+      const list = await cached("ranges:" + pool, 60000, () =>
+        positions(program, pool, layout),
+      ).catch(() => null);
+      const page = list?.slice(offset, offset + 4) ?? [];
+      for (const row of page)
+        if (row.nft && !row.owner) {
+          const set = await custody(row.nft).catch(() => null);
+          if (set?.length === 1 && set[0].raw === "1") row.owner = set[0].owner;
+        }
+      return {
+        ...evidence,
+        protocol: layout.protocol,
+        tokens: [a, b],
+        vaults: [x, y],
+        reserves: await balances([x, y], [a, b]),
+        positions: page,
+        totalPositions: list?.length ?? null,
+        next: list && offset + 4 < list.length ? offset + 4 : null,
+        lock: "UNVERIFIED",
+        scope:
+          "Vault balances and individual positions. Range units vary with ticks or bins. Missing lock data does not imply withdrawability.",
+      };
+    }
+    const { DYNAMIC_BONDING_CURVE_PROGRAM_ID, DynamicBondingCurveIdl } =
+      await import("@meteora-ag/dynamic-bonding-curve-sdk");
+    if (program === DYNAMIC_BONDING_CURVE_PROGRAM_ID.toBase58()) {
+      const { BorshAccountsCoder } = await import("@coral-xyz/anchor");
+      const coder = new BorshAccountsCoder(DynamicBondingCurveIdl as any);
+      const v = coder.decode("VirtualPool", data).pool_state;
+      const config = await chain("getAccountInfo", [
+        String(v.config),
+        { encoding: "base64" },
+      ]);
+      if (config?.value?.owner !== program)
+        fail(503, "Missing curve configuration");
+      const cfg = coder.decode(
+        "PoolConfig",
+        Buffer.from(config.value.data[0], "base64"),
+      );
+      if (![String(v.base_mint), String(cfg.quote_mint)].includes(mint))
+        fail(400, "Mint mismatch");
+      return {
+        ...evidence,
+        protocol: "Meteora DBC",
+        config: String(v.config),
+        creator: String(v.creator),
+        baseMint: String(v.base_mint),
+        quoteMint: String(cfg.quote_mint),
+        baseReserve: String(v.base_reserve),
+        quoteReserve: String(v.quote_reserve),
+        migrated: !!v.is_migrated,
+        lock: v.is_migrated ? "NOT_APPLICABLE" : "PROTOCOL_CONTROLLED",
+        scope:
+          "Curve reserves only. Migration settings are not proof of a downstream lock.",
       };
     }
     const { cpAmmCoder, CP_AMM_PROGRAM_ID, positionByPoolFilter } =
@@ -138,7 +219,7 @@ export async function inspectPool(mint: string, pool: string, offset: number) {
     if (program !== CP_AMM_PROGRAM_ID.toBase58())
       return {
         ...evidence,
-        lock: "UNKNOWN",
+        lock: "UNVERIFIED",
         scope: "No verified decoder for this program",
       };
     const state = cpAmmCoder.accounts.decode("Pool", data);
@@ -149,6 +230,17 @@ export async function inspectPool(mint: string, pool: string, offset: number) {
     const base = {
       ...evidence,
       protocol: "Meteora DAMM v2",
+      reserves: await balances(
+        [String(state.token_a_vault), String(state.token_b_vault)],
+        [String(state.token_a_mint), String(state.token_b_mint)],
+      ),
+      lock: state.permanent_lock_liquidity.isZero()
+        ? "UNVERIFIED"
+        : state.permanent_lock_liquidity.eq(state.liquidity)
+          ? "LOCKED"
+          : state.permanent_lock_liquidity.lt(state.liquidity)
+            ? "PARTIALLY_LOCKED"
+            : "UNVERIFIED",
       liquidityRaw: String(state.liquidity),
       permanentlyLockedRaw: String(state.permanent_lock_liquidity),
       activationUnit: state.activation_type === 0 ? "slot" : "timestamp",
@@ -220,4 +312,122 @@ export async function inspectPool(mint: string, pool: string, offset: number) {
         "Protocol liquidity units. NFT custody is not proof of beneficial ownership. Inner vesting schedule only.",
     };
   });
+}
+async function balances(vaults: string[], tokens: string[]) {
+  const r = await chain("getMultipleAccounts", [
+    vaults,
+    { encoding: "jsonParsed" },
+  ]).catch(() => null);
+  return vaults.map((vault, i) => {
+    const v = r?.value?.[i]?.data?.parsed?.info;
+    return v?.mint === tokens[i]
+      ? {
+          vault,
+          slot: r.context.slot,
+          authority: v.owner,
+          delegate: v.delegate,
+          raw: v.tokenAmount.amount,
+          state: v.state,
+        }
+      : null;
+  });
+}
+type Layout = {
+  protocol: string;
+  type: string;
+  offsets: number[];
+  position: string;
+  filter: number;
+};
+const ranges: Record<string, Layout> = {
+  CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK: {
+    protocol: "Raydium CLMM",
+    type: "PoolState",
+    offsets: [73, 105, 137, 169],
+    position: "PersonalPositionState",
+    filter: 41,
+  },
+  whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc: {
+    protocol: "Orca Whirlpools",
+    type: "Whirlpool",
+    offsets: [101, 181, 133, 213],
+    position: "Position",
+    filter: 8,
+  },
+  LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo: {
+    protocol: "Meteora DLMM",
+    type: "LbPair",
+    offsets: [88, 120, 152, 184],
+    position: "PositionV2",
+    filter: 8,
+  },
+};
+async function positions(program: string, pool: string, l: Layout) {
+  const scan = (offset: number, length: number) =>
+    rpc(
+      "mainnet-beta",
+      "getProgramAccounts",
+      [
+        program,
+        {
+          encoding: "base64",
+          withContext: true,
+          filters: [{ memcmp: { offset, bytes: pool } }],
+          dataSlice: { offset: 0, length },
+        },
+      ],
+      0,
+      2500000,
+    );
+  const orca = l.type === "Whirlpool",
+    dlmm = l.type === "LbPair";
+  const data = await scan(l.filter, 128);
+  const locks = new Map<string, any>();
+  if (orca) {
+    const refs = await scan(72, 113).catch(() => null);
+    for (const p of refs?.value ?? []) {
+      const b = Buffer.from(p.account.data[0], "base64");
+      if (
+        b.length === 113 &&
+        b.subarray(0, 8).equals(disc("LockConfig")) &&
+        b[112] === 0
+      )
+        locks.set(new PublicKey(b.subarray(8, 40)).toBase58(), {
+          account: p.pubkey,
+          slot: refs.context.slot,
+          since: String(b.readBigUInt64LE(104)),
+          originalOwner: new PublicKey(b.subarray(40, 72)).toBase58(),
+        });
+    }
+  }
+  return data.value
+    .flatMap((p: any) => {
+      const b = Buffer.from(p.account.data[0], "base64");
+      if (b.length < 97 || !b.subarray(0, 8).equals(disc(l.position)))
+        return [];
+      const row = {
+        address: p.pubkey,
+        slot: data.context.slot,
+        lock: "UNVERIFIED",
+      };
+      if (dlmm)
+        return [
+          { ...row, owner: new PublicKey(b.subarray(40, 72)).toBase58() },
+        ];
+      const i = orca ? 40 : 9,
+        j = orca ? 72 : 81;
+      const liquidityRaw = String(
+        b.readBigUInt64LE(j) + (b.readBigUInt64LE(j + 8) << 64n),
+      );
+      return [
+        {
+          ...row,
+          nft: new PublicKey(b.subarray(i, i + 32)).toBase58(),
+          liquidityRaw,
+          lock: locks.has(p.pubkey) ? "LOCKED" : "UNVERIFIED",
+          permanentLock: locks.get(p.pubkey),
+        },
+      ];
+    })
+    .sort((a: any, b: any) => a.address.localeCompare(b.address));
 }
