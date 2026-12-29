@@ -7,15 +7,7 @@
 import { HydratedRouter } from "react-router/dom";
 import { startTransition, StrictMode } from "react";
 import { hydrateRoot } from "react-dom/client";
-import {
-  AgentServerUIProviders,
-  DEFAULT_AGENT_SERVER_ANALYTICS,
-} from "./components/providers";
-import { installMarsWebBridge } from "./api/mars/mars-web-bridge";
-import { redeemPairingLink } from "./api/mars/pairing";
-import { buildAgentCanvasPath } from "./utils/base-path";
-import { waitForI18n } from "./i18n";
-import { shouldStartMockWorker } from "./mocks/should-start-mock-worker";
+import { isAuthRequired, getLockedCloudHost } from "./api/agent-server-config";
 import { withBasePathSlash } from "./utils/base-path-url";
 
 // Sign-in lands on the bare base path; the router only matches it with a
@@ -25,47 +17,22 @@ if (slashedUrl) {
   window.history.replaceState(window.history.state, "", slashedUrl);
 }
 
-async function prepareApp() {
-  // A pairing link (`<base path>/pair#…`) from a device that is already in:
-  // redeem it, then start over so everything reads the saved key from the
-  // beginning.
-  if (await redeemPairingLink()) {
-    window.location.replace(buildAgentCanvasPath("/"));
-    await new Promise<never>(() => {});
-  }
-
-  // DigitalOcean Managed Agents in the browser: present only when the server
-  // this page came from hosts the MARS bridge (scripts/mars-web-bridge.mjs).
-  // Must settle before render — the UI reads `window.marsBridge` synchronously.
-  await Promise.all([waitForI18n(), installMarsWebBridge()]);
-
-  if (shouldStartMockWorker()) {
-    const { worker } = await import("./mocks/browser");
-
-    await worker.start({
-      onUnhandledFrame: "bypass",
-    });
-  }
-
-  if (import.meta.env.DEV) {
-    const { installPendingChatPreview } =
-      await import("./dev/seed-pending-chat-preview");
-    installPendingChatPreview();
-  }
-}
-
-prepareApp().then(() =>
+// Production only declares AsterForge routes. Keep all Canvas gates for
+// native development, locked hosts and authenticated installations.
+if (
+  import.meta.env.DEV ||
+  isAuthRequired() ||
+  getLockedCloudHost() !== null ||
+  location.pathname.endsWith("/pair")
+) {
+  void import("./native-entry").then((m) => m.mount());
+} else {
   startTransition(() => {
     hydrateRoot(
       document,
       <StrictMode>
-        <AgentServerUIProviders
-          analytics={DEFAULT_AGENT_SERVER_ANALYTICS}
-          withStyleRoot={false}
-        >
-          <HydratedRouter />
-        </AgentServerUIProviders>
+        <HydratedRouter />
       </StrictMode>,
     );
-  }),
-);
+  });
+}
