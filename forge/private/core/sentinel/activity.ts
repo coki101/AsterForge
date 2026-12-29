@@ -158,6 +158,18 @@ export async function wallet(key: string) {
       ? [...positions.values()].filter((x) => x.raw !== "0").slice(0, 100)
       : null,
     activity: sample?.signatures,
+    counterparties: [
+      ...new Set(
+        relationships.map((e: any) => (e.from === key ? e.to : e.from)),
+      ),
+    ]
+      .map((other) => ({
+        other,
+        count: relationships.filter(
+          (e: any) => e.from === other || e.to === other,
+        ).length,
+      }))
+      .sort((a, b) => b.count - a.count),
     oldestSampleTime: sample?.signatures.at(-1)?.blockTime,
     changes: tx.flatMap((t: any) =>
       t.deltas

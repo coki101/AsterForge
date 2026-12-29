@@ -103,7 +103,15 @@ export function checks(r: any) {
         add(k, "UNKNOWN", "Inspect extension configuration");
     }
   }
-  if (!rows.some((x) => x.name === "tokenMetadata"))
+  const meta = r.metadata.metaplex;
+  if (meta)
+    add(
+      "Metaplex authority",
+      meta.mutable ? "WARNING" : "INFO",
+      meta.mutable ? "Metadata may change" : "Immutable metadata",
+      meta.authority,
+    );
+  if (!meta && !rows.some((x) => x.name === "tokenMetadata"))
     add(
       "Metadata update authority",
       "UNKNOWN",

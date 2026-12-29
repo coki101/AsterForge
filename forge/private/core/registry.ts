@@ -35,7 +35,7 @@ const catalog = {
   ],
   sentinel: [
     "AI Security",
-    "Intelligence",
+    "Security & Blockchain Intelligence",
     "token analysis,wallet intelligence,risk assessment,development verification,security reporting",
   ],
   helios: [

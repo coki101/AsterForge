@@ -105,6 +105,40 @@ export async function marketQuality(r: any, prev: any) {
               ? "BROAD_PARTICIPATION"
               : "MIXED_ACTIVITY",
   };
+  if (
+    r.holders &&
+    prev?.holders &&
+    r.distribution.slot !== prev.distribution.slot
+  ) {
+    const changed = r.holders.map((h: any) => {
+      const old = prev.holders.find((x: any) => x.owner === h.owner);
+      return {
+        owner: h.owner,
+        rawChange: old ? String(BigInt(h.raw) - BigInt(old.raw)) : null,
+        enteredSample: !old,
+      };
+    });
+    r.distribution.changes = {
+      since: prev.distribution.observedAt,
+      changes: changed.filter((x: any) => x.rawChange !== "0"),
+      leftSample: prev.holders
+        .filter((x: any) => !r.holders.some((h: any) => h.owner === x.owner))
+        .map((x: any) => x.owner),
+      note: "Sample membership can change without a purchase or sale.",
+    };
+  }
+  if (r.creator.curveCreator) {
+    r.creator.sampledTrades = trades.filter(
+      (x: any) => x.owner === r.creator.curveCreator,
+    );
+    r.creator.transfers = r.relationships.filter((x: any) =>
+      [x.from, x.to].includes(r.creator.curveCreator),
+    );
+  }
+  r.volume.rawByWallet = Object.fromEntries(
+    [...histogram].map(([k, n]) => [k, String(n)]),
+  );
+  r.volume.sampledAt = r.activity?.observedAt;
   const values = r.pools
     .map((x: any) => x.liquidity?.usd)
     .filter(Number.isFinite);

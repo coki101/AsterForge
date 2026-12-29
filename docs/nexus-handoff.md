@@ -1,0 +1,2 @@
+# Inicio 5/7
+Consumir GET /api/v1/security/assessment/:mint y /eligibility en NEXUS antes de evaluar una estrategia. Rechazar caducados, incompletos y alertas críticas. GET /api/v1/security/policies/nexus incluye filtros iniciales independientes de la puntuación (83, 250000 USD, 5000000 USD, 50000 USD, 0,30, autoridades revocadas). Personalizar por etapa en NEXUS. No automatizar decisiones. GENESIS y HELIOS disponen de campos de revisión, sin operaciones sobre fondos ni recompensas.

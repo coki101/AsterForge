@@ -176,7 +176,9 @@ export function risk(r: any) {
     0,
   );
   const score =
-    coverage >= 70 && categories.slice(0, 3).every((x) => x.points != null)
+    coverage >= 70 &&
+    d?.covered >= 10 &&
+    categories.slice(0, 3).every((x) => x.points != null)
       ? categories.reduce((n, x) => n + (x.points ?? 0), 0)
       : null;
   const classification =
@@ -216,6 +218,8 @@ export function risk(r: any) {
     warnings,
     categories,
     methodologyVersion: ver,
+    requirements:
+      "At least 70 weighted coverage, permissions, liquidity, top 10 and 10% supply sampled.",
     evaluatedAt: r.observedAt,
   };
   r.assessment = {

@@ -26,3 +26,5 @@ En forge/private, db:generate desde la raíz con un nombre crea el siguiente arc
 013-site-data.sql incorpora datos JSON de aplicaciones publicadas. El servicio limita cada aplicación a 256 claves y cada navegador a 32 claves de 15 KB. El identificador de acceso es aleatorio, se guarda por aplicación en el navegador y no se entrega al marco. Los datos se eliminan al retirar la publicación. No utilizar para información sensible ni como sustituto de cuentas autenticadas.
 
 014-studio-services.sql incorpora el manejador de cada publicación y la configuración única de GitHub App con secreto cifrado. El rol aster_web necesita SELECT e INSERT en studio_github_app. El estado del manejador ocupa la clave reservada @state de cada visitante.
+
+015-sentinel.sql en aster. sentinel_reports guarda instantáneas JSONB públicas con fecha y UUID, hasta 1500 por orden de observación. sentinel_watch y sentinel_changes conservan umbral, próxima ejecución, última lectura y 25 cambios por regla. sentinel_proofs registra la revisión vigente de cada proyecto. Propiedad verificada por sesión y consultas acotadas.

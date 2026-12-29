@@ -44,3 +44,5 @@ Pi sustituye la generación directa para trabajos de Studio del worker. Se manti
 
 ## Etapa 1 · 4/7
 SENTINEL público reutiliza Solana RPC de ASTER CORE. Persistencia 015 aplicada en Neon. Recuperación previa b08699be.
+
+015 y bloques 1–8 integrados. 2814cfb, 509ac9c, 3e24d2a, 9d576e2, 0bc5eee, 5f4199b, c848391 y 20381f5. Cierre 4/7 con formulario de portada, autoridad Metaplex, seguimiento y conexión a LangGraph. Render agrupa commits pendientes. Validación funcional diferida. Continuar desde docs/nexus-handoff.md.

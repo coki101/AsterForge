@@ -121,18 +121,56 @@ export async function launchHistory(db: Pool, r: any) {
           ).length,
     ]),
   );
+  const senders = new Map<string, Set<string>>();
+  const buyers = new Set(trades.map((x) => x.owner));
+  for (const t of initial)
+    for (const e of t.transfers) {
+      if (
+        e.mint !== "SOL" ||
+        !buyers.has(e.to) ||
+        e.from === r.launch?.curve ||
+        r.pools.some((p: any) => p.pairAddress === e.from)
+      )
+        continue;
+      if (!senders.has(e.from)) senders.set(e.from, new Set());
+      senders.get(e.from)!.add(e.to);
+    }
+  const commonSenders = [...senders]
+    .filter(([, owners]) => owners.size >= 2)
+    .map(([from, owners]) => ({
+      from,
+      owners: [...owners],
+      evidence: initial
+        .flatMap((t: any) => t.transfers)
+        .filter(
+          (x: any) => x.from === from && owners.has(x.to) && x.mint === "SOL",
+        ),
+    }));
   r["early-buyers"] = {
+    commonSenders,
+    sameSlot: trades.filter((t) => t.slot === init.slot).length,
+    sampledNow: [...buyers]
+      .map((owner) => r.holders?.find((h: any) => h.owner === owner))
+      .filter(Boolean),
     trades,
     slots,
     windows,
     initialDistribution: initial
       .find((t: any) => t.signature === init.signature)
       ?.deltas.filter((x: any) => x.mint === r.mint),
-    pattern: grouped.length
-      ? "LOW_CORRELATION"
-      : trades.length >= 3
-        ? "NO_SIGNIFICANT_PATTERN"
-        : "INSUFFICIENT_DATA",
+    pattern:
+      grouped.length &&
+      commonSenders.some((s) =>
+        grouped.some(
+          (g) => g.owners.filter((o) => s.owners.includes(o)).length >= 2,
+        ),
+      )
+        ? "MODERATE_CORRELATION"
+        : grouped.length
+          ? "LOW_CORRELATION"
+          : trades.length >= 3
+            ? "NO_SIGNIFICANT_PATTERN"
+            : "INSUFFICIENT_DATA",
     scope:
       "Sample only. Opposing signed token and quote flows suggest purchases. Same slot does not prove a bundle. Within-slot order unknown.",
   };

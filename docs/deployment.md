@@ -21,3 +21,5 @@ La incubadora requiere la migración 011 y FEATURE_PROMETHEUS=true. El mismo wor
 El build de Studio copia los recursos locales a build/studio-editor. La versión anterior del servicio es fad5778. La edición y QuickJS no requieren Docker. El indicador de OpenHands solo refleja configuración. Mantener FEATURE_BUILD_STUDIO desactivado sin Agent Server aislado.
 
 Con 014 aplicada, el propietario coki101 puede registrar la aplicación desde /app/studio/register y elegir los repositorios en GitHub. El manifiesto solicita escritura de contenidos. La clave privada devuelta se descarta. /app/studio/gpu ejecuta la comprobación local de cada modelo bajo demanda.
+
+SENTINEL · 015 aplicada en Neon. Recuperación previa al bloque en b08699be2bff01f062919b13cce7be4aa237b9ca. FEATURE_SENTINEL_PUBLIC_ANALYSIS y FEATURE_SENTINEL_MONITORING admiten desactivación con false. Monitor embebido al estar activo el servicio. Sin segundo proceso. Revisar live y /api/v1/system tras los commits de main.

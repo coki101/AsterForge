@@ -46,6 +46,7 @@ export async function rpc(
       since = Date.now();
       count = 0;
     }
+    if (i) await new Promise(resolve=>setTimeout(resolve,300));
     if (++count > 12) fail(429, "RPC limit");
     try {
       const res = await fetch(endpoint(n), {

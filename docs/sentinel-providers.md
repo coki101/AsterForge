@@ -1,0 +1,4 @@
+# Fuentes
+[Solana RPC](https://solana.com/docs/rpc), [Web3.js](https://github.com/solana-foundation/solana-web3.js) 1.98.4 MIT, [Pump](https://github.com/pump-fun/pump-public-docs), Metaplex por PDA, [DexScreener](https://docs.dexscreener.com/api/reference), [Jupiter](https://developers.jup.ag/), Solscan por enlaces y [Octokit](https://github.com/octokit/rest.js) 22.0.1 MIT. Sin copiar código de protocolos. Helius mediante endpoint de ASTER CORE y DAS compatible. RugCheck y Birdeye opcionales con activación explícita. No intervienen en reglas. No activar cuotas facturables.
+
+Dos análisis simultáneos por proceso, 60 solicitudes públicas por minuto, límite RPC compartido, una repetición con espera. Mercado 30 s, holders 5 min, actividad 15 min, lanzamiento 1 h y DAS 6 h. Los resultados parciales mantienen las fuentes y horas disponibles.

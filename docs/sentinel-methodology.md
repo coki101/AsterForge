@@ -1,0 +1,4 @@
+# Cobertura
+Unidades mínimas en BigInt. Concentración sobre oferta total, agrupando propietarios de hasta 20 cuentas. El ajuste solo retira infraestructura identificada del numerador. Gini y HHI se normalizan dentro de la muestra. Top 50 no disponible. Las entradas y salidas de la muestra no demuestran compraventa.
+
+Precio, FDV, capitalización, volumen y variaciones del par base con mayor liquidez informada. La suma de pools es independiente. Se estima un intercambio por flujos opuestos del firmante y SOL, WSOL o USDC. Se requieren cuatro candidatos para clasificar el volumen. Participación concentrada desde 60% y amplia hasta 30% por operador principal. Repeticiones y rotaciones en 60 segundos son indicios. Los intervalos tempranos solo se calculan si se observa la inicialización, con hasta cinco transacciones en historiales cortos. No equivalen al historial completo.

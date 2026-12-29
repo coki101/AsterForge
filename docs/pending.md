@@ -18,3 +18,6 @@ Verificar en la etapa funcional el avance de la entrevista y la transferencia en
 
 Queda la aprobación del registro de GitHub por coki101, la instalación en repositorios seleccionados y la comprobación OAuth con esa cuenta. Falta validar ambos modelos Qwen en hardware WebGPU físico y la extensión Phantom real. La calidad del código generado requiere revisión.
 Linux v86 es temporal y local. El backend admite lógica JavaScript aislada con estado por visitante. Procesos persistentes, paquetes nativos, acceso a red arbitrario y servicios Docker requieren aislamiento adicional. OpenHands remoto sigue siendo opcional y sin activar.
+
+## SENTINEL
+Faltan archivo completo de lanzamientos y operaciones, identidad independiente de custodios, profundidad y bloqueo de LP por protocolo, cobertura de holders más allá del RPC básico, rentabilidad realizada, atestación commit/build, integración autorizada de Pillcrew y Bubblemaps y calibración. El intervalo de monitorización depende de Render. Exportación PDF mediante impresión del navegador. La detención de SSE deja terminar las lecturas compartidas.

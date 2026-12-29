@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { Pool } from "pg";
 import { one, emit, fail, tx, type DB } from "../db.ts";
 import { address, id } from "../auth.ts";
@@ -14,6 +15,9 @@ const rules = z.enum([
   "Volume %",
   "Metadata",
   "Curve",
+  "Creator sell signal",
+  "Large transfers",
+  "Top owners",
   "Wallet SOL",
   "Wallet positions",
 ]);
@@ -41,6 +45,27 @@ function measure(w: any, r: any) {
       return r.metadata?.symbol ? [r.metadata.name, r.metadata.symbol] : null;
     case "Curve":
       return r.launch?.complete;
+    case "Top owners":
+      return r.holders
+        ?.slice(0, 10)
+        .map((x: any) => x.owner)
+        .sort();
+    case "Creator sell signal":
+      return r.creator.sampledTrades
+        ?.filter((x: any) => x.side === "sell")
+        .map((x: any) => x.signature);
+    case "Large transfers":
+      return r.info && r.activity?.transactions.length
+        ? r.relationships
+            .filter(
+              (x: any) =>
+                x.mint === r.mint &&
+                BigInt(x.raw) * 1000000n >=
+                  BigInt(r.info.supply) *
+                    BigInt(Math.floor(Number(w.threshold) * 10000)),
+            )
+            .map((x: any) => x.signature)
+        : null;
     case "Wallet SOL":
       return r.lamports == null ? null : Number(r.lamports) / 1e9;
     case "Wallet positions":
@@ -55,13 +80,17 @@ async function evaluate(c: DB, w: any, r: any) {
   if (v == null)
     fail(503, "Missing measurement. Previous observation retained.");
   const n = Number(w.threshold);
-  let changed = p != null && JSON.stringify(p) !== JSON.stringify(v);
+  let changed = p != null && !isDeepStrictEqual(p, v);
   if (changed) {
     if (w.rule.endsWith("%")) changed = p > 0 && Math.abs(v / p - 1) * 100 >= n;
     if (w.rule === "Score drop") changed = p > v && p - v >= n;
     if (["Top 10", "Wallet SOL"].includes(w.rule))
       changed = Math.abs(v - p) >= n;
-    if (w.rule === "Critical flags")
+    if (
+      ["Critical flags", "Large transfers", "Creator sell signal"].includes(
+        w.rule,
+      )
+    )
       changed = v.some((k: string) => !p.includes(k));
     if (w.rule === "Supply") changed = BigInt(v) > BigInt(p);
   }

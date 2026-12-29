@@ -62,3 +62,5 @@ BashClient se limita a conversaciones de OpenHands del propietario en Docker rem
 El worker utiliza Pi Agent Core para las propuestas de Studio. Solo permite una lectura adicional sobre la revisión autorizada. Mantiene el flujo de revisión antes de aplicar cambios. La máquina Linux v86 usa imágenes verificadas por SHA-256, sin conexión con el servidor de producción ni con su sistema de archivos. El archivo seleccionado se transfiere explícitamente a /mnt/source.
 
 Para publicar lógica de servidor, guardar backend.js con una función síncrona handle({request,state}) que devuelva {response,state}. El cliente publicado invoca await asterAPI.call(request). El código se ejecuta en QuickJS WASM en un proceso desechable con entorno vacío. Límite de 16 KB de código, 13 500 bytes de entrada con estado y 30 llamadas por minuto por aplicación e instancia. Sin módulos externos, red ni acceso directo a PostgreSQL.
+
+SENTINEL reutiliza Solana Web3.js, Octokit, pg y Zod en las versiones ya registradas. Sin dependencias nuevas. Referencias y disponibilidad en sentinel-providers.md.

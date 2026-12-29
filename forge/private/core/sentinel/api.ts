@@ -7,7 +7,7 @@ import { wallet, graph } from "./activity.ts";
 import { owners } from "./owners.ts";
 import type { Pool } from "pg";
 import { fail, env } from "../db.ts";
-import { collect, resolve, ttl } from "./sources.ts";
+import { supplement, collect, resolve, ttl } from "./sources.ts";
 const pending = new Map<string, Promise<any>>();
 export async function analyze(
   db: Pool,
@@ -23,7 +23,7 @@ export async function analyze(
     )
   ).rows[0];
   if (
-    prior &&
+    prior?.data?.assessment &&
     Date.now() - Date.parse(prior.data.observedAt) <
       (refresh ? 10000 : ttl("MARKET", 30))
   )
@@ -33,22 +33,23 @@ export async function analyze(
     fail(429, "Analysis slots busy. Retry shortly.");
   const work = (async () => {
     const report: any = await collect(key, progress);
+    await supplement(report);
     await owners(report, refresh);
+    progress("Holder sample", report.holders ? "PARTIAL" : "UNAVAILABLE");
     await graph(report);
-    await launchHistory(db, report);
-    await marketQuality(report, prior?.data);
-    risk(report);
-    progress("Risk rules", report.score.classification);
-    progress("Market quality", report.market.pair ? "PARTIAL" : "UNAVAILABLE");
-    progress(
-      "Launch evidence",
-      report.creator.initialization ? "PARTIAL" : "UNAVAILABLE",
-    );
     progress(
       "Transaction sample",
       report.activity?.transactions.length ? "PARTIAL" : "UNAVAILABLE",
     );
-    progress("Holder sample", report.holders ? "PARTIAL" : "UNAVAILABLE");
+    await launchHistory(db, report);
+    progress(
+      "Launch evidence",
+      report.creator.initialization ? "PARTIAL" : "UNAVAILABLE",
+    );
+    await marketQuality(report, prior?.data);
+    progress("Market quality", report.market.pair ? "PARTIAL" : "UNAVAILABLE");
+    risk(report);
+    progress("Risk rules", report.score.classification);
     const { mint, observedAt } = report;
     const id = (
       await db.query(

@@ -158,6 +158,7 @@ export default function Landing() {
       <section className="df-strip" id="capabilities">
         <div className="df-row">
           <h2>{activityTitle}</h2>
+          <SentinelSearch/>
           <Link to="/app/forge">THE FORGE ↗</Link>
         </div>
         <div className="df-grid">
@@ -202,4 +203,16 @@ export default function Landing() {
       )}
     </main>
   );
+}
+function SentinelSearch(){
+ const [error,set]=useState("")
+ return <form className="sentinel-search" onSubmit={async e=>{
+ e.preventDefault()
+ const input=new FormData(e.currentTarget).get("address")
+ try{const x=await api<{mint:string}>("security/analyze/resolve?input="+encodeURIComponent(String(input).trim()));location.assign("/app/security/token/"+x.mint)}
+ catch{set("Check mint or URL")}
+ }}>
+ <label htmlFor="sentinel-search">{error||"Analyze any Solana token."}</label>
+ <input id="sentinel-search" name="address" placeholder="Paste token address or URL" maxLength={512} required onChange={()=>set("")}/>
+ <button className="df-primary">Analyze</button></form>
 }

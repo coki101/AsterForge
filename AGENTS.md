@@ -56,3 +56,6 @@
 - Use src/asterforge/public-config.ts and its token-config.ts input for public identity.
 - Preserve historical SQL and use additive migrations. Never infer ownership from browser state.
 - Read docs/deployment.md for the current Render branch binding and recovery reference.
+
+## SENTINEL
+Aplicar las mismas reglas a AFORGE. Mantener separación entre evidencia pública, alertas privadas, evaluación técnica y políticas financieras. Consultar docs/sentinel.md y docs/nexus-handoff.md.

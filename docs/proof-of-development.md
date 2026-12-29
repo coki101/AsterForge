@@ -1,0 +1,2 @@
+# Evidencia de producto
+Solo propietario de Studio. Producto servido en revisión vigente 25, fuente con historial 20, Markdown 10, declaración de dependencias 10, actividad reciente 10 y comunidad externa al propietario 10. Hitos y procedencia (10 y 5) pendientes de prueba independiente. El repositorio indicado es una referencia, no prueba autoría. Insignias revisables durante seis horas. Eliminar con DELETE verification/:project. Independiente de la evaluación de THE FORGE y del riesgo del mint.

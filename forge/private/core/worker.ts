@@ -2,7 +2,7 @@ import { researchTick } from "./prometheus/research.ts";
 import { generate, localReady } from "./local.ts";
 import { enabled } from "./features.ts";
 import { monitor } from "./monitor.ts";
-import { market, inspectToken } from "./engines.ts";
+import { market } from "./engines.ts";
 import { studio, studioReady } from "./studio.ts";
 import PgBoss from "pg-boss";
 import { Annotation, StateGraph, START, END } from "@langchain/langgraph";
@@ -203,7 +203,7 @@ const graph = new StateGraph(state)
     const mint = job.context.prompt;
     const output =
       job.spec.action === "inspect"
-        ? (await inspectToken(mint, "mainnet-beta")).report
+        ? (await (await import("./sentinel/api.ts")).analyze(db,mint)).assessment
         : await market(mint);
     return { result: { output } };
   })

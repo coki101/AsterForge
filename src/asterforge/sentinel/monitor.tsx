@@ -41,7 +41,8 @@ export function Monitor() {
       <p>
         Sign in with Phantom. First observation sets a baseline. Checks run
         while the worker is awake, one due rule per minute. Up to 10 rules.
-        Threshold is a change in points, SOL or percent where applicable.
+        Threshold is a change in points, SOL or percent where applicable. Large
+        transfers use percentage of supply. Creator sell signals are inferred.
       </p>
       <form
         className="snrow"
@@ -67,6 +68,9 @@ export function Monitor() {
             "Volume %",
             "Metadata",
             "Curve",
+            "Top owners",
+            "Large transfers",
+            "Creator sell signal",
             "Wallet SOL",
             "Wallet positions",
           ].map((x) => (
