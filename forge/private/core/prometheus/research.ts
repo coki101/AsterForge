@@ -121,7 +121,7 @@ function repository(r: any) {
     },
   });
 }
-async function inspect(query: string) {
+export async function inspect(query: string) {
   const [, owner, repo] = query.match(repoRE)!;
   const ref = { owner, repo };
   const { data: r } = await github.repos.get(ref);

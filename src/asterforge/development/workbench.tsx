@@ -329,6 +329,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
       <div className="forge">
         <div className="fg-intro">
           <Link to="/app/forge">← THE FORGE</Link>
+        <Link to={"/app/security/verification?project="+project}>Verify in SENTINEL ↗</Link>
           <h2>Development Studio</h2>
           <p>Build with PROMETHEUS or bring your own source files.</p>
           {message}
@@ -415,6 +416,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
     <div className="forge dev" ref={panel}>
       <div className="devbar">
         <Link to="/app/forge">← THE FORGE</Link>
+        <Link to={"/app/security/verification?project="+project}>Verify in SENTINEL ↗</Link>
         {choose}
         <small>
           {dirty ? "Unsaved edits" : "Saved · v" + w.revision} · QuickJS ·{" "}

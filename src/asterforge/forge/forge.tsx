@@ -560,6 +560,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
     <>
       <section>
         <div className="fg-row">
+          <Link to={"/app/security/verification?project="+project}>Verify in SENTINEL ↗</Link>
           <h3>{f.name || f.idea?.slice(0, 90) || "Untitled"}</h3>
           <small>
             {draft.stage} · {state || "v" + draft.revision}

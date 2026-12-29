@@ -1,3 +1,4 @@
+import { useSession } from "../core-client";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { api } from "../core-client";
@@ -59,6 +60,7 @@ export default function Security() {
   const loc = useLocation(),
     nav = useNavigate();
   const [, , section, mode, key] = loc.pathname.split("/");
+  const user = useSession();
   const report = loc.pathname.startsWith("/report/");
   const [val, set] = useState(""),
     [r, result] = useState<any>(),
@@ -179,6 +181,7 @@ export default function Security() {
         </form>
         <div className="snrow">
           <Link to={path + identity.ca}>Analyze AFORGE</Link>
+          <Link to={base + "/verification"}>Project Verification</Link>
           {["wallet", "developer"].map((k) => (
             <button
               key={k}
@@ -193,6 +196,7 @@ export default function Security() {
           ))}
         </div>
       </section>
+      {mode === "verification" && <Proof key={user?.id || "guest"} />}
       {busy && (
         <section role="status">
           Reading evidence… {status}
@@ -347,5 +351,73 @@ function Depth({ mint }: { mint: string }) {
       </form>
       {v && <Data v={v} />}
     </>
+  );
+}
+function Proof() {
+  const [projects, list] = useState<any[]>([]),
+    [id, set] = useState(
+      new URLSearchParams(location.search).get("project") || "",
+    ),
+    [repo, edit] = useState(""),
+    [data, result] = useState<any>();
+  useEffect(() => {
+    api<any[]>("security/verification")
+      .then(list)
+      .catch((e) => result(e.message));
+  }, []);
+  async function review(method: string) {
+    result("Reading project evidence…");
+    try {
+      result(
+        await api<any>(
+          "security/verification/" + id,
+          method,
+          method === "POST" ? { repo } : undefined,
+        ),
+      );
+    } catch (e: any) {
+      result(e.message);
+    }
+  }
+  return (
+    <section>
+      <h2>Proof of Development</h2>
+      <p>
+        Sign in with Phantom to assess your Studio projects. Project Trust
+        measures product evidence independently of token risk.
+      </p>
+      <div className="snrow">
+        <select
+          value={id}
+          onChange={(e) => {
+            set(e.target.value);
+            result(null);
+          }}
+        >
+          <option value="">Select workspace</option>
+          {projects.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.title} · v{p.revision}
+            </option>
+          ))}
+        </select>
+        <input
+          placeholder="Optional GitHub owner/repository"
+          value={repo}
+          onChange={(e) => edit(e.target.value)}
+        />
+        {["POST", "GET", "DELETE"].map((m, i) => (
+          <button
+            disabled={!projects.some((p) => p.id === id)}
+            key={m}
+            onClick={() => review(m)}
+          >
+            {["Verify evidence", "Last review", "Withdraw review"][i]}
+          </button>
+        ))}
+      </div>
+      {data?.score != null && <h3>Project Trust · {data.score} / 100</h3>}
+      <Data v={data} />
+    </section>
   );
 }
