@@ -1,0 +1,271 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { api } from "../core-client";
+import { identity } from "../public-config";
+import Graph from "./graph";
+import "../forge/forge.css";
+import "./sentinel.css";
+const base = "/app/security";
+export function Data({ v }: { v: any }) {
+  if (v == null) return <span>Unavailable</span>;
+  if (typeof v !== "object")
+    return (
+      <>
+        {typeof v === "string" && /^https:\/\//.test(v) ? (
+          <a href={v} target="_blank" rel="noreferrer">
+            {v}
+          </a>
+        ) : (
+          String(v)
+        )}
+      </>
+    );
+  if (!Object.keys(v).length) return <>No observations</>;
+  return (
+    <dl>
+      {Object.entries(v).map(([k, x]: any) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>
+            {typeof x === "object" && x !== null ? (
+              <details open={Array.isArray(v) && v.length < 12}>
+                <summary>
+                  {x.name ||
+                    x.owner ||
+                    x.source ||
+                    x.dexId ||
+                    x.signature?.slice(0, 16) ||
+                    "Details"}
+                </summary>
+                <Data v={x} />
+              </details>
+            ) : k === "signature" ? (
+              <a href={"https://solscan.io/tx/" + x}>{x}</a>
+            ) : (
+              <Data v={x} />
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+export function metric(n: any) {
+  return n == null
+    ? "—"
+    : Number(n).toLocaleString("en-US", { maximumSignificantDigits: 7 });
+}
+export default function Security() {
+  const loc = useLocation(),
+    nav = useNavigate();
+  const [, , section, mode, key] = loc.pathname.split("/");
+  const report = loc.pathname.startsWith("/report/");
+  const [val, set] = useState(""),
+    [r, result] = useState<any>(),
+    [busy, wait] = useState(false),
+    [error, err] = useState(""),
+    [status, info] = useState(""),
+    [refresh, reload] = useState(0);
+  const tab = decodeURIComponent(loc.hash.slice(1)) || "Overview";
+  const wallet = ["wallet", "developer"].includes(mode);
+  useEffect(() => {
+    let live = true;
+    result(null);
+    err("");
+    info("");
+    wait(false);
+    const input = report ? (section === "solana" ? mode : section) : key;
+    if (!input) return;
+    wait(true);
+    if (wallet || (report && section !== "solana")) {
+      api(
+        "security/" +
+          (wallet ? mode + "s/" : "reports/") +
+          encodeURIComponent(input),
+      )
+        .then((x) => live && result(x))
+        .catch((e) => live && err(e.message))
+        .finally(() => live && wait(false));
+      return () => {
+        live = false;
+      };
+    }
+    const source = new EventSource(
+      "/api/v1/security/analyze/" +
+        encodeURIComponent(input) +
+        "?stream=1" +
+        (refresh ? "&refresh=1" : ""),
+    );
+    function end() {
+      source.close();
+      wait(false);
+    }
+    source.onmessage = (e) => {
+      const { event, data } = JSON.parse(e.data);
+      if (event.endsWith("completed")) {
+        result(data);
+        end();
+      }
+      if (event.endsWith("failed")) {
+        err(data);
+        end();
+      }
+      if (event.endsWith("progress"))
+        info((s: string) => s + " " + data.source + " · " + data.status + " ");
+    };
+    source.onerror = () => {
+      err("Analysis interrupted. Retry when the service is available.");
+      end();
+    };
+    return () => source.close();
+  }, [loc.pathname, refresh]);
+  const path = base + "/token/";
+  const fields: any = r
+    ? {
+        Overview: {
+          metadata: r.metadata,
+          program: r.program,
+          standard: r.standard,
+          rawSupply: r.info?.supply,
+          decimals: r.info?.decimals,
+          market: r.market,
+        },
+        "Risk Analysis": { checks: r.authorities, extensions: r.extensions },
+        Holders: { distribution: r.distribution, positions: r.holders },
+        "Bubble Map": null,
+        Developer: r.creator,
+        Liquidity: r.pools,
+        "Early Buyers": r["early-buyers"],
+        "Market Activity": r.volume || r.market,
+        Evidence: r.evidence,
+        History: r.history,
+      }
+    : {};
+  return (
+    <div className="forge sentinel">
+      <section className="fg-intro">
+        <strong>SENTINEL · SOLANA MAINNET</strong>
+        <h2>Know the risks before you trade.</h2>
+        <p>
+          Explore token ownership, liquidity, wallet relationships and on-chain
+          activity across Solana.
+        </p>
+        <form
+          className="snrow"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            try {
+              const m = await api<any>(
+                "security/analyze/resolve?input=" +
+                  encodeURIComponent(val.trim()),
+              );
+              nav(path + m.mint);
+            } catch (e: any) {
+              err(e.message);
+            }
+          }}
+        >
+          <input
+            required
+            placeholder="Paste a Solana token address or supported token URL"
+            value={val}
+            onChange={(e) => set(e.target.value)}
+          />
+          <button>Analyze Token</button>
+        </form>
+        <div className="snrow">
+          <Link to={path + identity.ca}>Analyze AFORGE</Link>
+          {["wallet", "developer"].map((k) => (
+            <button
+              key={k}
+              onClick={() =>
+                /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(val.trim())
+                  ? nav(base + "/" + k + "/" + val.trim())
+                  : err("Enter an address first")
+              }
+            >
+              {k === "wallet" ? "Wallet Intelligence" : "Developer History"}
+            </button>
+          ))}
+        </div>
+      </section>
+      {busy && (
+        <section role="status">
+          Reading evidence… {status}
+          <button onClick={() => nav(base)}>Cancel</button>
+        </section>
+      )}
+      {error && (
+        <section role="alert">
+          {error} <button onClick={() => reload(refresh + 1)}>Retry</button>
+        </section>
+      )}
+      {r && wallet && (
+        <section>
+          <h2>
+            {mode === "wallet" ? "Wallet Intelligence" : "Developer History"}
+          </h2>
+          <Graph r={r} />
+          <Data v={r} />
+        </section>
+      )}
+      {r?.mint && (
+        <section>
+          <div className="snrow">
+            {r.metadata.image?.startsWith("https://cdn.dexscreener.com/") && (
+              <img
+                width="50"
+                referrerPolicy="no-referrer"
+                src={r.metadata.image}
+                alt=""
+              />
+            )}
+            <h2>
+              {r.metadata.name || "Solana token"} {r.metadata.symbol}
+            </h2>
+            <button onClick={() => navigator.clipboard.writeText(r.mint)}>
+              Copy CA
+            </button>
+            <button
+              onClick={() =>
+                report ? nav(path + r.mint) : reload(refresh + 1)
+              }
+            >
+              Analyze Again
+            </button>
+          </div>
+          <code>{r.mint}</code>
+          <p>
+            Snapshot · {new Date(r.observedAt).toLocaleString()} · Slot{" "}
+            {r.slot ?? "—"}
+          </p>
+          <div className="snmetrics">
+            {Object.entries({
+              "Price USD": r.market.price,
+              "Market cap": r.market.marketCap,
+              "Liquidity USD": r.market.liquidity,
+              "Volume 24h": r.market.volume?.h24,
+            }).map(([k, v]) => (
+              <div key={k}>
+                {k}
+                <strong>{metric(v)}</strong>
+              </div>
+            ))}
+          </div>
+          <div className="snrow">
+            {Object.keys(fields).map((k) => (
+              <Link
+                aria-current={k === tab ? "page" : undefined}
+                key={k}
+                to={loc.pathname + loc.search + "#" + encodeURIComponent(k)}
+              >
+                {k}
+              </Link>
+            ))}
+          </div>
+          {tab === "Bubble Map" ? <Graph r={r} /> : <Data v={fields[tab]} />}
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+const Security = lazy(()=>import("../asterforge/sentinel/security"));
 import { lazy, Suspense } from "react";
 const Development = lazy(() => import("../asterforge/development/workbench"));
 const Forge = lazy(() => import("../asterforge/forge/forge"));
@@ -53,13 +54,13 @@ const routes: Record<string, string> = {
 type System = { configured: boolean; features: Record<string, boolean> };
 export default function Console() {
   const params = useParams();
-  const section = useLocation().pathname.split("/")[2];
+  const location=useLocation(); const section = location.pathname.split("/")[2];
   const page =
     section === "studio"
       ? "studio"
       : section === "forge"
         ? "forge"
-        : params.section || "home";
+        : section==="security" || location.pathname.startsWith("/report/") ? "security" : params.section || "home";
   const [menu, setMenu] = useState(false),
     [fold, setFold] = useState(false);
   const [system, setSystem] = useState<System | null>(),
@@ -171,7 +172,7 @@ export default function Console() {
               </div>
             </section>
           )}
-        {page === "studio" ? (
+        {page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
           <Suspense fallback={<p>Loading Studio…</p>}>
             <Development />
           </Suspense>

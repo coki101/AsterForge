@@ -1,0 +1,57 @@
+.df .sentinel .snrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.df .sentinel .snrow input {
+  flex: 1;
+  min-width: min(100%, 210px);
+}
+.df .sentinel a,
+.df .sentinel dt {
+  color: #8acaff;
+}
+.df .sentinel a[aria-current] {
+  color: white;
+  border-bottom: 2px solid #469fff;
+}
+.df .sentinel dl > div {
+  display: grid;
+  grid-template-columns: minmax(45px, 22%) 1fr;
+  border-top: 1px solid #ffffff12;
+  padding: 7px;
+  gap: 5px;
+}
+.df .sentinel dd {
+  min-width: 0;
+  margin: 0;
+}
+.df .sentinel summary {
+  cursor: pointer;
+}
+.df .sentinel .snmetrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.df .sentinel .snmetrics div {
+  background: #0d1527;
+  padding: 15px;
+  border-radius: 12px;
+  color: #90b9eb;
+}
+.df .sentinel .snmetrics strong {
+  display: block;
+  color: white;
+  font-size: 1.15rem;
+}
+.df .sentinel section {
+  overflow: auto;
+}
+@media (max-width: 620px) {
+  .df .sentinel dl > div {
+    display: block;
+  }
+}

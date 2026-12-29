@@ -1,3 +1,4 @@
+import { wallet, graph } from "./activity.ts";
 import { owners } from "./owners.ts";
 import type { Pool } from "pg";
 import { fail, env } from "../db.ts";
@@ -28,6 +29,11 @@ export async function analyze(
   const work = (async () => {
     const report: any = await collect(key, progress);
     await owners(report, refresh);
+    await graph(report);
+    progress(
+      "Transaction sample",
+      report.activity?.transactions.length ? "PARTIAL" : "UNAVAILABLE",
+    );
     progress("Holder sample", report.holders ? "PARTIAL" : "UNAVAILABLE");
     const { mint, observedAt } = report;
     const id = (
@@ -54,6 +60,16 @@ export async function security(
 ) {
   const [, area, key, part] = path.split("/");
   const input = String(b.input || key || q.get("input") || "").slice(0, 512);
+  if (area === "wallets" || area === "developers") {
+    const w: any = await wallet(key);
+    if (!part) return w;
+    if (part === "tokens") return w.positions;
+    if (part === "history") return w.activity;
+    if (Object.hasOwn(w, part)) return w[part];
+    fail(404);
+  }
+  if (area === "analyze" && key === "resolve")
+    return { mint: await resolve(q.get("input") || "") };
   if (area === "analyze" && part === "status")
     return { running: pending.has(key) };
   if (area === "analyze" || area === "tokens" || area === "assessment") {
@@ -71,7 +87,7 @@ export async function security(
           await analyze(
             db,
             input,
-            method === "POST",
+            method === "POST" || q.has("refresh"),
             (source: string, status: string) =>
               send("sentinel.analysis.progress", { source, status }),
           ),
