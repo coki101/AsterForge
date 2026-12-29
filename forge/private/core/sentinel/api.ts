@@ -1,3 +1,4 @@
+import { launchHistory, launches } from "./launch.ts";
 import { wallet, graph } from "./activity.ts";
 import { owners } from "./owners.ts";
 import type { Pool } from "pg";
@@ -30,6 +31,11 @@ export async function analyze(
     const report: any = await collect(key, progress);
     await owners(report, refresh);
     await graph(report);
+    await launchHistory(db, report);
+    progress(
+      "Launch evidence",
+      report.creator.initialization ? "PARTIAL" : "UNAVAILABLE",
+    );
     progress(
       "Transaction sample",
       report.activity?.transactions.length ? "PARTIAL" : "UNAVAILABLE",
@@ -62,6 +68,7 @@ export async function security(
   const input = String(b.input || key || q.get("input") || "").slice(0, 512);
   if (area === "wallets" || area === "developers") {
     const w: any = await wallet(key);
+    if (area === "developers") w.launches = await launches(db, key);
     if (!part) return w;
     if (part === "tokens") return w.positions;
     if (part === "history") return w.activity;

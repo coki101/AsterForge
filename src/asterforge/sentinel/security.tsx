@@ -263,6 +263,11 @@ export default function Security() {
               </Link>
             ))}
           </div>
+          {tab === "Developer" && r.launch?.curveCreator && (
+            <Link to={base + "/developer/" + r.launch.curveCreator}>
+              Inspect curve creator ↗
+            </Link>
+          )}
           {tab === "Bubble Map" ? <Graph r={r} /> : <Data v={fields[tab]} />}
         </section>
       )}

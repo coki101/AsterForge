@@ -71,6 +71,9 @@ export function parseTransaction(t: any) {
   }
   return {
     ...point,
+    signers: msg.accountKeys
+      .filter((k: any) => k.signer)
+      .map((k: any) => k.pubkey),
     transfers: transfers.slice(0, 40),
     initializations,
     deltas: [...deltas.values()].filter((x) => x.raw !== "0").slice(0, 60),
