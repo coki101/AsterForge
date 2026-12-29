@@ -1,3 +1,4 @@
+import { owners } from "./owners.ts";
 import type { Pool } from "pg";
 import { fail, env } from "../db.ts";
 import { collect, resolve, ttl } from "./sources.ts";
@@ -26,6 +27,8 @@ export async function analyze(
     fail(429, "Analysis slots busy. Retry shortly.");
   const work = (async () => {
     const report: any = await collect(key, progress);
+    await owners(report, refresh);
+    progress("Holder sample", report.holders ? "PARTIAL" : "UNAVAILABLE");
     const { mint, observedAt } = report;
     const id = (
       await db.query(
