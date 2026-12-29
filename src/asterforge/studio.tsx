@@ -1,5 +1,27 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams, Link } from "react-router";
+import { api } from "./core-client";
 export function Studio({ remote }: { remote: boolean }) {
+  const [params] = useSearchParams();
+  const project = params.get("project");
+  const [handoffs, list] = useState<any[]>([]),
+    [error, tell] = useState("");
+  useEffect(() => {
+    let active = true;
+    list([]);
+    tell("");
+    if (project)
+      void api<any[]>("forge/inbox?project=" + encodeURIComponent(project))
+        .then((v) => {
+          if (active) list(v);
+        })
+        .catch((e) => {
+          if (active) tell(e.message);
+        });
+    return () => {
+      active = false;
+    };
+  }, [project]);
   const ref = useRef<Worker | null>(null);
   const [code, edit] = useState(""),
     [output, show] = useState(""),
@@ -39,8 +61,28 @@ export function Studio({ remote }: { remote: boolean }) {
     }
   }
   return (
-    <details>
+    <details open={!!project}>
       <summary>Development Studio · JavaScript</summary>
+      {project && (
+        <section>
+          <h4>THE FORGE · incoming specifications</h4>
+          {error && <p role="alert">{error}</p>}
+          {handoffs.map((v) => (
+            <details key={v.revision}>
+              <summary>
+                Revision {v.revision} ·{" "}
+                {v.manifest.fields.name || "Project brief"}
+              </summary>
+              <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                {JSON.stringify(v.manifest, null, 2)}
+              </pre>
+            </details>
+          ))}
+          <Link to={"/app/forge/create?project=" + encodeURIComponent(project)}>
+            Back to THE FORGE
+          </Link>
+        </section>
+      )}
       <p>
         Run a snippet locally in QuickJS. No network, filesystem, wallet or
         shell access. Return a string or number as the last expression.

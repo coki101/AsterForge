@@ -89,7 +89,8 @@ export async function resource(
     if (
       (restricted.includes(group) ||
         restricted.includes(path) ||
-        (path === "forge/plan" && restricted.includes("runs"))) &&
+        (["forge/ask", "forge/plan"].includes(path) &&
+          restricted.includes("runs"))) &&
       !(await access(u.wallet, u.roles)).levels.includes("HOLDER")
     )
       fail(403, "Holder access required");

@@ -21,3 +21,7 @@ Usar Node 24, instalar con `npm ci --include=dev --ignore-scripts` y `npm ci --p
 Consultar [arquitectura](docs/architecture.md), [despliegue](docs/deployment.md), [base de datos](docs/database.md), [integraciones](docs/integrations.md), [progreso](docs/progress.md), [pendientes](docs/pending.md) y [validación futura](docs/testing-backlog.md).
 
 Basado en OpenHands Agent Canvas. Se conservan las licencias y atribuciones del proyecto original.
+
+## PROMETHEUS · THE FORGE
+
+[Incubadora](https://asterforge.onrender.com/app/forge) integrada en ASTER CORE. Inicia sesión con Phantom para trabajar sobre una idea, descubrir oportunidades, mejorar un producto o comparar repositorios públicos. El borrador es privado. La publicación comparte el título y el resumen elegidos. El envío a Studio entrega una especificación versionada.

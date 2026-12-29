@@ -1,3 +1,4 @@
+import { policy } from "../../../src/asterforge/forge/config.ts";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 export const modelFile = fileURLToPath(
@@ -36,7 +37,8 @@ export async function generate(
       systemPrompt:
         "You are " +
         agent +
-        ". Give a concise answer. Never claim access to live data or make transactions.",
+        ". Give a concise answer. Never claim access to live data or make transactions." +
+        (agent === "prometheus" ? policy.instructions : ""),
     });
     let pending = "",
       flush = Promise.resolve();

@@ -27,15 +27,18 @@ async function body(req: IncomingMessage, max: number) {
   fail();
 }
 export function api(db: Pool | null, site: string) {
-  let readiness:Promise<boolean> | undefined;
+  let readiness: Promise<boolean> | undefined;
   let expires = 0;
   function ready() {
     if (!db) return false;
     if (!readiness || Date.now() >= expires) {
-      expires = Date.now()+60000;
-      readiness = db.query("select count(*)=7 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql')")
-        .then(result=>result.rows[0]?.ready===true)
-        .catch(()=>false);
+      expires = Date.now() + 60000;
+      readiness = db
+        .query(
+          "select count(*)=8 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql')",
+        )
+        .then((result) => result.rows[0]?.ready === true)
+        .catch(() => false);
     }
     return readiness;
   }
@@ -99,9 +102,14 @@ export function api(db: Pool | null, site: string) {
             commit: env.RENDER_GIT_COMMIT,
             configured: await ready(),
             features: features(),
-            worker: env.WORKER_ENABLED !== "true" ? "disabled" :
-              env.WORKER_MODE !== "embedded" ? "external" :
-              Date.now()-Number(env.ASTER_LAST_CYCLE || 0)<120000 ? "active" : "waiting",
+            worker:
+              env.WORKER_ENABLED !== "true"
+                ? "disabled"
+                : env.WORKER_MODE !== "embedded"
+                  ? "external"
+                  : Date.now() - Number(env.ASTER_LAST_CYCLE || 0) < 120000
+                    ? "active"
+                    : "waiting",
             quoteMode: env.JUPITER_API_KEY ? "authenticated" : "keyless",
             identity: publicConfig(env.ASTERFORGE_X_URL),
             modules,

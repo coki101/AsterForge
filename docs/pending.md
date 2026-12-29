@@ -7,3 +7,7 @@
 - Ampliaciones externas sin configurar en este alcance: GitHub App, Render API, integración directa de Pump.fun, RugCheck y Solana Foundation Rewards. HELIOS usa SPL Token Staking. Los límites de tráfico son locales al proceso. Quedan la reconciliación de objetos huérfanos y la retención operativa.
 
 - Crear en GitHub la etiqueta recovery-production-90e3d3b cuando se disponga de escritura de etiquetas. Confirmar perfil oficial de X.
+
+## THE FORGE
+
+La configuración opcional de Reddit, Product Hunt y sitios autorizados depende del operador. La clasificación de señales, las estimaciones y la conciliación de contradicciones requieren revisión humana. El modelo local usa contexto corto y los adjuntos de imagen quedan como referencia. El prompt 3/7 amplía la recepción de manifiestos con ejecución aislada de OpenHands.

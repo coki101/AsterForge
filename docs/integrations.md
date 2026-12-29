@@ -44,3 +44,9 @@ Fuentes públicas de investigación mediante GitHub y Hacker News Algolia. Preci
 [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) con [pesos GGUF Q4_K_M](https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF), Apache-2.0. Motor [node-llama-cpp](https://github.com/withcatai/node-llama-cpp) 3.14.5 MIT. El modelo pequeño tiene una ventana de 1024 tokens y genera hasta 144 tokens por respuesta. Apto para borradores breves. No verificar datos ni ejecutar decisiones financieras con estas salidas.
 
 Studio local ejecuta JavaScript en QuickJS WASM en un Web Worker descartable, con límites de memoria, tiempo y salida. OpenHands remoto permanece bloqueado hasta configurar un Agent Server con Docker aislado, clave, perfil y modelo en las variables indicadas en .env.example. No usar ejecución de host. El aislamiento del servidor se debe verificar antes de activar OPENHANDS_ISOLATED y FEATURE_BUILD_STUDIO.
+
+## Fuentes de PROMETHEUS
+
+Se integran @octokit/rest 22.0.1, cheerio 1.2.0, rss-parser 3.13.0 y fflate 0.8.2 (MIT). Conservar los avisos de licencia de cada paquete. GitHub público, Hacker News vía Algolia, Hugging Face, Crossref y RSS están sujetos a disponibilidad y cuotas. La inspección de repositorios lee metadatos y archivos como datos externos sin ejecutar código. La vista de dependencias detalla package.json e identifica otros manifiestos. Las diferencias de versiones requieren revisión.
+
+Se consultaron como referencias Plane, AppFlowy y Fider (AGPL), OpenProject y Discourse (GPL) y Outline (BSL). No se incorporó código de esas aplicaciones. Se mantienen los permisos, proyectos, editor, modelo local y cola de ASTER CORE.

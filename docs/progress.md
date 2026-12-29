@@ -21,3 +21,7 @@ Render ya sigue main con despliegue automático por commit. La API confirmó acc
 ## Ejecución y validación
 
 Se incorporan inferencia CPU local, worker integrado, Studio JavaScript y cotizaciones sin clave. Validación con PostgreSQL desechable local, firma Ed25519 de prueba, carga, descarga y borrado de archivos, organización, perfil, preferencias, asignaciones, ideas, idempotencia, generación de texto y cierre de sesión. Chromium con proveedor Phantom de prueba verificó navegación, sesión y ejecución aislada de 6*7. Las pruebas de QuickJS pasaron. No se ha utilizado una extensión Phantom real ni un servidor Docker remoto.
+
+## Etapa 1 · 2/7
+
+Integración de PROMETHEUS y THE FORGE con cuatro entradas, entrevista recuperable, fuentes, comparador, documentos, hitos, exportación ZIP, comunidad, candidaturas y bandeja de Studio. Migración 011 aplicada en Neon. Se reserva la validación integral para la etapa correspondiente.

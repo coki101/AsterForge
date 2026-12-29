@@ -158,7 +158,7 @@ export default function Landing() {
       <section className="df-strip" id="capabilities">
         <div className="df-row">
           <h2>{activityTitle}</h2>
-          <Link to="/app/prometheus">PROMETHEUS ↗</Link>
+          <Link to="/app/forge">THE FORGE ↗</Link>
         </div>
         <div className="df-grid">
           {featured.map((a) => (

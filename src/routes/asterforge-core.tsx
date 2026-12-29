@@ -1,15 +1,34 @@
-import {useEffect,useState} from "react";
-import {Link,NavLink,useParams,Navigate} from "react-router";
-import {PiFire,PiShieldCheck,PiSidebar,PiChartLine} from "react-icons/pi";
-import {Bot,LayoutDashboard,Cpu,Rocket,Wallet,Activity,Settings2,Home,Menu} from "#/asterforge/icons";
-import {Brand,Portrait} from "#/asterforge/demo/common";
-import {copyPhase} from "#/asterforge/demo/copyPhase";
-import {WalletButton} from "#/asterforge/demo/wallet";
-import {CorePanel} from "#/asterforge/core-panel";
-import {api} from "#/asterforge/core-client";
-import {ASTERFORGE_CONFIG} from "#/asterforge/public-config";
+import { lazy, Suspense } from "react";
+const Forge = lazy(() => import("../asterforge/forge/forge"));
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation, useParams, Navigate } from "react-router";
+import {
+  PiHammer,
+  PiFire,
+  PiShieldCheck,
+  PiSidebar,
+  PiChartLine,
+} from "react-icons/pi";
+import {
+  Bot,
+  LayoutDashboard,
+  Cpu,
+  Rocket,
+  Wallet,
+  Activity,
+  Settings2,
+  Home,
+  Menu,
+} from "#/asterforge/icons";
+import { Brand, Portrait } from "#/asterforge/demo/common";
+import { copyPhase } from "#/asterforge/demo/copyPhase";
+import { WalletButton } from "#/asterforge/demo/wallet";
+import { CorePanel } from "#/asterforge/core-panel";
+import { api } from "#/asterforge/core-client";
+import { ASTERFORGE_CONFIG } from "#/asterforge/public-config";
 const nav = [
   ["home", "Overview", LayoutDashboard],
+  ["forge", "THE FORGE", PiHammer],
   ["prometheus", "PROMETHEUS", PiFire],
   ["my-agents", "My Agents", Bot],
   ["trading", "Trading Terminal", PiChartLine],
@@ -21,15 +40,33 @@ const nav = [
   ["settings", "Settings", Settings2],
 ] as const;
 
-const routes:Record<string,string> = {prometheus:"prometheus", trading:"nexus",mining:"helios",launchpad:"genesis",security:"sentinel",treasury:"nexus"};
-type System = {configured:boolean;features:Record<string,boolean>};
-export default function Console(){
-  const {section:page="home"}=useParams();
-  const [menu,setMenu]=useState(false),[fold,setFold]=useState(false);
-  const [system,setSystem]=useState<System|null>(),[failed,fail]=useState(false);
-  useEffect(()=>{void api<System>("system").then(setSystem).catch(()=>fail(true))},[]);
-  if(!nav.some(([slug])=>slug===page)) return <Navigate to="/app/home" replace/>;
-  const agent=routes[page];
+const routes: Record<string, string> = {
+  prometheus: "prometheus",
+  trading: "nexus",
+  mining: "helios",
+  launchpad: "genesis",
+  security: "sentinel",
+  treasury: "nexus",
+};
+type System = { configured: boolean; features: Record<string, boolean> };
+export default function Console() {
+  const params = useParams();
+  const page =
+    useLocation().pathname.split("/")[2] === "forge"
+      ? "forge"
+      : params.section || "home";
+  const [menu, setMenu] = useState(false),
+    [fold, setFold] = useState(false);
+  const [system, setSystem] = useState<System | null>(),
+    [failed, fail] = useState(false);
+  useEffect(() => {
+    void api<System>("system")
+      .then(setSystem)
+      .catch(() => fail(true));
+  }, []);
+  if (!nav.some(([slug]) => slug === page))
+    return <Navigate to="/app/home" replace />;
+  const agent = routes[page];
   const navItems = nav.map(([key, label, Icon]) => (
     <NavLink
       key={key}
@@ -89,28 +126,72 @@ export default function Console(){
           </h1>
 
           <span>ASTER CORE</span>
-          {system?.configured && <WalletButton/>}
+          {system?.configured && <WalletButton />}
         </header>
-        {(!agent || !system?.features[agent]) && page!=="settings" && page!=="activity" && (
-          <section className="df-panel df-info">
-            <h3>{agent ? agent.toUpperCase() : "Agent directory"}</h3>
-            <div className="df-grid">
-              {ASTERFORGE_CONFIG.platform.agents.map(id=>{
-                const path=Object.keys(routes).find(key=>routes[key]===id)!;
-                return <Link key={id} className="df-mini" to={"/app/"+path}>
-                  {id==="prometheus"?<PiFire size={42}/>:<Portrait avatar={id.toUpperCase()}/>}
-                  <span><b>{id.toUpperCase()}</b><small>{nav.find(n=>n[0]===path)?.[1]}</small>
-                  <small>{failed?"Unavailable":!system?"Connecting…":system.configured && system.features[id]?"Direct tools":"Not configured"}</small></span>
-                </Link>
-              })}
-            </div>
+        {page !== "forge" &&
+          (!agent || !system?.features[agent]) &&
+          page !== "settings" &&
+          page !== "activity" && (
+            <section className="df-panel df-info">
+              <h3>{agent ? agent.toUpperCase() : "Agent directory"}</h3>
+              <div className="df-grid">
+                {ASTERFORGE_CONFIG.platform.agents.map((id) => {
+                  const path = Object.keys(routes).find(
+                    (key) => routes[key] === id,
+                  )!;
+                  return (
+                    <Link key={id} className="df-mini" to={"/app/" + path}>
+                      {id === "prometheus" ? (
+                        <PiFire size={42} />
+                      ) : (
+                        <Portrait avatar={id.toUpperCase()} />
+                      )}
+                      <span>
+                        <b>{id.toUpperCase()}</b>
+                        <small>{nav.find((n) => n[0] === path)?.[1]}</small>
+                        <small>
+                          {failed
+                            ? "Unavailable"
+                            : !system
+                              ? "Connecting…"
+                              : system.configured && system.features[id]
+                                ? "Direct tools"
+                                : "Not configured"}
+                        </small>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        {page === "forge" ? (
+          <Suspense fallback={<p>Loading THE FORGE…</p>}>
+            <Forge
+              enabled={!!system?.features.prometheus}
+              configured={!!system?.configured}
+            />
+          </Suspense>
+        ) : system?.configured ? (
+          <CorePanel
+            key={page}
+            page={page}
+            initialAgent={agent}
+            motion={true}
+          />
+        ) : (
+          <section role="status" className="df-panel df-info">
+            <h3>Private workspace</h3>
+            <p>
+              {failed
+                ? "ASTER CORE is unavailable."
+                : system
+                  ? "Sign-in and saved activity require server configuration."
+                  : "Connecting to ASTER CORE…"}
+            </p>
           </section>
         )}
-        {system?.configured ? <CorePanel key={page} page={page} initialAgent={agent} motion={true}/> :
-          <section role="status" className="df-panel df-info"><h3>Private workspace</h3>
-            <p>{failed?"ASTER CORE is unavailable.":system?"Sign-in and saved activity require server configuration.":"Connecting to ASTER CORE…"}</p>
-          </section>}
       </main>
     </div>
-  )
+  );
 }

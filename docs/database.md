@@ -9,7 +9,7 @@ En forge/private, db:generate desde la raíz con un nombre crea el siguiente arc
 - 005-domains.sql acota los tipos de records y registra cambios sensibles sin copiar secretos. core/domain.ts escribe versiones por propietario, proyecto, tipo y clave. Relaciones adicionales por parent y tx. Cantidades en unidades mínimas NUMERIC(78,0) como cadenas en JS. Las firmas monitorizadas no demuestran propiedad ni crean saldos.
 - Las cargas específicas de cada dominio requieren sus propias validaciones en los prompts 2–7. Los registros no sustituyen la fuente on-chain.
 
-### Migraciones pendientes de aplicar después de 005
+### Migraciones posteriores a 005
 
 - 006 añade organizaciones, invitaciones de siete días, vínculos a proyectos, publicaciones, interacciones, encargos remotos y texto parcial. El propietario conserva el control de publicación. Admin gestiona miembros sin conceder Admin. Editor puede renombrar proyectos compartidos. Viewer tiene lectura y Moderator puede retirar comentarios. Solo el propietario concede Admin. Los roles globales se gestionan aparte por un Administrator preexistente.
 - 007 conserva el resultado del encargo de OpenHands.
@@ -18,3 +18,5 @@ En forge/private, db:generate desde la raíz con un nombre crea el siguiente arc
 - models.ts define validadores de dominio para todos los tipos de records. domain.append valida el cuerpo antes de generar la revisión. Los validadores no acreditan operaciones on-chain.
 
 010-file-contents.sql añade almacenamiento binario transaccional para STORAGE_PROVIDER=postgres, con borrado en cascada desde los metadatos. Límites iniciales de 5 MiB por archivo, 10 MiB por usuario y 100 MiB en total. S3/R2 sigue disponible para escalar. No cambiar el proveedor de objetos externos sin migrar esos objetos. Las descargas de PostgreSQL siguen disponibles al habilitar S3.
+
+011-forge.sql añade en aster las tablas forge_drafts, forge_history, forge_sources, forge_searches, forge_entries y forge_handoffs. El proyecto y la conversación pertenecen al mismo usuario. Las revisiones rechazan actualizaciones desfasadas con 409. Las fuentes se deduplican por proyecto y URL normalizada. Se conserva la observación anterior. Retirar una publicación también retira sus candidaturas e interacciones.

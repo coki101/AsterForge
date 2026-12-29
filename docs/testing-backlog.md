@@ -9,3 +9,5 @@
 - Validar las integraciones con versiones fijadas, el perfil Docker aislado y la recuperación de encargos. Verificar la distribución exacta de restos, propiedad de recibos, posiciones y límites de liquidez en Devnet. Confirmar que no existe envío financiero en producción.
 
 Usar una base PostgreSQL local desechable en 127.0.0.1. Tras migrar, con SITE_ORIGIN, SESSION_SECRET, los cinco módulos y las variables de despliegue local configurados, ejecutar ASTER_TEST_DB=1 node forge/private/functional.mjs. TEST_PUBLIC_MARKETS=true añade llamadas a Jupiter y GitHub. Para la prueba del navegador arrancar la compilación local con ASTERFORGE_SERVER=true y SITE_ORIGIN=http://127.0.0.1:8787. Ejecutar CHROMIUM=/ruta/al/binario node forge/private/browser-check.mjs. Verificar además node --test forge/isolate/runtime.test.mjs. No apuntar estas pruebas a una base de producción.
+
+En la etapa de validación comprobar con dos cuentas la privacidad, las revisiones en conflicto, el streaming, las citas, la cancelación, las cuotas, la moderación y los votos semanales. Comprobar la correspondencia entre el ZIP y la revisión recibida en Studio.

@@ -7,3 +7,9 @@ scripts/static-server.mjs sirve build y deriva /api/v1 al servicio Node de forge
 core/resources.ts aplica permisos y activación de módulos. core/organizations.ts gestiona miembros y roles. core/models.ts y domain.ts validan y versionan registros. core/runs.ts crea planes y core/worker.ts ejecuta LangGraph mediante pg-boss. Los fragmentos se recuperan mediante eventos y runs/partials. La continuación generativa puede variar. El almacenamiento externo requiere un bucket privado.
 
 Canvas y Ollama quedan para desarrollo. Studio reutiliza el cliente de OpenHands en un servidor aislado. No se exponen servidores locales a través del servicio público.
+
+## Incubadora
+
+/app/forge y sus rutas create, discover, improve y open-source usan /api/v1/forge y la sesión de ASTER CORE. El servidor comprueba la propiedad antes de abrir un borrador. PROMETHEUS 2.1 combina la entrevista, la evaluación de evidencias, los conectores y las tareas de conversación del grafo existente. La cobertura mide campos contestados. La demanda requiere que el autor clasifique una fuente y anote la afirmación que respalda. Las estrellas miden popularidad. Los documentos generados requieren revisión.
+
+El worker reserva consultas con SKIP LOCKED. Una cancelación invalida la reserva e impide persistir una respuesta tardía. El límite es de 60 consultas nuevas por usuario y hora. La caché dura 30 minutos y admite actualización explícita. Los votos semanales cuentan desde la inscripción durante la semana UTC iniciada el lunes. El manifiesto de Studio conserva la revisión de origen.

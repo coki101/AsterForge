@@ -1,3 +1,4 @@
+import { forge } from "./prometheus/forge.ts";
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { type DB, emit, env, fail, one } from "./db.ts";
@@ -117,6 +118,22 @@ export async function engines(
       owner,
       project,
     ]);
+  if (
+    path.startsWith("forge/") &&
+    ![
+      "history",
+      "ideas",
+      "discussions",
+      "research",
+      "plan",
+      "publish",
+      "community",
+      "interact",
+      "moderation",
+      "participants",
+    ].includes(path.slice(6))
+  )
+    return forge(c, u, route, project, b, q, request);
   const save = async (kind: z.infer<typeof kinds>, key: string, body: any) =>
     append(c, owner, { kind, key, project, body });
   switch (route) {

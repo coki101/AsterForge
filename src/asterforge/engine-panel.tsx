@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Studio } from "./studio";
 import { useEffect, useState } from "react";
 import { api, restore } from "./core-client";
@@ -309,6 +310,11 @@ export function EnginePanel({
   return (
     <section className="df-panel df-info af-core-tools">
       <h3>{agent.toUpperCase()} · Tools</h3>
+      {agent === "prometheus" && (
+        <Link className="df-primary" to="/app/forge">
+          Open THE FORGE
+        </Link>
+      )}
       {agent === "prometheus" && <Studio remote={studio && worker} />}
       <fieldset disabled={busy}>
         <select

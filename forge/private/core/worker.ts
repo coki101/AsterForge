@@ -1,3 +1,4 @@
+import { researchTick } from "./prometheus/research.ts";
 import { generate, localReady } from "./local.ts";
 import { enabled } from "./features.ts";
 import { monitor } from "./monitor.ts";
@@ -346,11 +347,27 @@ if (env.WORKER_MODE === "embedded") {
       busy = false;
     }
   }
+  let searching = false;
+  async function search() {
+    if (searching) return;
+    searching = true;
+    try {
+      await researchTick(db);
+    } catch {
+      console.error("Research job deferred");
+    } finally {
+      searching = false;
+    }
+  }
+  setInterval(search, 4500).unref();
   setInterval(cycle, 5000).unref();
   void cycle();
   console.info("ASTER worker started (embedded)");
 } else {
   await boss.start();
+  await boss.createQueue("forge.research");
+  await boss.work("forge.research", () => researchTick(db));
+  await boss.schedule("forge.research", "* * * * *");
   await boss.createQueue("market.scan");
   await boss.work("market.scan", async () => {
     if (enabled("nexus")) await monitor(db);

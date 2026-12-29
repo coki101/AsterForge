@@ -1,0 +1,153 @@
+.df .forge {
+  width: 100%;
+  margin: 0 auto 4rem;
+  max-width: 1320px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.15rem;
+  line-height: 1.55;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.df .forge :is(section, .fg-intro, .fg-cards > a) {
+  border-radius: 16px;
+  background: #151523;
+  border: 1px solid #ffffff19;
+  padding: clamp(16px, 2vw, 30px);
+  min-width: 0;
+}
+.df .forge .fg-intro {
+  background: linear-gradient(112deg, #27213e, #161622);
+}
+.df .forge :is(h2, h3, h4, p, pre) {
+  margin: 0 0 0.65rem;
+  white-space: pre-wrap;
+}
+.df .forge h2 {
+  font-size: clamp(24px, 3vw, 42px);
+  line-height: 1.18;
+  margin-top: 0.45rem;
+}
+.df .forge h3 {
+  font-size: 21px;
+}
+.df .forge h4 {
+  font-size: 17px;
+}
+.df .forge :is(p, small, label) {
+  color: #c3bdd5;
+}
+.df .forge a {
+  color: #bfadff;
+  text-decoration: none;
+}
+.df .forge a:hover {
+  text-decoration: underline;
+}
+.df .forge article {
+  border-top: 1px solid #ffffff20;
+  padding: 1rem 0;
+  margin-top: 0.7rem;
+}
+.df .forge :is(nav, .fg-row, .fg-cards > a) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.df .forge .fg-cards,
+.df .forge .fg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+.df .forge .fg-cards > a {
+  padding: 1rem;
+  color: #edeaff;
+}
+.df .forge .fg-cards > a svg:last-child {
+  margin-left: auto;
+}
+.df .forge button {
+  background: #242438;
+  border: 1px solid #ffffff1a;
+  padding: 0.55rem 0.88rem;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  color: #dfdceb;
+  margin: 3px;
+  cursor: pointer;
+  height: auto;
+  width: auto;
+}
+.df .forge button:is(:hover, [aria-pressed="true"], .primary) {
+  background: #6c4ac9;
+  color: white;
+}
+.df .forge button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.df .forge label {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.75rem 0;
+}
+.df .forge :is(textarea, select, input:not([type="checkbox"])) {
+  display: block;
+  width: 100%;
+  color: #faf8ff;
+  border: 1px solid #ffffff25;
+  background: #0d0e19;
+  border-radius: 10px;
+  font: inherit;
+  line-height: 1.45;
+  padding: 0.7rem;
+  resize: vertical;
+  min-height: 42px;
+}
+.df .forge :is(summary, nav) {
+  margin: 0.85rem 0;
+  cursor: pointer;
+}
+.df .forge :is(pre, .fg-table) {
+  max-height: 52vh;
+  overflow: auto;
+  background: #0e0e1c;
+  padding: 1rem;
+  border-radius: 10px;
+}
+.df .forge :is(td, th) {
+  border-bottom: 1px solid #ffffff20;
+  padding: 8px;
+  min-width: 150px;
+  text-align: left;
+}
+.df .forge [role="alert"] {
+  color: #ffb6b6;
+}
+.df .forge [role="status"] {
+  color: #c2b3ff;
+}
+.df-shell:has(.forge) aside {
+  overflow-y: auto;
+}
+@media print {
+  .df-shell:has(.forge) :is(aside, header, nav, button, form, .fg-cards) {
+    display: none !important;
+  }
+  .df-shell:has(.forge),
+  .df-shell:has(.forge) main {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+  .df .forge * {
+    color: black !important;
+    background: white !important;
+  }
+}

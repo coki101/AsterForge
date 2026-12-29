@@ -1,3 +1,4 @@
+import { policy } from "../../../src/asterforge/forge/config.ts";
 import { enabled } from "./features.ts";
 import { studioReady } from "./studio.ts";
 import { z } from "zod";
@@ -23,8 +24,8 @@ export const modules = [
 ] as const;
 const catalog = {
   prometheus: [
-    "AI Venture Builder",
-    "The Forge",
+    policy.role,
+    policy.module,
     "idea analysis,market research,opportunity discovery,business planning,product architecture,code generation,project management,development orchestration",
   ],
   genesis: [
@@ -103,6 +104,12 @@ export const agents = () =>
     return {
       id,
       enabled: enabled(id),
+      ...(id === "prometheus"
+        ? {
+            policyVersion: policy.version,
+            specialization: "Research, innovation and product creation",
+          }
+        : {}),
       worker: env.WORKER_ENABLED === "true",
       studio: enabled("build_studio"),
       quotes: true,
