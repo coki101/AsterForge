@@ -1,5 +1,5 @@
 import { chain, cached, ttl, now } from "./sources.ts";
-import { parseTransaction } from "./activity.ts";
+import { parseTransaction, references } from "./activity.ts";
 import type { Pool } from "pg";
 export function swaps(tx: any[], mint: string) {
   return tx.flatMap((t) =>
@@ -43,13 +43,9 @@ export function swaps(tx: any[], mint: string) {
 }
 async function earliest(mint: string) {
   return cached("early:" + mint, ttl("CREATOR", 3600), async () => {
-    const list = await chain(
-      "getSignaturesForAddress",
-      [mint, { limit: 250 }],
-      60000,
-    );
+    const list = await references(mint);
     if (!list.length || list.length >= 250) return null;
-    const first = list
+    const first = [...list]
       .reverse()
       .filter((a: any) => !a.err)
       .slice(0, 5);
@@ -59,7 +55,11 @@ async function earliest(mint: string) {
         "getTransaction",
         [
           x.signature,
-          { encoding: "jsonParsed", maxSupportedTransactionVersion: 0 },
+          {
+            commitment: "finalized",
+            encoding: "jsonParsed",
+            maxSupportedTransactionVersion: 0,
+          },
         ],
         60000,
       ).catch(() => null);

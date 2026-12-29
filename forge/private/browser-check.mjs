@@ -10,7 +10,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await (await browser.newContext()).newPage();
-  page.setDefaultTimeout(13000);
+  page.setDefaultTimeout(25000);
   page.on("pageerror", (e) => console.error(e.message));
   page.on("response", (r) => {
     if (r.status() >= 400 && r.url().includes("/api/v1/"))
@@ -59,7 +59,9 @@ try {
   ]) {
     await page.goto(base + "/app/" + path);
     await page.getByText("Sign out", { exact: true }).waitFor();
-    if (path !== "settings")
+    if (path === "security")
+      await page.getByText("Know the risks before you trade.").waitFor();
+    else if (path !== "settings")
       await page.getByLabel("Operation", { exact: true }).waitFor();
   }
   await page.goto(base + "/app/studio");
@@ -107,6 +109,9 @@ try {
         await page.getByText(/Temporary browser VM/).innerText(),
       );
     }
+    await button("Suspend").click();
+    await button("Resume Linux").click();
+    await button("Suspend").waitFor();
     await button("Power off").click();
   }
   await button("Deploy").click();

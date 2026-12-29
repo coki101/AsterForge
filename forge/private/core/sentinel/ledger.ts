@@ -1,3 +1,4 @@
+import bs58 from "bs58";
 import { swaps } from "./launch.ts";
 import { address } from "../auth.ts";
 import { fail } from "../db.ts";
@@ -7,11 +8,55 @@ import { parseTransaction } from "./activity.ts";
 
 import { USDC, WSOL } from "../../../../src/asterforge/sentinel/fifo.ts";
 const venues = new Set([
+  "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+  "675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8",
+  "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+  "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
   "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
   "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
   "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
   "cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG",
 ]);
+const pump = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
+function discriminator(ix: any) {
+  if (ix.programId !== pump || !ix.data) return "";
+  return Buffer.from(bs58.decode(ix.data)).subarray(0, 8).toString("hex");
+}
+// A native SOL flow must reconcile with the signed wallet balance, excluding the network fee.
+// Ignore multi-action instructions, ATA rent, tips, wrapping and account closures.
+function directSol(tx: any, owner: string, asset: any, fee: number) {
+  const msg = tx.transaction.message;
+  const instructions = msg.instructions.filter(
+    (x: any) => x.programId !== "ComputeBudget111111111111111111111111111111",
+  );
+  if (
+    instructions.length !== 1 ||
+    instructions[0].accounts?.[6] !== owner ||
+    instructions[0].accounts?.[2] !== asset.mint
+  )
+    return null;
+  const tag = discriminator(instructions[0]);
+  if (
+    !(
+      BigInt(asset.raw) > 0n
+        ? ["66063d1201daebea", "38fc74089edfcd5f"]
+        : ["33e685a4017f83ad"]
+    ).includes(tag)
+  )
+    return null;
+  const index = msg.accountKeys.findIndex((x: any) => x.pubkey === owner);
+  if (
+    index < 0 ||
+    tx.meta.preBalances?.[index] == null ||
+    tx.meta.postBalances?.[index] == null
+  )
+    return null;
+  const raw =
+    BigInt(tx.meta.postBalances[index]) -
+    BigInt(tx.meta.preBalances[index]) +
+    BigInt(fee);
+  return { mint: "SOL", raw: String(raw), decimals: 9 };
+}
 export function ledgerRow(t: any, owner: string) {
   const x = parseTransaction(t);
   const mine = x.deltas.filter((d) => d.owner === owner);
@@ -22,14 +67,17 @@ export function ledgerRow(t: any, owner: string) {
   ];
   const venue = instructions.find((i) => venues.has(i.programId))?.programId;
   const asset = mine.find((d) => ![USDC, WSOL].includes(d.mint));
-  const quote = mine.find((d) => [USDC, WSOL].includes(d.mint));
+  const tokenQuote = mine.find((d) => [USDC, WSOL].includes(d.mint));
   const fee = msg.accountKeys[0].pubkey === owner ? t.meta.fee : 0;
+  const quote =
+    tokenQuote ??
+    (asset && mine.length === 1 ? directSol(t, owner, asset, fee) : null);
   const pay = quote?.raw;
   const valid = !!(
     venue &&
     asset &&
     quote &&
-    mine.length === 2 &&
+    mine.length === (tokenQuote ? 2 : 1) &&
     x.signers.includes(owner) &&
     BigInt(asset.raw) * BigInt(pay) < 0n
   );
@@ -38,6 +86,15 @@ export function ledgerRow(t: any, owner: string) {
     time: x.time,
     slot: x.slot,
     initializations: x.initializations,
+    migrations: instructions
+      .filter((i) => discriminator(i) === "9beae792ec9ea21e" && i.accounts?.[9])
+      .map((i) => ({
+        mint: i.accounts[2],
+        curve: i.accounts[3],
+        pool: i.accounts[9],
+        slot: x.slot,
+        signature: x.signature,
+      })),
     mintChanges: x.deltas.filter((d) => d.mint === owner),
     transfers: x.transfers.filter(
       (t) => t.from === owner || t.to === owner || t.mint === owner,

@@ -116,10 +116,10 @@ export function realized(input: any[], marks: Record<string, Mark> = {}) {
       realizedGrossRaw: String(profit),
       grossReturnPct: Number((profit * 1000000n) / cost) / 10000,
       feesLamports: String(fees),
-      netRaw: t.quote === WSOL ? String(profit - fees) : null,
+      netRaw: t.quote !== USDC ? String(profit - fees) : null,
     });
   }
-  const totals = [USDC, WSOL]
+  const totals = [USDC, WSOL, "SOL"]
     .map((quote) => {
       const all = closed.filter((c) => c.quote === quote);
       if (!all.length) return null;
@@ -159,7 +159,7 @@ export function realized(input: any[], marks: Record<string, Mark> = {}) {
         costRaw: String(sum("costRaw")),
         grossRaw: String(sum("realizedGrossRaw")),
         feeLamports: String(sum("feesLamports")),
-        netRaw: quote === WSOL ? String(sum("netRaw")) : null,
+        netRaw: quote !== USDC ? String(sum("netRaw")) : null,
       };
     })
     .filter(Boolean);
@@ -204,6 +204,6 @@ export function realized(input: any[], marks: Record<string, Mark> = {}) {
     totals,
     ignored,
     scope:
-      "Matched FIFO estimates only. Signed two-asset venue flows in USDC or wrapped SOL. Missing records, ambiguous slots and unpriced movements interrupt matching. Fees in lamports, no invented FX or all-time returns.",
+      "Matched FIFO estimates only. Signed two-asset venue flows in USDC, wrapped SOL or single-instruction Pump SOL. Missing records, ambiguous slots and unpriced movements interrupt matching. Fees in lamports, no invented FX or all-time returns.",
   };
 }

@@ -139,3 +139,43 @@ test("FIFO conserves quantities, costs and lamports across partial closes", () =
   );
   assert.equal(r.open[0].unrealizedGrossRaw, "-7");
 });
+test("Pump exact input, migration and unrelated instructions", async () => {
+  const { ledgerRow } = await import("./core/sentinel/ledger.ts");
+  const { default: base58 } = await import("bs58");
+  const instruction = {
+    programId: "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+    data: base58.encode(Buffer.from([56, 252, 116, 8, 158, 223, 205, 95])),
+    accounts: ["a", "b", "mint", "curve", "c", "d", "owner", "s", "a", "pool"],
+  };
+  const tx = {
+    transaction: {
+      signatures: ["fixture"],
+      message: {
+        accountKeys: [{ signer: true, pubkey: "owner" }, { pubkey: "ata" }],
+        instructions: [instruction],
+      },
+    },
+    meta: {
+      preBalances: [1000],
+      postBalances: [700],
+      fee: 5,
+      postTokenBalances: [
+        {
+          accountIndex: 1,
+          mint: "mint",
+          owner: "owner",
+          uiTokenAmount: { amount: "100", decimals: 6 },
+        },
+      ],
+    },
+  };
+  assert.equal(ledgerRow(tx, "owner").trade.payment, "-295");
+  tx.transaction.message.instructions.push(instruction);
+  assert.equal(ledgerRow(tx, "owner").trade, null);
+  tx.transaction.message.instructions.pop();
+  instruction.data = base58.encode(
+    Buffer.from([155, 234, 231, 146, 236, 158, 162, 30]),
+  );
+  assert.equal(ledgerRow(tx, "owner").migrations[0].pool, "pool");
+  assert.equal(ledgerRow(tx, "owner").trade, null);
+});

@@ -79,13 +79,17 @@ export function parseTransaction(t: any) {
     deltas: [...deltas.values()].filter((x) => x.raw !== "0").slice(0, 60),
   };
 }
+export function references(key: string) {
+  return chain(
+    "getSignaturesForAddress",
+    [key, { limit: 250, commitment: "finalized" }],
+    60000,
+  );
+}
 export async function activity(key: string, limit = 10) {
   address.parse(key);
   return cached("history:" + key + ":" + limit, ttl("GRAPH", 900), async () => {
-    const signatures = await chain("getSignaturesForAddress", [
-      key,
-      { limit: 30 },
-    ]);
+    const signatures = (await references(key)).slice(0, 30);
     const sample = signatures.filter((x: any) => !x.err).slice(0, limit);
     const transactions = [];
     for (let i = 0; i < sample.length; i += 2) {
@@ -97,7 +101,11 @@ export async function activity(key: string, limit = 10) {
               "getTransaction",
               [
                 x.signature,
-                { encoding: "jsonParsed", maxSupportedTransactionVersion: 0 },
+                {
+                  commitment: "finalized",
+                  encoding: "jsonParsed",
+                  maxSupportedTransactionVersion: 0,
+                },
               ],
               60000,
             ).catch(() => null),

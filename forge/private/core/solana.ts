@@ -124,13 +124,17 @@ async function readOnce(
         typeof v === "number" && !Number.isSafeInteger(v)
           ? ctx.source
           : v) as any);
-      if (json.error) throw Error();
+      if ([429, 403, -32005].includes(json.error?.code)) {
+        cooldown.set(lane, Date.now() + 30000);
+        fail(429, "RPC quota reached");
+      }
+      if (json.error) fail(503, "RPC rejected request");
       if (cache.size >= 128) cache.delete(cache.keys().next().value!);
       if (ttl && payload.length < 260000)
         cache.set(key, { value: json.result, until: Date.now() + ttl });
       return json.result;
     } catch (e: any) {
-      if (e.status === 413 || e.status === 429) throw e;
+      if (e.status === 413 || e.status === 429 || e.status === 503) throw e;
       if (i) fail(503, "RPC unavailable");
     }
   }

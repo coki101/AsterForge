@@ -121,7 +121,6 @@ export function checks(r: any) {
   return rows;
 }
 export async function owners(r: any, refresh: boolean) {
-  r.authorities = checks(r);
   r.extensions = r.info ? r.info.extensions || [] : null;
   if (!r.info || !BigInt(r.info.supply)) return;
   const sample = await cached(

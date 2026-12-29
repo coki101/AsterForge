@@ -396,6 +396,7 @@ function Proof() {
     [id, set] = useState(
       new URLSearchParams(location.search).get("project") || "",
     ),
+    [branch, setBranch] = useState(""),
     [commit, pin] = useState(""),
     [entry, setEntry] = useState(""),
     [repo, edit] = useState(""),
@@ -412,7 +413,7 @@ function Proof() {
         await api<any>(
           "security/verification/" + id,
           method,
-          method === "POST" ? { repo, commit, entry } : undefined,
+          method === "POST" ? { repo, commit, entry, branch } : undefined,
         ),
       );
     } catch (e: any) {
@@ -445,6 +446,11 @@ function Proof() {
           placeholder="Optional GitHub owner/repository"
           value={repo}
           onChange={(e) => edit(e.target.value)}
+        />
+        <input
+          placeholder="Optional Git branch"
+          value={branch}
+          onChange={(e) => setBranch(e.target.value)}
         />
         <input
           placeholder="Full Git commit SHA"

@@ -152,6 +152,7 @@ export function Ledger({
           )}
           <Data
             v={{
+              migrations: rows.flatMap((x) => x.migrations || []),
               initializations: rows.flatMap((x) => x.initializations || []),
               history: rows.slice(0, shown),
             }}

@@ -71,11 +71,47 @@ export async function attest(x: any, origin: string, repo: string, input: any) {
       ? null
       : rebuilt === liveHtml &&
         (!x.handler || x.files["backend.js"] === x.handler);
-  let inputsMatch: boolean | null = null;
+  let inputsMatch: boolean | null = null,
+    gitTree: string | null = null,
+    branchHead: string | null = null;
+  const branch = String(input.branch || "").trim();
+  if (
+    branch &&
+    (!commit ||
+      !/^[-a-zA-Z0-9_./]{1,120}$/.test(branch) ||
+      branch
+        .split("/")
+        .some((v) => !v || v.startsWith(".") || v.includes("..")))
+  )
+    fail(400, "Enter a branch and complete commit");
+  const manifest = Object.keys(x.files)
+    .sort()
+    .map((path) => ({
+      path,
+      bytes: Buffer.byteLength(x.files[path]),
+      sha256: digest(x.files[path]),
+    }));
+  const runtime = process.version;
+  const compiler = entry
+    ? "esbuild-wasm " + (await import("esbuild-wasm")).version
+    : "Studio HTML";
+  const buildId =
+    rebuilt === null
+      ? null
+      : digest(
+          JSON.stringify([manifest, runtime, compiler, entry, digest(rebuilt)]),
+        );
   if (commit) {
     const base = "https://api.github.com/repos/" + slug + "/git/";
-    const git = await external(base + "commits/" + commit).catch(() => null);
+    const [git, ref] = await Promise.all([
+      external(base + "commits/" + commit).catch(() => null),
+      branch
+        ? external(base + "ref/heads/" + branch, {}, 15000).catch(() => null)
+        : null,
+    ]);
+    branchHead = ref?.object?.sha ?? null;
     if (git?.sha === commit && /^[a-f0-9]{40}$/.test(git.tree?.sha)) {
+      gitTree = git.tree.sha;
       const tree = await external(
         base + "trees/" + git.tree.sha + "?recursive=1",
       ).catch(() => null);
@@ -84,6 +120,33 @@ export async function attest(x: any, origin: string, repo: string, input: any) {
   }
   return {
     live,
+    repository: slug || null,
+    branch: branch || null,
+    branchHead,
+    branchAtCommit: branchHead ? branchHead === commit : null,
+    gitTree,
+    manifest,
+    runtime,
+    compiler,
+    buildId,
+    deploymentId: x.site ? x.site + "@" + x.publication : null,
+    hostRenderCommit: process.env.RENDER_GIT_COMMIT ?? null,
+    stages: [
+      ...(gitTree ? ["SOURCE_IDENTIFIED"] : []),
+      ...(inputsMatch ? ["SOURCE_MATCHED"] : []),
+      ...(buildId ? ["BUILD_RECORDED"] : []),
+      ...(buildConfirmed ? ["ARTIFACT_MATCHED"] : []),
+    ],
+    status:
+      inputsMatch === false ||
+      buildConfirmed === false ||
+      (liveHtml != null && !live)
+        ? "MISMATCH"
+        : inputsMatch && buildConfirmed
+          ? "DEPLOYMENT_CONFIRMED"
+          : gitTree || buildConfirmed || live
+            ? "PARTIALLY_VERIFIED"
+            : "UNVERIFIED",
     commit: commit || null,
     entry: entry || "index.html",
     inputsMatch,
@@ -96,6 +159,6 @@ export async function attest(x: any, origin: string, repo: string, input: any) {
     rebuiltSha256: rebuilt === null ? null : digest(rebuilt),
     handlerSha256: x.handler ? digest(x.handler) : null,
     scope:
-      "Studio HTML and any stored handler. Extra Git files excluded. No authorship, external resources or CI lineage asserted.",
+      "Studio HTML and any stored handler. The Render commit identifies the host only. Branch is current, not historical. Extra Git files excluded. No authorship, external resources or CI lineage asserted.",
   };
 }

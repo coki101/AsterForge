@@ -5,7 +5,7 @@ import { risk, policy, outcomes } from "./risk.ts";
 import { depth, marketQuality } from "./market.ts";
 import { launchHistory, launches } from "./launch.ts";
 import { wallet, graph, activity } from "./activity.ts";
-import { owners } from "./owners.ts";
+import { owners,checks } from "./owners.ts";
 import type { Pool } from "pg";
 import { fail, env } from "../db.ts";
 import { supplement, collect, resolve, ttl } from "./sources.ts";
@@ -38,8 +38,8 @@ export async function analyze(
   const work = (async () => {
     const report: any = await collect(key, progress);
     const history = activity(report.mint).catch(() => null);
-    await supplement(report);
-    await owners(report, refresh);
+    await Promise.all([supplement(report), owners(report, refresh)]);
+    report.authorities = checks(report);
     progress(
       "Holder sample",
       report.distribution?.reconciled
