@@ -32,7 +32,7 @@ export function endpoint(n: Network) {
       : "https://api." + n + ".solana.com")
   );
 }
-async function rpc(
+export async function rpc(
   n: Network,
   method: string,
   params: unknown[] | Record<string, unknown>,

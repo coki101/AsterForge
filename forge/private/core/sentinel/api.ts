@@ -1,0 +1,90 @@
+import type { Pool } from "pg";
+import { fail, env } from "../db.ts";
+import { collect, resolve, ttl } from "./sources.ts";
+const pending = new Map<string, Promise<any>>();
+export async function analyze(
+  db: Pool,
+  input: string,
+  refresh = false,
+  progress: Function = () => {},
+) {
+  const key = await resolve(input);
+  const prior = (
+    await db.query(
+      "select id,data from aster.sentinel_reports where mint=$1 order by observed desc limit 1",
+      [key],
+    )
+  ).rows[0];
+  if (
+    prior &&
+    Date.now() - Date.parse(prior.data.observedAt) <
+      (refresh ? 10000 : ttl("MARKET", 30))
+  )
+    return { ...prior.data, id: prior.id };
+  if (pending.has(key)) return pending.get(key);
+  if (pending.size >= (Number(env.SENTINEL_MAX_CONCURRENT_ANALYSES) || 2))
+    fail(429, "Analysis slots busy. Retry shortly.");
+  const work = (async () => {
+    const report: any = await collect(key, progress);
+    const { mint, observedAt } = report;
+    const id = (
+      await db.query(
+        "insert into aster.sentinel_reports(mint,observed,data) values($1,$2,$3) returning id",
+        [mint, observedAt, report],
+      )
+    ).rows[0].id;
+    await db.query(
+      "delete from aster.sentinel_reports where id in (select id from aster.sentinel_reports order by observed desc offset 1500 limit 30)",
+    );
+    return { ...report, id };
+  })().finally(() => pending.delete(key));
+  pending.set(key, work);
+  return work;
+}
+export async function security(
+  db: Pool,
+  path: string,
+  q: URLSearchParams,
+  b: any,
+  method: string,
+  res: any,
+) {
+  const [, area, key, part] = path.split("/");
+  const input = String(b.input || key || q.get("input") || "").slice(0, 512);
+  if (area === "analyze" && part === "status")
+    return { running: pending.has(key) };
+  if (area === "analyze" || area === "tokens" || area === "assessment") {
+    if (q.has("stream")) {
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "X-Accel-Buffering": "no",
+      });
+      const send = (event: string, data: any) =>
+        res.write("data: " + JSON.stringify({ event, data }) + "\n\n");
+      send("sentinel.analysis.started", {});
+      try {
+        send(
+          "sentinel.analysis.completed",
+          await analyze(
+            db,
+            input,
+            method === "POST",
+            (source: string, status: string) =>
+              send("sentinel.analysis.progress", { source, status }),
+          ),
+        );
+      } catch (e: any) {
+        send(
+          "sentinel.analysis.failed",
+          e.status ? e.message : "Analysis unavailable",
+        );
+      }
+      res.end();
+      return;
+    }
+    const r = await analyze(db, input, method === "POST");
+    if (!part || part === "refresh") return r;
+    if (Object.hasOwn(r, part)) return r[part];
+  }
+  fail(404);
+}

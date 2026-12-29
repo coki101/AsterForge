@@ -228,6 +228,14 @@ export function api(db: Pool | null, site: string) {
                   ? 1100000
                   : 65536,
             );
+      if (/^security\/(analyze|tokens|assessment|reports|compare|recent|trending|wallets|developers|policies)(\/|$)/.test(path)) {
+        if (env.FEATURE_SENTINEL!=="true" || env.FEATURE_SENTINEL_PUBLIC_ANALYSIS==="false") fail(503);
+        if (!["GET","POST"].includes(method)) fail(400);
+        limit("sentinel",60);
+        const result=await (await import("./sentinel/api.ts")).security(db,path,q,b,method,res);
+        if (!res.headersSent) return send(result);
+        return;
+      }
       let next: string | undefined;
       const value = await tx(db, async (c) => {
         if (method === "POST" && path === "auth/challenge") {

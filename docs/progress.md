@@ -41,3 +41,6 @@ La ruta development usa el acceso de AsterForge. Integrados índices AST con Bab
 ## Pi, Linux y aplicaciones con lógica de servidor
 
 Pi sustituye la generación directa para trabajos de Studio del worker. Se mantiene la edición local con WebLLM. En Chromium se comprobó el arranque de Linux v86 y la ejecución de comandos desde Studio usando copias locales de las imágenes verificadas. PostgreSQL de prueba confirmó la publicación del manejador, la persistencia y el retiro. Se añadió el registro por manifiesto de GitHub y el diagnóstico de inferencia local. La migración 014 es aditiva.
+
+## Etapa 1 · 4/7
+SENTINEL público reutiliza Solana RPC de ASTER CORE. Persistencia 015 aplicada en Neon. Recuperación previa b08699be.
