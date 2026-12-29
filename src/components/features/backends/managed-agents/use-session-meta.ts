@@ -44,7 +44,11 @@ export function useSessionActivityLabel(
 ): string | null {
   const { t, i18n } = useTranslation("openhands");
   const at = getSessionLastActivity(session);
-  return at ? formatRelativeTime(at, i18n.language, t) : null;
+  return at
+    ? formatRelativeTime(at, i18n.language, (key, options) =>
+        t(key, options ?? {}),
+      )
+    : null;
 }
 
 export interface SessionMeta {

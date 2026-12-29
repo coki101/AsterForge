@@ -593,7 +593,7 @@ export function SdkSectionPage({
   );
 
   const handleError = React.useCallback(
-    (error: AxiosError) => {
+    (error: unknown) => {
       const msg = retrieveAxiosErrorMessage(error);
       displayErrorToast(msg || t(I18nKey.ERROR$GENERIC));
     },

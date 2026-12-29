@@ -103,7 +103,7 @@ function Workspace({
   useEffect(() => {
     let alive = true;
     const load = async () => {
-      const [list, history, alerts, rows, partials] = await Promise.all([
+      const [list, history, alerts, partials, rows] = await Promise.all([
         api<Thread[]>("conversations"),
         api<Run[]>("runs"),
         api<Notice[]>("notifications"),
@@ -129,10 +129,9 @@ function Workspace({
       }
     };
     void load().catch((e) => report(e.message));
-    const timer = setInterval(
-      () => void load().catch((e) => report(e.message)),
-      20000,
-    );
+    const timer = setInterval(() => {
+      if (!document.hidden) void load().catch((e) => report(e.message));
+    }, 20000);
     return () => {
       alive = false;
       clearInterval(timer);

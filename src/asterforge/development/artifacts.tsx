@@ -32,7 +32,7 @@ export function download(files: Files) {
     Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])),
   );
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([zip], { type: "application/zip" }));
+  a.href = URL.createObjectURL(new Blob([new Uint8Array(zip)], { type: "application/zip" }));
   a.download = "project.zip";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);

@@ -593,7 +593,7 @@ export async function engines(
       return liquidity(u.wallet, b);
     case "POST launchpad": {
       const result = await genesis(u.wallet, b);
-      if (result.launch)
+      if ("launch" in result && result.launch)
         await save("launches", result.launch.mint, result.launch);
       return result;
     }

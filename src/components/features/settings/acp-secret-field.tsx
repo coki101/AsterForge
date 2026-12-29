@@ -75,7 +75,7 @@ export function AcpSecretField({
         />
       )}
       <span className="text-xs text-muted">
-        {t(field.hint_key, field.hint_values)}
+        {t(field.hint_key, field.hint_values ?? {})}
       </span>
     </div>
   );

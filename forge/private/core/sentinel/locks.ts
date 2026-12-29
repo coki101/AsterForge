@@ -159,7 +159,7 @@ export async function inspectPool(mint: string, pool: string, offset: number) {
       );
       if (mint !== a && mint !== b) fail(400, "Pool does not contain mint");
       const list = await cached("ranges:" + pool, 60000, () =>
-        positions(program, pool, layout),
+        scanPositions(program, pool, layout),
       ).catch(() => null);
       const page = list?.slice(offset, offset + 4) ?? [];
       for (const row of page)
@@ -362,7 +362,7 @@ const ranges: Record<string, Layout> = {
     filter: 8,
   },
 };
-async function positions(program: string, pool: string, l: Layout) {
+async function scanPositions(program: string, pool: string, l: Layout) {
   const scan = (offset: number, length: number) =>
     rpc(
       "mainnet-beta",

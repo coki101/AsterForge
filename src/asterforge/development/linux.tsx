@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import type { V86 } from "v86";
 import type { Files } from "./artifacts";
 
-async function image(path: string, hash: string) {
+async function image(path: string, hash: string, signal: AbortSignal) {
   const response = await fetch("https://raw.githubusercontent.com/" + path, {
     credentials: "omit",
     referrerPolicy: "no-referrer",
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]),
   });
   if (!response.ok)
     throw Error("Boot image unavailable (" + response.status + ")");
@@ -29,12 +29,14 @@ export function Linux({
 }) {
   const ref = useRef<V86 | null>(null),
     screen = useRef<HTMLTextAreaElement>(null),
-    epoch = useRef(0);
+    epoch = useRef(0),
+    loading = useRef<AbortController | null>(null);
   const [state, status] = useState("Off"),
     [cmd, set] = useState(""),
     [notice, tell] = useState("");
   function stop() {
     epoch.current++;
+    loading.current?.abort();
     const vm = ref.current;
     ref.current = null;
     void vm?.destroy();
@@ -43,6 +45,7 @@ export function Linux({
   useEffect(
     () => () => {
       epoch.current++;
+      loading.current?.abort();
       void ref.current?.destroy();
       ref.current = null;
     },
@@ -50,6 +53,10 @@ export function Linux({
   );
   async function boot() {
     const id = ++epoch.current;
+    const ctrl = new AbortController();
+    loading.current = ctrl;
+    const imageForBoot = (path: string, hash: string) =>
+      image(path, hash, ctrl.signal);
     status("Loading verified Linux image…");
     tell("");
     if (screen.current) screen.current.value = "";
@@ -57,15 +64,15 @@ export function Linux({
       const lib = "/studio-editor/libv86.mjs";
       const [{ V86 }, bios, vga_bios, bzimage] = await Promise.all([
         import(/* @vite-ignore */ lib),
-        image(
+        imageForBoot(
           "copy/v86/master/bios/seabios.bin",
           "abbce549d75a0cfe9c2b920002c03a08ffa4de3a9cb76b8cd7704d29700b489b",
         ),
-        image(
+        imageForBoot(
           "copy/v86/master/bios/vgabios.bin",
           "0294200cc57bea6bcf6e5592394952561598205d726b70173c2d55c503fdaa30",
         ),
-        image(
+        imageForBoot(
           "alizafarbati/WebLinux/078457544736404e4c1bc2aa3d8feec17ccf2ac8/images/buildroot-bzimage68.bin",
           "507a759c70ab7a490a233be454d0b5b88bc667956a410b531cb4edc091e2eb1c",
         ),
@@ -97,6 +104,7 @@ export function Linux({
           ready = true;
           status("Running");
         }
+        if (output.length > 64000) output = output.slice(-40000);
         if (!scheduled) {
           scheduled = true;
           requestAnimationFrame(() => {
@@ -148,6 +156,27 @@ export function Linux({
         <button onClick={boot}>Start Linux</button>
       ) : (
         <button onClick={stop}>Power off</button>
+      )}
+      {(active || state === "Suspended") && (
+        <button
+          onClick={async () => {
+            const vm = ref.current;
+            if (!vm) return;
+            status("Switching…");
+            try {
+              if (active) await vm.stop();
+              else await vm.run();
+              if (ref.current === vm) status(active ? "Suspended" : "Running");
+            } catch (e: any) {
+              if (ref.current === vm) {
+                tell(e.message);
+                status(state);
+              }
+            }
+          }}
+        >
+          {active ? "Suspend" : "Resume Linux"}
+        </button>
       )}
       <textarea
         ref={screen}

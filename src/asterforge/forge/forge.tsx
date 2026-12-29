@@ -369,7 +369,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
     revision = useRef(0),
     stage = useRef("draft"),
     dirty = useRef(false),
-    timer = useRef<number>(),
+    timer = useRef<number | undefined>(undefined),
     chain = useRef(Promise.resolve()),
     seq = useRef(0);
   async function reload() {
@@ -435,6 +435,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
   useEffect(() => {
     const refresh = () => reload().catch((e) => report(e.message));
     void refresh();
+    let pending: number | undefined;
     const stop = subscribe(owner, (e) => {
       if (e.type === "agent.delta" && e.data.run) {
         const id = e.data.run;
@@ -442,7 +443,11 @@ function Work({ project, owner }: { project: string; owner: string }) {
           ...prev,
           [id]: (prev[id] || "") + (e.data.delta || ""),
         }));
-      } else if (e.type !== "forge.saved") void refresh();
+      } else if (e.type !== "forge.saved" && !pending)
+        pending = window.setTimeout(() => {
+          pending = undefined;
+          void refresh();
+        }, 350);
     });
     const leave = (e: BeforeUnloadEvent) => {
       if (dirty.current) {
@@ -453,6 +458,8 @@ function Work({ project, owner }: { project: string; owner: string }) {
     window.addEventListener("beforeunload", leave);
     return () => {
       stop();
+      seq.current++;
+      clearTimeout(pending);
       window.removeEventListener("beforeunload", leave);
       if (dirty.current) void flush().catch(() => {});
     };
@@ -462,7 +469,9 @@ function Work({ project, owner }: { project: string; owner: string }) {
     data?.runs.some((r: any) => ["RUNNING", "QUEUED"].includes(r.status));
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => reload().catch(() => {}), 5500);
+    const t = setInterval(() => {
+      if (!document.hidden) void reload().catch(() => {});
+    }, 12000);
     return () => clearInterval(t);
   }, [running]);
   async function act(path: string, body: any = {}, method = "POST") {
@@ -560,7 +569,9 @@ function Work({ project, owner }: { project: string; owner: string }) {
     <>
       <section>
         <div className="fg-row">
-          <Link to={"/app/security/verification?project="+project}>Verify in SENTINEL ↗</Link>
+          <Link to={"/app/security/verification?project=" + project}>
+            Verify in SENTINEL ↗
+          </Link>
           <h3>{f.name || f.idea?.slice(0, 90) || "Untitled"}</h3>
           <small>
             {draft.stage} · {state || "v" + draft.revision}

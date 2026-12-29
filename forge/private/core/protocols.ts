@@ -48,9 +48,9 @@ export async function genesis(wallet: string, b: any) {
     return {
       network: cluster,
       pool: b.pool,
-      baseMint: info.baseMint.toBase58(),
-      config: info.config.toBase58(),
-      migrated: Boolean(info.isMigrated),
+      baseMint: info.poolState.baseMint.toBase58(),
+      config: info.poolState.config.toBase58(),
+      migrated: Boolean(info.poolState.isMigrated),
       curveProgress: await client.state.getPoolQuoteTokenCurveProgress(pool),
       thresholdRaw: (
         await client.state.getPoolMigrationQuoteThreshold(pool)
@@ -77,7 +77,7 @@ export async function genesis(wallet: string, b: any) {
       .parse(b.symbol),
     uri: z.string().url().startsWith("https://").max(200).parse(b.uri),
   };
-  const tx = await client.pool.createPool({
+  const tx = await client.creator.createPool({
     ...args,
     payer,
     poolCreator: payer,

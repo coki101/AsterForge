@@ -120,8 +120,15 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
     set(data);
     edit(data.files);
   }
+  const requestId = useRef(0),
+    lastRead = useRef(0);
   async function refresh() {
-    activity(await get("jobs"));
+    const id = ++requestId.current;
+    const items = await get("jobs");
+    if (id === requestId.current) {
+      lastRead.current = Date.now();
+      activity(items);
+    }
   }
   useEffect(() => {
     let live = true;
@@ -133,9 +140,13 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
       await post("open", { project });
       if (!live) return;
       const data = await get("state");
+      if (!live) return;
       set(data);
       edit(data.files);
-      const pref = JSON.parse(localStorage.getItem(store) || "{}");
+      let pref: any = {};
+      try {
+        pref = JSON.parse(localStorage.getItem(store) || "{}") || {};
+      } catch {}
       const initial = pref.name || Object.keys(data.files)[0] || "index.html";
       select(initial);
       ask(data.manifest.fields.description || data.manifest.fields.idea || "");
@@ -147,7 +158,10 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
       localStorage.setItem("last-studio:" + owner, project);
       await refresh();
     });
-    if (!project) return;
+    if (!project)
+      return () => {
+        live = false;
+      };
     let timer: number | undefined;
     const stop = subscribe(owner, (e) => {
       if (e.type.startsWith("agent.") || e.type.startsWith("development.")) {
@@ -159,10 +173,12 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
       }
     });
     const poll = setInterval(() => {
-      if (!document.hidden) void refresh().catch(() => {});
+      if (!document.hidden && Date.now() - lastRead.current > 11000)
+        void refresh().catch(() => {});
     }, 12000);
     return () => {
       live = false;
+      requestId.current++;
       clearInterval(poll);
       clearTimeout(timer);
       stop();
@@ -329,7 +345,9 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
       <div className="forge">
         <div className="fg-intro">
           <Link to="/app/forge">← THE FORGE</Link>
-        <Link to={"/app/security/verification?project="+project}>Verify in SENTINEL ↗</Link>
+          <Link to={"/app/security/verification?project=" + project}>
+            Verify in SENTINEL ↗
+          </Link>
           <h2>Development Studio</h2>
           <p>Build with PROMETHEUS or bring your own source files.</p>
           {message}
@@ -416,7 +434,9 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
     <div className="forge dev" ref={panel}>
       <div className="devbar">
         <Link to="/app/forge">← THE FORGE</Link>
-        <Link to={"/app/security/verification?project="+project}>Verify in SENTINEL ↗</Link>
+        <Link to={"/app/security/verification?project=" + project}>
+          Verify in SENTINEL ↗
+        </Link>
         {choose}
         <small>
           {dirty ? "Unsaved edits" : "Saved · v" + w.revision} · QuickJS ·{" "}

@@ -18,7 +18,17 @@ export function realized(input: any[], marks: Record<string, Mark> = {}) {
     external: any[] = [];
   const ratio = (n: bigint, d: bigint) =>
     d ? Number((n * 1000000n) / d) / 1000000 : null;
-  const lots = new Map<string, any[]>(),
+  const lots = new Map<
+      string,
+      {
+        raw: bigint;
+        cost: bigint;
+        fee: bigint;
+        quote: string;
+        signature: string;
+        time: number;
+      }[]
+    >(),
     closed: any[] = [],
     ignored: any[] = [];
   const slots = new Map<number, number>();

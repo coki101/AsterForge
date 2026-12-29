@@ -14,7 +14,8 @@ import { recordBackendSuccess } from "#/api/backend-registry/health-store";
 import { getQueryRetryDelay } from "./utils/rate-limit-retry";
 import { isTransientRequestError } from "./utils/transient-error-retry";
 
-const handle401Error = (error: AxiosError, client: QueryClient) => {
+const handle401Error = (error: unknown, client: QueryClient) => {
+  if (!(error instanceof AxiosError)) return;
   if (error?.response?.status === 401 || error?.status === 401) {
     client.invalidateQueries({ queryKey: ["user", "authenticated"] });
   }

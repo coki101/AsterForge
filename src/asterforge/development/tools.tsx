@@ -26,7 +26,9 @@ export function Coder({
   goal: string;
   stage: (o: Files) => void;
 }) {
-  const [size, select] = useState("1.5"),
+  const [size, select] = useState(() =>
+      sessionStorage.getItem("qwen-size") === "7" ? "7" : "1.5",
+    ),
     [status, write] = useState(""),
     [progress, notify] = useState(""),
     [busy, wait] = useState(false);
@@ -36,11 +38,21 @@ export function Coder({
     () => () => {
       stop.current = true;
       engine.current?.interruptGenerate();
-      void engine.current?.unload();
+      void engine.current?.unload().catch(() => {});
+      engine.current = null;
     },
     [],
   );
   async function start(check = false) {
+    if (
+      size === "7" &&
+      (navigator as any).deviceMemory &&
+      (navigator as any).deviceMemory < 8
+    ) {
+      select("1.5");
+      notify("Limited device memory. Selected 1.5B. Start again to confirm.");
+      return;
+    }
     if (!(navigator as any).gpu) {
       notify("WebGPU unavailable. Use the server model.");
       return;
@@ -70,21 +82,38 @@ export function Coder({
         /swiftshader|llvmpipe|software|basic render|warp\b/i.test(hardware)
       )
         throw Error("Software adapter detected: " + hardware);
-      const { CreateMLCEngine } = await import("@mlc-ai/web-llm");
+      const { MLCEngine, hasModelInCache, prebuiltAppConfig } =
+        await import("@mlc-ai/web-llm");
       const model =
         "Qwen2.5-Coder-" +
         size +
         "B-Instruct-q4" +
         (gpu.features.has("shader-f16") ? "f16" : "f32") +
         "_1-MLC";
-      if (!engine.current)
-        engine.current = await CreateMLCEngine(model, {
-          initProgressCallback: (r) => notify(r.text),
+      if (stop.current) return;
+      if (!engine.current) {
+        const spec = prebuiltAppConfig.model_list.find(
+          (m) => m.model_id === model,
+        );
+        if (!spec)
+          throw Error("Selected model unavailable. Use server generation.");
+        const cached = await hasModelInCache(model).catch(() => false);
+        if (stop.current) return;
+        notify(
+          (cached ? "Loading cached model" : "Preparing model") +
+            " · " +
+            Math.ceil(spec.vram_required_MB || 0) +
+            " MiB estimated VRAM",
+        );
+        const next = new MLCEngine({
+          initProgressCallback: (r) => {
+            if (!stop.current) notify(r.text);
+          },
         });
-      if (stop.current) {
-        await engine.current.unload();
-        engine.current = null;
-        return;
+        engine.current = next;
+        await next.reload(model);
+        if (stop.current || engine.current !== next) return;
+        sessionStorage.setItem("qwen-size", size);
       }
       const stream = await engine.current.chat.completions.create({
         messages: check
@@ -139,7 +168,13 @@ export function Coder({
         });
       notify(stop.current ? "Stopped" : "Review proposed changes");
     } catch (e: any) {
-      notify(e.message);
+      const current = engine.current;
+      engine.current = null;
+      await current?.unload().catch(() => {});
+      if (!stop.current)
+        notify(
+          e.message + " · Try the smaller model or use server generation.",
+        );
     } finally {
       wait(false);
     }
@@ -184,7 +219,11 @@ export function Coder({
         <button
           onClick={() => {
             stop.current = true;
-            engine.current?.interruptGenerate();
+            const current = engine.current;
+            engine.current = null;
+            current?.interruptGenerate();
+            void current?.unload().catch(() => {});
+            notify("Stopped");
           }}
         >
           Stop
