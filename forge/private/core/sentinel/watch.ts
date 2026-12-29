@@ -95,8 +95,8 @@ async function evaluate(c: DB, w: any, r: any) {
     if (w.rule === "Supply") changed = BigInt(v) > BigInt(p);
   }
   await c.query(
-    "update sentinel_watch set updated=now(),baseline=$2,due=now()+minutes*interval '1 minute' where id=$1",
-    [w.id, JSON.stringify(v)],
+    "update sentinel_watch set lease_until=null,updated=now(),baseline=$2,attempts=jsonb_insert(case when jsonb_array_length(attempts)>=12 then attempts-11 else attempts end,'{0}',jsonb_build_object('at',now(),'result','OK','changed',$3::boolean)),due=now()+minutes*interval '1 minute' where id=$1",
+    [w.id, JSON.stringify(v), changed],
   );
   if (changed) {
     await c.query(
@@ -130,7 +130,10 @@ export async function watch(
   if (!key && method === "GET")
     return (
       await c.query(
-        "select * from sentinel_watch where owner=$1 order by target",
+        `select *,case when paused then 'SUSPENDED' when minutes=0 then 'MANUAL_ONLY'
+when lease_until>now() then 'RECOVERING' when due<now()-interval '1 minute' or attempts->0->>'result'='DEFERRED' then 'DELAYED'
+when updated is not null and updated>now()-minutes*interval '1 minute' then 'ACTIVE' else 'SCHEDULED' end status
+from sentinel_watch where owner=$1 order by target`,
         [owner],
       )
     ).rows;
@@ -172,13 +175,13 @@ export async function watch(
   if (method === "PATCH")
     return one(
       c,
-      "update sentinel_watch set threshold=$2,minutes=$3,due=now() where id=$1 returning *",
+      "update sentinel_watch set threshold=$2,minutes=$3,lease_until=null,due=now() where id=$1 returning *",
       [key, threshold.parse(b.threshold), freq.parse(b.minutes)],
     );
   if (method === "POST" && ["resume", "pause"].includes(part))
     return one(
       c,
-      "update sentinel_watch set paused=$2,due=now() where id=$1 returning *",
+      "update sentinel_watch set paused=$2,lease_until=null,due=now() where id=$1 returning *",
       [key, part === "pause"],
     );
   if (method === "POST" && part === "check" && !w.paused) {
@@ -205,21 +208,46 @@ export async function watch(
   fail(400);
 }
 export async function tick(db: Pool) {
-  const w = (
-    await db.query(
-      "update aster.sentinel_watch set due=date_trunc('milliseconds',now())+interval '5 minutes' where id=(select id from aster.sentinel_watch where not paused and minutes>0 and due<=now() order by due for update skip locked limit 1) returning *",
-    )
-  ).rows[0];
-  if (!w) return;
-  const r =
-    w.kind === "wallet" ? await wallet(w.target) : await analyze(db, w.target);
-  await tx(db, async (c) => {
-    const current = (
-      await c.query(
-        "select * from sentinel_watch where id=$1 and not paused and minutes>0 and due=$2 for update",
-        [w.id, w.due],
-      )
-    ).rows[0];
-    if (current) await evaluate(c, current, r);
-  });
+  // Reserve before any network I/O. Oldest owner attempt wins within priority,
+  // overdue rules age into the priority tier even if new critical rules arrive.
+  const group = (
+    await db.query(`with owners as (
+select owner,max(attempted) last from aster.sentinel_watch where not paused and minutes>0 group by owner
+), pick as (
+select w.target,w.kind from aster.sentinel_watch w join owners using(owner)
+where not paused and minutes>0 and due<=now() and (lease_until is null or lease_until<=now())
+order by (rule='Critical flags' or due<now()-interval '10 minutes') desc, owners.last nulls first,due,id
+limit 1 for update of w skip locked
+), batch as (
+select w.id from aster.sentinel_watch w join pick using(target,kind)
+where not paused and minutes>0 and due<=now() and (lease_until is null or lease_until<=now())
+order by due,id limit 20 for update of w skip locked
+)
+update aster.sentinel_watch set attempted=now(), lease_until=date_trunc('milliseconds',now())+interval '5 minutes'
+where id in(select id from batch) returning *`)
+  ).rows;
+  if (!group.length) return;
+  const first = group[0];
+  const r = await (
+    first.kind === "wallet" ? wallet(first.target) : analyze(db, first.target)
+  ).catch(() => null);
+  for (const w of group) {
+    try {
+      if (!r) throw Error("Unavailable");
+      await tx(db, async (c) => {
+        const current = (
+          await c.query(
+            "select * from sentinel_watch where id=$1 and not paused and minutes>0 and lease_until=$2 for update",
+            [w.id, w.lease_until],
+          )
+        ).rows[0];
+        if (current) await evaluate(c, current, r);
+      });
+    } catch {
+      await db.query(
+        `update aster.sentinel_watch set lease_until=null,due=now()+interval '5 minutes',attempts=jsonb_insert(case when jsonb_array_length(attempts)>=12 then attempts-11 else attempts end,'{0}',jsonb_build_object('at',now(),'result','DEFERRED')) where id=$1 and lease_until=$2`,
+        [w.id, w.lease_until],
+      );
+    }
+  }
 }

@@ -44,7 +44,7 @@ export function Monitor() {
       <h2>Private watchlist & alerts</h2>
       <p>
         Sign in with Phantom. First observation sets a baseline. Checks run
-        while the worker is awake, one due rule per minute. Up to 10 rules.
+        while the worker is awake, one due target per minute. Up to 10 rules.
         Threshold is a change in points, SOL or percent where applicable. Large
         transfers use percentage of supply. Creator sell signals are inferred.
       </p>
@@ -107,15 +107,17 @@ export function Monitor() {
           </strong>
           <p>
             {w.minutes ? w.minutes + " min" : "On demand"} · Δ {w.threshold} ·
-            Last checked {w.updated || "Pending"} ·{" "}
-            {w.paused
-              ? "Paused"
-              : w.minutes
-                ? Date.parse(w.due) < Date.now() - 60000
-                  ? "Overdue · awaiting worker"
-                  : "Scheduled " + new Date(w.due).toLocaleString()
-                : "Manual"}
+            Last checked {w.updated || "Pending"} · {w.status}{" "}
+            {w.minutes && !w.paused
+              ? " · Next due " + new Date(w.due).toLocaleString()
+              : ""}
           </p>
+          <details>
+            <summary>Recent attempts</summary>
+            <Data v={w.attempts} />
+          </details>
+          <p>Changes are retained separately.</p>
+
           <button disabled={w.paused} onClick={() => action(w, "/check")}>
             Check now
           </button>

@@ -4,7 +4,7 @@ import { address } from "../auth.ts";
 import { risk, policy, outcomes } from "./risk.ts";
 import { depth, marketQuality } from "./market.ts";
 import { launchHistory, launches } from "./launch.ts";
-import { wallet, graph } from "./activity.ts";
+import { wallet, graph, activity } from "./activity.ts";
 import { owners } from "./owners.ts";
 import type { Pool } from "pg";
 import { fail, env } from "../db.ts";
@@ -37,6 +37,7 @@ export async function analyze(
     fail(429, "Analysis slots busy. Retry shortly.");
   const work = (async () => {
     const report: any = await collect(key, progress);
+    const history = activity(report.mint).catch(() => null);
     await supplement(report);
     await owners(report, refresh);
     progress(
@@ -47,7 +48,7 @@ export async function analyze(
           ? "PARTIAL"
           : "UNAVAILABLE",
     );
-    await graph(report);
+    await graph(report, await history);
     progress(
       "Transaction sample",
       report.activity?.transactions.length ? "PARTIAL" : "UNAVAILABLE",
@@ -147,12 +148,14 @@ export async function security(
   if (area === "analyze" && part === "status")
     return { running: pending.has(key) };
   if (area === "analyze" || area === "tokens" || area === "assessment") {
-    if (q.has("stream")) {
+    if (area === "analyze" && q.has("stream")) {
       res.writeHead(200, {
         "Content-Type": "text/event-stream",
         "X-Accel-Buffering": "no",
       });
       const send = (event: string, data: any) =>
+        !res.destroyed &&
+        !res.writableEnded &&
         res.write("data: " + JSON.stringify({ event, data }) + "\n\n");
       send("sentinel.analysis.started", {});
       try {

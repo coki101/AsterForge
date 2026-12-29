@@ -182,8 +182,10 @@ export async function wallet(key: string) {
       "Up to 30 signatures, ten successful transactions and 100 nonzero positions. Changes are not necessarily trades.",
   };
 }
-export async function graph(r: any) {
-  const h = await activity(r.mint).catch(() => null);
+export async function graph(
+  r: any,
+  h: Awaited<ReturnType<typeof activity>> | null,
+) {
   r.activity = h;
   const edges =
     h?.transactions

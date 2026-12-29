@@ -321,6 +321,7 @@ async function execute() {
     if ((e as any).status !== 404) throw e;
   }
 }
+let checking=false;
 async function maintenance() {
   await tx(db, async (c) => {
     await c.query(
@@ -338,7 +339,10 @@ async function maintenance() {
       await emit(c, r.owner, "agent.expired", { run: r.id }, r.project, r.id);
     }
   });
-  if(enabled("sentinel") && env.FEATURE_SENTINEL_MONITORING!=="false") await (await import("./sentinel/watch.ts")).tick(db).catch(()=>console.warn("Sentinel monitor deferred"));
+  if(!checking && enabled("sentinel") && env.FEATURE_SENTINEL_MONITORING!=="false"){
+    checking=true;
+    void import("./sentinel/watch.ts").then(m=>m.tick(db)).catch(()=>console.warn("Sentinel monitor deferred")).finally(()=>{checking=false});
+  }
   await syncPending(db);
 }
 async function deliver() {

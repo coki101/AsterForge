@@ -35,7 +35,7 @@ export function api(db: Pool | null, site: string) {
       expires = Date.now() + 60000;
       readiness = db
         .query(
-          "select count(*)=11 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql')",
+          "select count(*)=13 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql','015-sentinel.sql','016-monitor.sql')",
         )
         .then((result) => result.rows[0]?.ready === true)
         .catch(() => false);

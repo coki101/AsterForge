@@ -10,9 +10,11 @@ export const ttl = (name: string, seconds: number) =>
 export async function cached(key: string, ms: number, get: () => Promise<any>) {
   const hit = cache.get(key);
   if (hit && hit.until > Date.now()) return hit.promise;
-  if (cache.size >= 200) cache.delete(cache.keys().next().value!);
+  if (cache.size >= 64)
+    for (const [k, v] of cache) if (v.until <= Date.now()) cache.delete(k);
+  if (cache.size >= 96) cache.delete(cache.keys().next().value!);
   const promise = get().catch((e) => {
-    cache.delete(key);
+    if (cache.get(key)?.promise === promise) cache.delete(key);
     throw e;
   });
   cache.set(key, { until: Date.now() + ms, promise });
@@ -28,7 +30,21 @@ export async function external(url: string, headers = {}, ms = 30000) {
       redirect: "error",
     });
     if (!r.ok) fail(503, "Source unavailable");
-    const body = await r.json();
+    if (!r.body) fail(503, "Missing response");
+    const reader = r.body!.getReader(),
+      chunks: Uint8Array[] = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > 2_000_000) {
+        await reader.cancel();
+        fail(413, "Source too large");
+      }
+      chunks.push(value);
+    }
+    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
     return Object.assign(body, { receivedAt: now() });
   });
 }

@@ -33,16 +33,35 @@ export function endpoint(n: Network) {
       : "https://api." + n + ".solana.com")
   );
 }
-export async function rpc(
+const reading = new Map<string, Promise<any>>();
+export function rpc(
   n: Network,
   method: string,
   params: unknown[] | Record<string, unknown>,
   ttl = 10000,
   maxBytes = 0,
 ): Promise<any> {
-  const key = JSON.stringify([n, method, params]),
+  if (!method.startsWith("get") || method === "getLatestBlockhash")
+    return readOnce(n, method, params, ttl, maxBytes);
+  const key = JSON.stringify([n, method, params, ttl, maxBytes]);
+  const pending = reading.get(key);
+  if (pending) return pending;
+  const work = readOnce(n, method, params, ttl, maxBytes).finally(() =>
+    reading.delete(key),
+  );
+  reading.set(key, work);
+  return work;
+}
+async function readOnce(
+  n: Network,
+  method: string,
+  params: unknown[] | Record<string, unknown>,
+  ttl = 10000,
+  maxBytes = 0,
+): Promise<any> {
+  const key = JSON.stringify([n, method, params, maxBytes]),
     hit = cache.get(key);
-  if (hit && hit.until > Date.now()) return hit.value;
+  if (ttl && hit && hit.until > Date.now()) return hit.value;
   const lane = n + ":" + method;
   if ((cooldown.get(lane) || 0) > Date.now()) fail(429, "RPC cooldown");
   for (let i = 0; i < 2; i++) {
@@ -81,7 +100,7 @@ export async function rpc(
       }
       if (!res.ok) throw Error();
       let payload = "";
-      if (maxBytes && res.body) {
+      if ((maxBytes || method.startsWith("get")) && res.body) {
         const reader = res.body.getReader(),
           chunks: Uint8Array[] = [];
         let bytes = 0;
@@ -89,7 +108,7 @@ export async function rpc(
           const { value, done } = await reader.read();
           if (done) break;
           bytes += value.byteLength;
-          if (bytes > maxBytes) {
+          if (bytes > (maxBytes || 4_000_000)) {
             await reader.cancel();
             fail(413, "RPC response exceeds memory budget");
           }
@@ -107,7 +126,8 @@ export async function rpc(
           : v) as any);
       if (json.error) throw Error();
       if (cache.size >= 128) cache.delete(cache.keys().next().value!);
-      if (ttl) cache.set(key, { value: json.result, until: Date.now() + ttl });
+      if (ttl && payload.length < 260000)
+        cache.set(key, { value: json.result, until: Date.now() + ttl });
       return json.result;
     } catch (e: any) {
       if (e.status === 413 || e.status === 429) throw e;
