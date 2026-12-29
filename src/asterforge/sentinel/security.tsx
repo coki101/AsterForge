@@ -130,7 +130,11 @@ export default function Security() {
           decimals: r.info?.decimals,
           market: r.market,
         },
-        "Risk Analysis": { checks: r.authorities, extensions: r.extensions },
+        "Risk Analysis": {
+          assessment: r.score,
+          checks: r.authorities,
+          extensions: r.extensions,
+        },
         Holders: { distribution: r.distribution, positions: r.holders },
         "Bubble Map": null,
         Developer: r.creator,
@@ -239,6 +243,29 @@ export default function Security() {
             Snapshot · {new Date(r.observedAt).toLocaleString()} · Slot{" "}
             {r.slot ?? "—"}
           </p>
+          {r.score && (
+            <>
+              <h3>
+                Sentinel Score · {r.score.score ?? "—"} / 100 ·{" "}
+                {r.score.classification}
+              </h3>
+              <p>
+                Data coverage {r.score.coverage}% · Method{" "}
+                {r.score.methodologyVersion} · {r.score.criticalFlags.length}{" "}
+                critical flags · {r.assessment.executionPolicy} at observation
+              </p>
+              {r.score.criticalFlags.map((x: any) => (
+                <p key={x.name} style={{ color: "#ffad99" }}>
+                  {x.name} — {x.reason}
+                </p>
+              ))}
+              <small>
+                Coverage measures evaluated rule weights, not the percentage of
+                holders sampled. Preliminary rules, not an investment
+                recommendation.
+              </small>
+            </>
+          )}
           <div className="snmetrics">
             {Object.entries({
               "Price USD": r.market.price,

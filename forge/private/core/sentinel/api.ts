@@ -1,3 +1,4 @@
+import { risk, policy } from "./risk.ts";
 import { depth, marketQuality } from "./market.ts";
 import { launchHistory, launches } from "./launch.ts";
 import { wallet, graph } from "./activity.ts";
@@ -34,6 +35,8 @@ export async function analyze(
     await graph(report);
     await launchHistory(db, report);
     await marketQuality(report, prior?.data);
+    risk(report);
+    progress("Risk rules", report.score.classification);
     progress("Market quality", report.market.pair ? "PARTIAL" : "UNAVAILABLE");
     progress(
       "Launch evidence",
@@ -69,6 +72,10 @@ export async function security(
 ) {
   const [, area, key, part] = path.split("/");
   const input = String(b.input || key || q.get("input") || "").slice(0, 512);
+  if (area === "policies" && ["nexus", "genesis", "helios"].includes(key))
+    return key === "nexus"
+      ? policy
+      : { manualReview: true, transactions: false, critical: "RESTRICTED" };
   if (area === "tokens" && part === "depth")
     return depth(key, q.get("amount") || "100");
   if (area === "wallets" || area === "developers") {
@@ -114,6 +121,17 @@ export async function security(
       return;
     }
     const r = await analyze(db, input, method === "POST");
+    if (area === "assessment") {
+      if (!r.assessment || Date.parse(r.assessment.expiresAt) <= Date.now())
+        fail(503, "Stale assessment");
+      return part === "eligibility"
+        ? {
+            executionPolicy: r.assessment.executionPolicy,
+            expiresAt: r.assessment.expiresAt,
+            criticalFlags: r.assessment.criticalFlags,
+          }
+        : r.assessment;
+    }
     if (!part || part === "refresh") return r;
     if (Object.hasOwn(r, part)) return r[part];
   }
