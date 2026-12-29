@@ -29,9 +29,15 @@ Integración de PROMETHEUS y THE FORGE con cuatro entradas, entrevista recuperab
 La entrevista conserva el campo activo hasta avanzar. El catálogo permite buscar por título y descripción. El comparador puede transferir hasta 20 fuentes entre proyectos del propietario sin sobrescribir las notas de destino.
 
 ## Etapa 1 · 3/7
+
 Development Studio abre el proyecto por su UUID y reutiliza la sesión, la cola de ASTER CORE, el chat, SSE y QuickJS. Integra Monaco local, propuestas con revisión, GitHub y publicación de páginas estáticas aisladas. Punto de recuperación fad5778. No se han ejecutado suites.
 
 Studio permite solicitar conjuntos de hasta cinco archivos, editar una selección de Monaco, consultar los diagnósticos del editor y preparar correcciones. Al empezar desde una idea o una entrega nueva, se solicita la primera pantalla al modelo local si está disponible. Las versiones también aparecen en el historial de THE FORGE.
 
 ## Ampliación de Studio
+
 La ruta development usa el acceso de AsterForge. Integrados índices AST con Babel, compilación esbuild en navegador, publicación con API PostgreSQL, WebLLM bajo demanda, GitHub App con PKCE y BashClient remoto. Migración 013 aplicada. Validación con base desechable PostgreSQL 17, generación CPU, firma de prueba, recorrido Chromium con compilación y publicación de dos módulos TypeScript y persistencia de visitante. Pasaron 32 pruebas de AsterForge y 2 de QuickJS. Referencia anterior b103533.
+
+## Pi, Linux y aplicaciones con lógica de servidor
+
+Pi sustituye la generación directa para trabajos de Studio del worker. Se mantiene la edición local con WebLLM. En Chromium se comprobó el arranque de Linux v86 y la ejecución de comandos desde Studio usando copias locales de las imágenes verificadas. PostgreSQL de prueba confirmó la publicación del manejador, la persistencia y el retiro. Se añadió el registro por manifiesto de GitHub y el diagnóstico de inferencia local. La migración 014 es aditiva.

@@ -247,20 +247,20 @@ export async function development(
       )
     )
       w.symbols = indexFiles(w.files, w.symbols);
+    const github = await (await import("./github-app.ts")).appCredentials(c);
     return {
       ...w,
       versions,
       site,
       remote: studioReady(),
-      githubApp: !!(
-        process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET
-      ),
+      githubApp: !!github,
+      githubSlug: github?.slug,
     };
   }
   if (route === "GET forge/dev/jobs")
     return (
       await rows(
-        `select j.*,coalesce(r.status::text,m.status) status,coalesce(t.output->>'text',nullif(t.partial_text,''),m.result) answer,r.provider,r.model,r.usage from development_jobs j left join runs r on r.id=j.id and r.owner=$2 left join tasks t on t.run=r.id and t.position=0 left join remote_jobs m on m.id=j.id and m.owner=$2 where j.project=$1 order by j.created desc limit 20`,
+        `select j.*,t.output->>'engine' as engine,t.output->>'turns' as turns,coalesce(r.status::text,m.status) status,coalesce(t.output->>'text',nullif(t.partial_text,''),m.result) answer,r.provider,r.model,r.usage from development_jobs j left join runs r on r.id=j.id and r.owner=$2 left join tasks t on t.run=r.id and t.position=0 left join remote_jobs m on m.id=j.id and m.owner=$2 where j.project=$1 order by j.created desc limit 20`,
         [project, owner],
       )
     ).map((j) => {
@@ -462,8 +462,19 @@ export async function development(
     const html = z.string().min(1).max(800000).parse(b.html);
     const site = await one(
       c,
-      "insert into development_sites(project,revision,html) values($1,$2,$3) on conflict(project) do update set revision=excluded.revision,html=excluded.html,created=now() returning id",
-      [project, w.revision, html],
+      "insert into development_sites(project,revision,html,handler) values($1,$2,$3,$4) on conflict(project) do update set revision=excluded.revision,html=excluded.html,handler=excluded.handler,created=now() returning id",
+      [
+        project,
+        w.revision,
+        html,
+        b.includeBackend === true
+          ? z
+              .string()
+              .min(1)
+              .refine((x) => Buffer.byteLength(x) <= 16000)
+              .parse(w.files["backend.js"])
+          : null,
+      ],
     );
     await emit(c, owner, "studio.published", { revision: w.revision }, project);
     return site;

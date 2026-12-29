@@ -24,3 +24,5 @@ En forge/private, db:generate desde la raíz con un nombre crea el siguiente arc
 012-development.sql añade espacios privados, versiones, referencias a trabajos y publicaciones revocables. Se conservan 31 revisiones de código por proyecto, con un máximo de 150 rutas y 600 000 bytes JSON por revisión. Los permisos de aster_web se concedieron en la transacción de Neon.
 
 013-site-data.sql incorpora datos JSON de aplicaciones publicadas. El servicio limita cada aplicación a 256 claves y cada navegador a 32 claves de 15 KB. El identificador de acceso es aleatorio, se guarda por aplicación en el navegador y no se entrega al marco. Los datos se eliminan al retirar la publicación. No utilizar para información sensible ni como sustituto de cuentas autenticadas.
+
+014-studio-services.sql incorpora el manejador de cada publicación y la configuración única de GitHub App con secreto cifrado. El rol aster_web necesita SELECT e INSERT en studio_github_app. El estado del manejador ocupa la clave reservada @state de cada visitante.

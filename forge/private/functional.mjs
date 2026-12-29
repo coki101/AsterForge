@@ -36,6 +36,12 @@ async function api(
 }
 try {
   assert.equal((await api("system")).configured, true);
+  const setup = await api("studio/register", { begin: true });
+  assert.equal(
+    setup.manifest.redirect_url,
+    process.env.SITE_ORIGIN + "/app/studio/register",
+  );
+  await api("studio/register", { state: "invalid" }, "POST", 403);
   assert.equal((await api("agents")).length, 5);
   await api("auth/session", null, "GET", 401);
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -63,6 +69,8 @@ try {
   const files = {
     "main.ts": "import {sum} from './math'; export const answer=sum(6,7)",
     "math.ts": "export function sum(x:number,y:number){return x+y}",
+    "backend.js":
+      "function handle({request,state}) { const n=(state||0)+request;return {response:n,state:n} }",
   };
   await api("forge/dev/save", { ...dev, label: "First", files });
   await api("forge/dev/save", { ...dev, label: "Stale", files }, "POST", 409);
@@ -81,6 +89,7 @@ try {
   const live = await api("forge/dev/publish", {
     ...dev,
     html: "<main>App</main>",
+    includeBackend: true,
     approved: true,
   });
   const path = "sites/" + live.id + "/data",
@@ -96,6 +105,9 @@ try {
     null,
   );
   await api(path, { op: "remove", key: keyName, secret });
+  const call = { key: keyName, secret, op: "call", value: 21 };
+  assert.equal((await api(path, call)).value, 21);
+  assert.equal((await api(path, call)).value, 42);
   assert.equal(
     (await api(path, { op: "get", key: keyName, secret })).value,
     null,
@@ -169,7 +181,11 @@ try {
   const jobs = await api("forge/dev/jobs?project=" + project.id);
   assert.ok(
     jobs.find(
-      (j) => j.id === codeJob.id && j.status === "COMPLETED" && j.answer,
+      (j) =>
+        j.id === codeJob.id &&
+        j.status === "COMPLETED" &&
+        j.engine === "pi" &&
+        j.answer,
     ),
   );
   await api("auth/logout", {});

@@ -11,4 +11,10 @@ cpSync(
   "node_modules/esbuild-wasm/LICENSE.md",
   "build/studio-editor/esbuild-LICENSE.md",
 );
-cpSync("node_modules/@mlc-ai/web-llm/LICENSE","build/studio-editor/WebLLM-LICENSE.txt");
+cpSync(
+  "node_modules/@mlc-ai/web-llm/LICENSE",
+  "build/studio-editor/WebLLM-LICENSE.txt",
+);
+for (const asset of ["v86.wasm", "v86-fallback.wasm", "libv86.mjs"])
+  cpSync("node_modules/v86/build/" + asset, "build/studio-editor/" + asset);
+cpSync("node_modules/v86/LICENSE", "build/studio-editor/v86-LICENSE.txt");

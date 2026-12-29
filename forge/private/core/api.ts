@@ -35,7 +35,7 @@ export function api(db: Pool | null, site: string) {
       expires = Date.now() + 60000;
       readiness = db
         .query(
-          "select count(*)=9 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql')",
+          "select count(*)=11 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql')",
         )
         .then((result) => result.rows[0]?.ready === true)
         .catch(() => false);
@@ -134,11 +134,32 @@ export function api(db: Pool | null, site: string) {
       if (!db) fail(503);
       if (method === "POST" && /^sites\/[a-f0-9-]{36}\/data$/.test(path)) {
         const input = await body(req, 22000);
+        if ((input as any)?.op === "call") limit(path, 30);
         return send(
           await tx(db, async (c) =>
             (await import("./sites.ts")).siteData(c, path.split("/")[1], input),
           ),
         );
+      }
+      if (method === "POST" && path === "studio/register") {
+        const { register, registrationCookie } =
+          await import("./github-app.ts");
+        const input = await body(req, 1200);
+        const prior = req.headers.cookie
+          ?.split(/;\s*/)
+          .find((v) => v.startsWith(registrationCookie + "="))
+          ?.split("=")[1];
+        const result = await tx(db, (c) => register(c, input, origin!, prior));
+        res.setHeader(
+          "Set-Cookie",
+          registrationCookie +
+            "=" +
+            (result.state || "") +
+            "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
+            (result.state ? 900 : 0) +
+            (origin?.startsWith("https:") ? "; Secure" : ""),
+        );
+        return send(result);
       }
       const token =
         req.headers.cookie

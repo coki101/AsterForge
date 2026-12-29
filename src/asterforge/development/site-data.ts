@@ -9,6 +9,7 @@ const call=(op,key,value)=>new Promise((resolve,reject)=>{
  const id=++i;calls.set(id,{resolve,reject});parent.postMessage({type:'aster.data',id,op,key,value},'*')
  setTimeout(()=>{if(calls.delete(id))reject(Error('Data request timed out'))},15000)
 })
+window.asterAPI={call:request=>call("call","handler",request)};
 window.asterDB={get:key=>call('get',key),put:(key,value)=>call('put',key,value),remove:key=>call('remove',key)}
 })()
 </script>`;

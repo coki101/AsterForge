@@ -120,28 +120,51 @@ async function ask({ job: j }: typeof state.State) {
               r.id,
             );
           });
-        const result =
+        const dev =
+          spec.agent === "prometheus" && spec.action === "chat"
+            ? (
+                await db.query(
+                  `select d.id,coalesce(v.files,'{}'::jsonb) files from aster.development_jobs d join aster.development w on w.project=d.project left join aster.development_versions v on v.project=d.project and v.revision=d.revision where d.id=$1 and w.owner=$2 and d.project=$3`,
+                  [r.id, r.owner, r.project],
+                )
+              ).rows[0]
+            : undefined;
+        const respond = (prompt: string, push: typeof persist) =>
           p === "local"
-            ? await generate(
-                context.prompt +
+            ? generate(
+                prompt +
                   (context.dependencies.length
                     ? "\n" + JSON.stringify(context.dependencies).slice(0, 600)
                     : ""),
                 spec.agent,
                 signal,
-                persist,
+                push,
                 partial,
                 spec.action === "structured",
               )
-            : await infer(
+            : infer(
                 lm!,
-                JSON.stringify(context),
+                JSON.stringify(dev ? { prompt } : { ...context, prompt }),
                 spec.agent,
                 spec.action === "structured",
                 signal,
-                persist,
+                push,
                 partial,
               );
+        const result = dev
+          ? await (
+              await import("./pi.ts")
+            ).codeSession(
+              dev,
+              p,
+              model,
+              context.prompt,
+              signal,
+              respond,
+              persist,
+              !!partial,
+            )
+          : await respond(context.prompt, persist);
         if (spec.action === "chat")
           await tx(db, async (c) => {
             await valid(c, j);

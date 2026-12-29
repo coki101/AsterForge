@@ -19,3 +19,5 @@ El build de Linux x64 instala el motor CPU y obtiene los pesos fijados por revis
 La incubadora requiere la migración 011 y FEATURE_PROMETHEUS=true. El mismo worker procesa investigación. FORGE_ARTICLE_HOSTS admite hosts HTTPS públicos autorizados separados por comas. Vacío desactiva la descarga de artículos. FORGE_RSS_URL permite cambiar el feed. FORGE_REDDIT_TOKEN y FORGE_PRODUCTHUNT_TOKEN son secretos opcionales de servidor. Punto de recuperación previo a la incubadora en main, 778cfb901dd7df2aa12671bcf147afd4ca605e84. La migración es aditiva.
 
 El build de Studio copia los recursos locales a build/studio-editor. La versión anterior del servicio es fad5778. La edición y QuickJS no requieren Docker. El indicador de OpenHands solo refleja configuración. Mantener FEATURE_BUILD_STUDIO desactivado sin Agent Server aislado.
+
+Con 014 aplicada, el propietario coki101 puede registrar la aplicación desde /app/studio/register y elegir los repositorios en GitHub. El manifiesto solicita escritura de contenidos. La clave privada devuelta se descarta. /app/studio/gpu ejecuta la comprobación local de cada modelo bajo demanda.

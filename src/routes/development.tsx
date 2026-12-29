@@ -1,3 +1,5 @@
+import { Coder } from "../asterforge/development/tools";
+import Register from "../asterforge/development/register";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
 import Console from "./asterforge-core";
@@ -42,6 +44,26 @@ function Site({ id }: { id: string }) {
 }
 export default function Development() {
   const slug = useParams()["*"] || "";
+  if (slug === "gpu")
+    return (
+      <main
+        style={{
+          padding: 32,
+          background: "#111123",
+          color: "white",
+          minHeight: "100dvh",
+        }}
+      >
+        <a href="/app/studio">← Development Studio</a>
+        <h1>Local model diagnostics</h1>
+        <p>
+          Choose a model to run a WebGPU inference on this device. Unload before
+          switching models. Downloads may use several GB.
+        </p>
+        <Coder diagnostics files={{}} target="" goal="" stage={() => {}} />
+      </main>
+    );
+  if (slug === "register") return <Register />;
   if (slug === "authorize") return <Callback />;
   return slug.startsWith("site/") ? (
     <Site key={slug} id={slug.slice(5)} />

@@ -39,9 +39,11 @@ export async function delegated(c: DB, u: any, action: string, b: any) {
       engine.close();
     }
   }
-  const client_id = env.GITHUB_CLIENT_ID,
-    client_secret = env.GITHUB_CLIENT_SECRET;
-  if (!client_id || !client_secret) fail(503);
+  const app = await (
+    await import("./github-app.ts")
+  ).appCredentials(c, action === "exchange");
+  if (!app) fail(503);
+  const { client_id, client_secret } = app;
   const redirect_uri = new URL(
     "/app/studio/authorize",
     env.SITE_ORIGIN || env.RENDER_EXTERNAL_URL,

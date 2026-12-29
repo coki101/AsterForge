@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { Linux } from "./linux";
 import { Coder, Terminal, bundle } from "./tools";
 import Editor, { DiffEditor, loader } from "@monaco-editor/react";
 import { api, useSession, subscribe } from "../core-client";
@@ -417,7 +418,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
         {choose}
         <small>
           {dirty ? "Unsaved edits" : "Saved · v" + w.revision} · QuickJS ·{" "}
-          {w.remote ? "OpenHands configured" : "OpenHands offline"}
+          {w.remote ? "Pi + OpenHands" : "Pi Agent Core · Linux v86"}
         </small>
         <button
           disabled={busy || !dirty}
@@ -496,8 +497,11 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                   {j.instruction}
                 </p>
                 <small>
-                  {j.remote ? "OpenHands" : j.model} {j.usage?.tokens} · v
-                  {j.revision}
+                  {j.remote
+                    ? "OpenHands"
+                    : (j.engine === "pi" ? "Pi · " : "") +
+                      (j.model || "PROMETHEUS")}{" "}
+                  {j.usage?.tokens} · v{j.revision}
                 </small>
                 {j.answer && (
                   <details>
@@ -703,9 +707,12 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                 blocked.
               </p>
             ))}
+          <div hidden={tab !== "Terminal"}>
+            <Linux key={project} files={files} name={name} stage={stage} />
+          </div>
           {tab === "Terminal" && (
             <>
-              <Terminal jobs={jobs} project={project} />
+              {w.remote && <Terminal jobs={jobs} project={project} />}
               <Studio key={name} remote={w.remote} source={files[name] || ""} />
             </>
           )}
@@ -806,6 +813,19 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
           {tab === "GitHub" && (
             <>
               <h3>GitHub</h3>
+              {w.githubSlug && (
+                <a
+                  href={
+                    "https://github.com/apps/" +
+                    w.githubSlug +
+                    "/installations/new"
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Select repositories on GitHub ↗
+                </a>
+              )}
               {connected ? (
                 <button
                   onClick={() => {
@@ -872,6 +892,16 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
           {tab === "Deploy" && (
             <>
               <h3>Publish web app</h3>
+              <button onClick={() => change("backend.js")}>
+                Edit backend.js
+              </button>
+              <p>
+                Optional server logic · define function handle(
+                {"{request, state}"}) returning {"{response, state}"}. Call it
+                with await asterAPI.call(data). Synchronous isolated JavaScript,
+                16 KB source, 12 KB output, no network or disk. Each browser has
+                separate state.
+              </p>
               <button
                 disabled={busy || dirty}
                 onClick={() =>
@@ -908,10 +938,18 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                 disabled={busy || dirty || !html}
                 onClick={() =>
                   run(async () => {
-                    if (confirm("Make the bundled web app public?")) {
+                    const includeBackend = !!files["backend.js"]?.trim();
+                    if (
+                      confirm(
+                        includeBackend
+                          ? "Publish web app and enable server execution of backend.js in QuickJS?"
+                          : "Make the bundled web app public?",
+                      )
+                    ) {
                       await post("publish", {
                         ...common,
                         html,
+                        includeBackend,
                         approved: true,
                       });
                       await load();

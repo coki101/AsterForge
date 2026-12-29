@@ -4,38 +4,38 @@ Se amplían el servicio Node y la consola React del fork coki101/AsterForge de O
 
 Dependencias directas de forge/private según el lockfile. Integración en código pendiente de validación.
 
-| Paquete | Versión | Licencia | Origen |
-|---|---|---|---|
-| @ai-sdk/anthropic | 2.0.118 | Apache-2.0 | [ vercel/ai ](https://github.com/vercel/ai) |
-| @ai-sdk/google | 2.0.116 | Apache-2.0 | [ vercel/ai ](https://github.com/vercel/ai) |
-| @ai-sdk/openai | 2.0.146 | Apache-2.0 | [ vercel/ai ](https://github.com/vercel/ai) |
-| @aws-sdk/client-s3 | 3.922.0 | Apache-2.0 | [ aws/aws-sdk-js-v3 ](https://github.com/aws/aws-sdk-js-v3) |
-| @aws-sdk/s3-request-presigner | 3.922.0 | Apache-2.0 | [ aws/aws-sdk-js-v3 ](https://github.com/aws/aws-sdk-js-v3) |
-| @langchain/core | 0.3.79 | MIT | [ langchain-ai/langchainjs ](https://github.com/langchain-ai/langchainjs) |
-| @langchain/langgraph | 0.4.9 | MIT | [ langchain-ai/langgraphjs ](https://github.com/langchain-ai/langgraphjs) |
-| @solana/web3.js | 1.98.4 | MIT | [ solana-foundation/solana-web3.js ](https://github.com/solana-foundation/solana-web3.js) |
-| @types/pg | 8.23.1 | MIT | [ DefinitelyTyped/DefinitelyTyped ](https://github.com/DefinitelyTyped/DefinitelyTyped) |
-| ai | 5.0.303 | Apache-2.0 | [ vercel/ai ](https://github.com/vercel/ai) |
-| bs58 | 6.0.0 | MIT | [ cryptocoinjs/bs58 ](https://github.com/cryptocoinjs/bs58) |
-| drizzle-orm | 0.44.7 | Apache-2.0 | [ drizzle-team/drizzle-orm ](https://github.com/drizzle-team/drizzle-orm) |
-| pg | 8.23.1 | MIT | [ brianc/node-postgres ](https://github.com/brianc/node-postgres) |
-| pg-boss | 10.3.3 | MIT | [ timgit/pg-boss ](https://github.com/timgit/pg-boss) |
-| zod | 3.25.76 | MIT | [ colinhacks/zod ](https://github.com/colinhacks/zod) |
+| Paquete                       | Versión | Licencia   | Origen                                                                                    |
+| ----------------------------- | ------- | ---------- | ----------------------------------------------------------------------------------------- |
+| @ai-sdk/anthropic             | 2.0.118 | Apache-2.0 | [ vercel/ai ](https://github.com/vercel/ai)                                               |
+| @ai-sdk/google                | 2.0.116 | Apache-2.0 | [ vercel/ai ](https://github.com/vercel/ai)                                               |
+| @ai-sdk/openai                | 2.0.146 | Apache-2.0 | [ vercel/ai ](https://github.com/vercel/ai)                                               |
+| @aws-sdk/client-s3            | 3.922.0 | Apache-2.0 | [ aws/aws-sdk-js-v3 ](https://github.com/aws/aws-sdk-js-v3)                               |
+| @aws-sdk/s3-request-presigner | 3.922.0 | Apache-2.0 | [ aws/aws-sdk-js-v3 ](https://github.com/aws/aws-sdk-js-v3)                               |
+| @langchain/core               | 0.3.79  | MIT        | [ langchain-ai/langchainjs ](https://github.com/langchain-ai/langchainjs)                 |
+| @langchain/langgraph          | 0.4.9   | MIT        | [ langchain-ai/langgraphjs ](https://github.com/langchain-ai/langgraphjs)                 |
+| @solana/web3.js               | 1.98.4  | MIT        | [ solana-foundation/solana-web3.js ](https://github.com/solana-foundation/solana-web3.js) |
+| @types/pg                     | 8.23.1  | MIT        | [ DefinitelyTyped/DefinitelyTyped ](https://github.com/DefinitelyTyped/DefinitelyTyped)   |
+| ai                            | 5.0.303 | Apache-2.0 | [ vercel/ai ](https://github.com/vercel/ai)                                               |
+| bs58                          | 6.0.0   | MIT        | [ cryptocoinjs/bs58 ](https://github.com/cryptocoinjs/bs58)                               |
+| drizzle-orm                   | 0.44.7  | Apache-2.0 | [ drizzle-team/drizzle-orm ](https://github.com/drizzle-team/drizzle-orm)                 |
+| pg                            | 8.23.1  | MIT        | [ brianc/node-postgres ](https://github.com/brianc/node-postgres)                         |
+| pg-boss                       | 10.3.3  | MIT        | [ timgit/pg-boss ](https://github.com/timgit/pg-boss)                                     |
+| zod                           | 3.25.76 | MIT        | [ colinhacks/zod ](https://github.com/colinhacks/zod)                                     |
 
 providers.ts integra AI SDK con OpenAI, Gemini, Anthropic y chat compatible para Qwen, Ollama y un destino configurado por el operador. storage.ts usa AWS SDK para S3 y R2. solana.ts usa RPC JSON, Helius y web3.js. auth.ts verifica Ed25519 con Node. registry.ts distingue integraciones configuradas de futuras. El estado configurado indica parámetros presentes, sin sondeo externo.
 
 ### Ampliación de los cinco agentes
 
-| Paquete | Versión | Licencia | Uso |
-|---|---|---|---|
-| @wallet-standard/app | 1.1.1 | Apache-2.0 | Descubrimiento y eventos |
-| @solana/wallet-standard-features | 1.5.0 | Apache-2.0 | Firma de mensajes y SIWS |
-| @openhands/typescript-client | 1.73.1 | MIT | Agent Server y DockerExecutionWorkspace |
-| @meteora-ag/dynamic-bonding-curve-sdk | 2.0.1 | MIT | Creación y consulta de pools DBC |
-| @meteora-ag/cp-amm-sdk | 1.5.1 | MIT | Posiciones y liquidez DAMM v2 |
-| @mithraic-labs/token-staking | 1.1.7 | MIT | Recibos, depósito, retirada y claim |
-| @solana/spl-token | 0.4.15 | Apache-2.0 | Cuentas token |
-| @coral-xyz/anchor | 0.31.1 y 0.28.0 | MIT o Apache-2.0 | Meteora y alias stake-anchor para el IDL de staking |
+| Paquete                               | Versión         | Licencia         | Uso                                                 |
+| ------------------------------------- | --------------- | ---------------- | --------------------------------------------------- |
+| @wallet-standard/app                  | 1.1.1           | Apache-2.0       | Descubrimiento y eventos                            |
+| @solana/wallet-standard-features      | 1.5.0           | Apache-2.0       | Firma de mensajes y SIWS                            |
+| @openhands/typescript-client          | 1.73.1          | MIT              | Agent Server y DockerExecutionWorkspace             |
+| @meteora-ag/dynamic-bonding-curve-sdk | 2.0.1           | MIT              | Creación y consulta de pools DBC                    |
+| @meteora-ag/cp-amm-sdk                | 1.5.1           | MIT              | Posiciones y liquidez DAMM v2                       |
+| @mithraic-labs/token-staking          | 1.1.7           | MIT              | Recibos, depósito, retirada y claim                 |
+| @solana/spl-token                     | 0.4.15          | Apache-2.0       | Cuentas token                                       |
+| @coral-xyz/anchor                     | 0.31.1 y 0.28.0 | MIT o Apache-2.0 | Meteora y alias stake-anchor para el IDL de staking |
 
 Fuentes públicas de investigación mediante GitHub y Hacker News Algolia. Precios por DexScreener y cotizaciones con Jupiter /swap/v2/order sin firmante. OpenHands requiere instalar las dependencias de la raíz y de forge/private en el worker, URL del Agent Server, clave, ID de perfil y aislamiento remoto Docker. OPENHANDS_ISOLATED solo declara una configuración externa. Exigir modelo local configurado o autorización explícita de proveedores de pago. Si no se conoce el resultado de una creación remota, needs_review evita duplicar el trabajo.
 
@@ -55,6 +55,10 @@ Studio reutiliza Monaco 0.58.0 y @monaco-editor/react 4.7.0 (MIT), fflate 0.8.2 
 
 Studio usa @babel/parser 7.28.5 (MIT) para JavaScript y TypeScript. El compilador esbuild-wasm 0.25.12 (MIT) empaqueta módulos locales en el navegador. WebLLM 0.2.89 (Apache-2.0) ofrece Qwen2.5-Coder 1.5B y 7B cuantizados, con descarga voluntaria en un equipo WebGPU. El modelo del servidor no cambia.
 
-El flujo de GitHub App requiere GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET y la URL de retorno https://asterforge.onrender.com/app/studio/authorize. La comprobación PKCE se vincula a la sesión firmada. El token temporal permanece en memoria de la pestaña. Desconectar la pestaña no revoca la autorización en GitHub.
+El flujo de GitHub App acepta GITHUB_CLIENT_ID y GITHUB_CLIENT_SECRET o el registro por manifiesto con retorno OAuth en https://asterforge.onrender.com/app/studio/authorize. La comprobación PKCE se vincula a la sesión firmada. El token temporal permanece en memoria de la pestaña. Desconectar la pestaña no revoca la autorización en GitHub.
 
 BashClient se limita a conversaciones de OpenHands del propietario en Docker remoto, por comando confirmado y con tiempo limitado. No hay ejecución de shell en el proceso web.
+
+El worker utiliza Pi Agent Core para las propuestas de Studio. Solo permite una lectura adicional sobre la revisión autorizada. Mantiene el flujo de revisión antes de aplicar cambios. La máquina Linux v86 usa imágenes verificadas por SHA-256, sin conexión con el servidor de producción ni con su sistema de archivos. El archivo seleccionado se transfiere explícitamente a /mnt/source.
+
+Para publicar lógica de servidor, guardar backend.js con una función síncrona handle({request,state}) que devuelva {response,state}. El cliente publicado invoca await asterAPI.call(request). El código se ejecuta en QuickJS WASM en un proceso desechable con entorno vacío. Límite de 16 KB de código, 13 500 bytes de entrada con estado y 30 llamadas por minuto por aplicación e instancia. Sin módulos externos, red ni acceso directo a PostgreSQL.

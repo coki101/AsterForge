@@ -89,6 +89,26 @@ try {
   );
   await page.getByText("Approve all (2)").click();
   await page.locator(".monaco-editor").first().waitFor();
+  if (process.env.V86_CHECK) {
+    await button("Terminal").click();
+    await button("Start Linux").click();
+    const command = page.getByLabel("Linux command");
+    try {
+      await command.fill("uname -s; echo $((6*7)); mount", { timeout: 90000 });
+      await command.press("Enter");
+      await page.waitForFunction(() =>
+        document
+          .querySelector('[aria-label="Linux output"]')
+          ?.value.includes("Linux\n42"),
+      );
+    } finally {
+      console.log(
+        (await page.getByLabel("Linux output").inputValue()).slice(-800),
+        await page.getByText(/Temporary browser VM/).innerText(),
+      );
+    }
+    await button("Power off").click();
+  }
   await button("Deploy").click();
   await button("Build local JS / TS").click();
   await page
