@@ -176,6 +176,10 @@ export async function forge(
         [owner, project],
       ),
       sources: await sources(),
+      developmentHistory: await rows(
+        "select revision,label,created from development_versions where project=$1 order by revision desc",
+        [project],
+      ),
       history: await rows(
         "select revision,created,stage from forge_history where project=$1 order by revision desc limit 80",
         [project],
@@ -433,6 +437,8 @@ export async function forge(
         url: s.url,
         claim: s.annotation.claim,
         license: s.evidence.repo?.license,
+        dependencies: s.evidence.repo?.dependencies,
+        technology: s.evidence.repo?.languages,
         branch: s.evidence.repo?.branch,
       })),
       execution: "Approval required",

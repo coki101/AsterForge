@@ -230,16 +230,38 @@ export async function development(
     return { ...w, versions, site, remote: studioReady() };
   }
   if (route === "GET forge/dev/jobs")
-    return rows(
-      `select j.*,coalesce(r.status::text,m.status) status,coalesce(t.output->>'text',nullif(t.partial_text,''),m.result) answer,r.provider,r.model,r.usage from development_jobs j left join runs r on r.id=j.id and r.owner=$2 left join tasks t on t.run=r.id and t.position=0 left join remote_jobs m on m.id=j.id and m.owner=$2 where j.project=$1 order by j.created desc limit 20`,
-      [project, owner],
-    );
+    return (
+      await rows(
+        `select j.*,coalesce(r.status::text,m.status) status,coalesce(t.output->>'text',nullif(t.partial_text,''),m.result) answer,r.provider,r.model,r.usage from development_jobs j left join runs r on r.id=j.id and r.owner=$2 left join tasks t on t.run=r.id and t.position=0 left join remote_jobs m on m.id=j.id and m.owner=$2 where j.project=$1 order by j.created desc limit 20`,
+        [project, owner],
+      )
+    ).map((j) => {
+      if (!j.remote && j.instruction.startsWith("{")) {
+        try {
+          const meta = JSON.parse(j.instruction);
+          if (
+            typeof meta.instruction === "string" &&
+            typeof meta.hash === "string" &&
+            Number.isInteger(meta.start) &&
+            Number.isInteger(meta.end)
+          )
+            return { ...j, instruction: meta.instruction, selection: meta };
+        } catch {}
+      }
+      return j;
+    });
   if (route === "GET forge/dev/version")
     return one(
       c,
       "select files from development_versions where project=$1 and revision=$2",
       [project, z.coerce.number().int().parse(q.get("v"))],
     );
+  if (
+    route === "POST forge/dev/generate" &&
+    b.initial === true &&
+    w.revision !== 1
+  )
+    return { project };
   if (w.revision !== b.revision)
     fail(409, "Workspace changed. Copy pending edits and reload.");
   if (route === "POST forge/dev/plan") {
@@ -262,6 +284,17 @@ export async function development(
   }
   if (route === "POST forge/dev/save") {
     const files = sources.parse(b.files);
+    if (
+      Object.entries(files).some(
+        ([key, value]) =>
+          /(^|\/)id_rsa$/.test(key) ||
+          /-----BEGIN [\w ]*PRIVATE KEY|github_pat_|gh[pousr]_[\w]{30}|sk-[\w-]{25}|AKIA[A-Z\d]{16}/.test(
+            value,
+          ),
+      )
+    )
+      fail(400, "Remove sensitive material before saving");
+
     const label = z.string().min(1).max(180).parse(b.label);
     await c.query(
       "insert into development_versions(project,revision,label,files,symbols) values($1,$2,$3,$4,$5)",
@@ -285,6 +318,37 @@ export async function development(
     return { revision: w.revision + 1 };
   }
   if (route === "POST forge/dev/generate") {
+    if (b.initial === true) {
+      if (
+        w.revision !== 1 ||
+        (
+          await rows(
+            "select id from development_jobs where project=$1 limit 1",
+            [project],
+          )
+        ).length
+      )
+        return { project };
+      const { config } = await import("./registry.ts");
+      const cfg = config("prometheus");
+      if (
+        process.env.WORKER_ENABLED !== "true" ||
+        cfg.provider !== "local" ||
+        !(await import("./local.ts")).localReady()
+      )
+        return { project };
+      b = {
+        target: "index.html",
+        instruction:
+          "Create the first usable screen of this project as compact standalone HTML with embedded CSS and JavaScript. " +
+          String(
+            w.manifest.fields.scope ||
+              w.manifest.fields.idea ||
+              w.manifest.fields.description ||
+              p.title,
+          ).slice(0, 600),
+      };
+    }
     const target = path.parse(b.target),
       instruction = z.string().trim().min(1).max(900).parse(b.instruction);
     if (b.remote) {
@@ -320,7 +384,35 @@ export async function development(
       );
       return job;
     }
-    const prompt = context(w, instruction, target);
+    let prompt = context(w, instruction, target);
+    let metadata = instruction;
+    if (b.selection) {
+      const [start, end] = z
+        .tuple([z.number().int().nonnegative(), z.number().int().positive()])
+        .parse(b.selection);
+      const source = w.files[target];
+      if (!source || start >= end || end > source.length || end - start > 850)
+        fail(400, "Select up to 850 characters of saved code");
+      prompt = [
+        "Write only the replacement for the selected fragment in " +
+          target +
+          ". No fences or surrounding code.",
+        instruction.slice(0, 350),
+        "Selection:",
+        source.slice(start, end),
+        "Before:",
+        source.slice(Math.max(start - 180, 0), start),
+        "After:",
+        source.slice(end, end + 180),
+      ].join("\n");
+      metadata = JSON.stringify({
+        instruction,
+        start,
+        end,
+        hash: w.symbols[target].hash,
+      });
+    }
+
     const job = await enqueue(
       c,
       owner,
@@ -334,7 +426,7 @@ export async function development(
     );
     await c.query(
       "insert into development_jobs(id,project,revision,target,remote,instruction) values($1,$2,$3,$4,false,$5) on conflict do nothing",
-      [job.id, project, w.revision, target, instruction],
+      [job.id, project, w.revision, target, metadata],
     );
     return { id: job.id };
   }

@@ -845,15 +845,48 @@ function Work({ project, owner }: { project: string; owner: string }) {
           {data.handoff && (
             <>
               <pre>{JSON.stringify(data.handoff.manifest, null, 2)}</pre>
-              <Link to={"/app/studio/" + project}>
+              <button
+                disabled={busy}
+                onClick={async () => {
+                  wait(true);
+                  try {
+                    await flush();
+                    await write("dev/open", { project });
+                    await write("dev/generate", {
+                      project,
+                      revision: 1,
+                      initial: true,
+                    });
+                    go("/app/studio/" + project);
+                  } catch (e: any) {
+                    report(e.message);
+                  } finally {
+                    wait(false);
+                  }
+                }}
+              >
                 Start Building →
-              </Link>
+              </button>
+              <Link to={"/app/studio/" + project}>Open workspace</Link>
             </>
           )}
         </section>
       )}
       {tab === "History" && (
         <section>
+          {data.developmentHistory?.length > 0 && (
+            <>
+              <h3>Development Studio</h3>
+              {data.developmentHistory.map((v: any) => (
+                <article key={v.revision}>
+                  <Link to={"/app/studio/" + project + "?tab=History"}>
+                    v{v.revision} · {v.label}
+                  </Link>{" "}
+                  · {date(v.created)}
+                </article>
+              ))}
+            </>
+          )}
           <h3>Revision history</h3>
           {history.map((h: any) => (
             <article key={h.revision}>

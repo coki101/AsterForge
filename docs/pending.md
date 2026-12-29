@@ -16,3 +16,5 @@ Verificar en la etapa funcional el avance de la entrevista y la transferencia en
 
 ## Studio
 Faltan el Agent Server aislado con perfil local y su validación, compilaciones remotas generales, despliegue de servicios con backend, credenciales delegadas por GitHub App y validación funcional. La vista estática no empaqueta frameworks ni módulos externos. El índice es léxico. El modelo pequeño puede truncar o proponer código incorrecto.
+
+Las propuestas de varios archivos se generan como solicitudes independientes. Falta validar la coherencia entre archivos y el flujo de aprobaciones con un servidor OpenHands real.

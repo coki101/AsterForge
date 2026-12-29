@@ -41,6 +41,8 @@ export default function Workbench() {
   );
 }
 function Workspace({ project, owner }: { project: string; owner: string }) {
+  const editor = useRef<any>(null);
+  const [diagnostics, report] = useState<string[]>([]);
   const go = useNavigate(),
     store = "studio:" + owner + ":" + project;
   const [list, setList] = useState<any[]>([]),
@@ -53,6 +55,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
     [name, select] = useState("index.html"),
     [query, search] = useState(""),
     [goal, ask] = useState(""),
+    [baseline, capture] = useState<Files>({}),
     [diff, review] = useState<Files>({}),
     [comp, compare] = useState(""),
     [tab, show] = useState("Code"),
@@ -100,7 +103,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
       select(initial);
       ask(data.manifest.fields.description || data.manifest.fields.idea || "");
       show(
-        pref.tab || new URLSearchParams(location.search).get("tab") || "Code",
+        new URLSearchParams(location.search).get("tab") || pref.tab || "Code",
       );
       fold(!!pref.left);
       hide(!!pref.right);
@@ -155,16 +158,65 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
     say("Saved · " + label);
   }
   function change(path: string) {
+    report([]);
     select(path);
     show("Code");
   }
   function stage(changes: Files) {
     if (!Object.keys(changes).length) throw Error("No file changes returned");
+    protect(changes);
+    capture(files);
     review(changes);
     compare(Object.keys(changes)[0]);
     show("Changes");
   }
-  async function generate(remote = false) {
+  async function proposeSet() {
+    const paths = prompt(
+      "Files to generate, separated by commas (up to five)",
+      "index.html,style.css,app.js",
+    );
+    if (!paths) return;
+    const selected = [
+      ...new Set(
+        paths
+          .split(",")
+          .map((p) => p.trim())
+          .filter(Boolean),
+      ),
+    ];
+    if (!selected.length || selected.length > 5)
+      throw Error("Choose one to five files");
+    for (const target of selected) {
+      await post("generate", {
+        ...common,
+        target,
+        instruction: (
+          "Implement " +
+          target +
+          " for a project with " +
+          selected.join(", ") +
+          ". " +
+          goal
+        ).slice(0, 900),
+      });
+      await refresh();
+    }
+    ask("");
+  }
+  async function generate(remote = false, fragment = false) {
+    let selection;
+    if (fragment) {
+      const instance = editor.current,
+        model = instance?.getModel(),
+        s = instance?.getSelection();
+      if (!model || !s || s.isEmpty())
+        throw Error("Select code in the editor first");
+      selection = [
+        model.getOffsetAt(s.getStartPosition()),
+        model.getOffsetAt(s.getEndPosition()),
+      ];
+    }
+
     if (
       remote &&
       !confirm(
@@ -175,6 +227,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
     await post("generate", {
       ...common,
       target: name,
+      selection,
       instruction: goal.slice(0, 900),
       remote,
       approved: remote,
@@ -261,6 +314,20 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                     title: idea.trim().slice(0, 100) || "GitHub import",
                     description: idea,
                   });
+                  if (!i) {
+                    await post("open", { project: p.id });
+                    try {
+                      await post("generate", {
+                        project: p.id,
+                        revision: 1,
+                        initial: true,
+                      });
+                    } catch (e: any) {
+                      say("Project saved. Generation failed: " + e.message);
+                      setList(await api<any[]>(root + "list"));
+                      return;
+                    }
+                  }
                   go(base + p.id + (i ? "?tab=GitHub" : ""));
                 })
               }
@@ -357,6 +424,20 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
             >
               Propose {name}
             </button>
+            {tab === "Code" && (
+              <button
+                disabled={!goal.trim() || dirty || busy}
+                onClick={() => run(() => generate(false, true))}
+              >
+                Edit selection
+              </button>
+            )}
+            <button
+              disabled={!goal.trim() || dirty || busy}
+              onClick={() => run(proposeSet)}
+            >
+              Generate file set
+            </button>
             {w.remote && (
               <button
                 disabled={!goal.trim() || dirty || busy}
@@ -373,7 +454,10 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                 <b>
                   {j.target} · {j.status}
                 </b>
-                <p>{j.instruction}</p>
+                <p>
+                  {j.selection ? "Selection · " : ""}
+                  {j.instruction}
+                </p>
                 <small>
                   {j.remote ? "OpenHands" : j.model} {j.usage?.tokens} · v
                   {j.revision}
@@ -391,6 +475,21 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                       run(async () => {
                         if (j.remote) {
                           stage(JSON.parse(j.answer).changes || {});
+                        } else if (j.selection) {
+                          const { hash, start, end } = j.selection;
+                          if (dirty || w.symbols[j.target]?.hash !== hash)
+                            throw Error(
+                              "Source changed. Select the current code and request a new edit.",
+                            );
+                          const before = files[j.target];
+                          stage({
+                            [j.target]:
+                              before.slice(0, start) +
+                              j.answer
+                                .replace(/^\s*```[^\n]*\n/, "")
+                                .replace(/\n```\s*$/, "") +
+                              before.slice(end),
+                          });
                         } else
                           stage({
                             [j.target]: j.answer
@@ -460,6 +559,16 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
           </div>
           {tab === "Code" && (
             <Editor
+              onMount={(instance) => {
+                editor.current = instance;
+              }}
+              onValidate={(markers) =>
+                report(
+                  markers
+                    .slice(0, 12)
+                    .map((m) => m.startLineNumber + ": " + m.message),
+                )
+              }
               height="57vh"
               theme="vs-dark"
               path={project + "/" + name}
@@ -474,6 +583,23 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                 automaticLayout: true,
               }}
             />
+          )}
+          {tab === "Code" && diagnostics.length > 0 && (
+            <details>
+              <summary>Editor diagnostics ({diagnostics.length})</summary>
+              <pre>{diagnostics.join("\n")}</pre>
+              <button
+                onClick={() =>
+                  ask(
+                    (
+                      "Correct these diagnostics: " + diagnostics.join("\n")
+                    ).slice(0, 900),
+                  )
+                }
+              >
+                Ask PROMETHEUS to fix
+              </button>
+            </details>
           )}
           {tab === "Files" && (
             <>
@@ -571,6 +697,12 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                         )
                       )
                         return;
+                      if (
+                        Object.keys(diff).some((n) => files[n] !== baseline[n])
+                      )
+                        throw Error(
+                          "The affected files changed after review. Reopen this proposal.",
+                        );
                       await save(
                         { ...files, ...diff },
                         "Apply proposal · " + comp,

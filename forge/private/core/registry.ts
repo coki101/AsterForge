@@ -59,7 +59,7 @@ export function config(id: string, fallback = false) {
   };
 }
 function capability(name: string) {
-  if (["code generation", "development orchestration"].includes(name))
+  if (["development orchestration"].includes(name))
     return enabled("build_studio") ? "REQUIRES_APPROVAL" : "NOT_CONFIGURED";
   if (["strategy execution", "distribution management"].includes(name))
     return "DISABLED";
@@ -134,6 +134,7 @@ export const agents = () =>
             ...list.split(",").map((name) => ({
               name,
               status: [
+                "code generation",
                 "idea analysis",
                 "business planning",
                 "product architecture",

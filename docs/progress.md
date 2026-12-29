@@ -30,3 +30,5 @@ La entrevista conserva el campo activo hasta avanzar. El catálogo permite busca
 
 ## Etapa 1 · 3/7
 Development Studio abre el proyecto por su UUID y reutiliza la sesión, la cola de ASTER CORE, el chat, SSE y QuickJS. Integra Monaco local, propuestas con revisión, GitHub y publicación de páginas estáticas aisladas. Punto de recuperación fad5778. No se han ejecutado suites.
+
+Studio permite solicitar conjuntos de hasta cinco archivos, editar una selección de Monaco, consultar los diagnósticos del editor y preparar correcciones. Al empezar desde una idea o una entrega nueva, se solicita la primera pantalla al modelo local si está disponible. Las versiones también aparecen en el historial de THE FORGE.

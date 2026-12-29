@@ -35,7 +35,7 @@ export function api(db: Pool | null, site: string) {
       expires = Date.now() + 60000;
       readiness = db
         .query(
-          "select count(*)=8 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql')",
+          "select count(*)=9 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql')",
         )
         .then((result) => result.rows[0]?.ready === true)
         .catch(() => false);
@@ -111,7 +111,10 @@ export function api(db: Pool | null, site: string) {
             version: 1,
             commit: env.RENDER_GIT_COMMIT,
             configured: await ready(),
-            features: features(),
+            features: {
+              ...features(),
+              development_studio: features().prometheus && (await ready()),
+            },
             worker:
               env.WORKER_ENABLED !== "true"
                 ? "disabled"

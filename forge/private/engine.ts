@@ -41,7 +41,11 @@ export function privateEngine(env: NodeJS.ProcessEnv) {
       }),
     workspace: (conversationId: string) =>
       new FileClient({ ...options, conversationId }),
-    events: (id: string) => conversations.searchEvents(id, { limit: 8 }),
+    events: (id: string) =>
+      conversations.searchEvents(id, {
+        limit: 8,
+        sort_order: "TIMESTAMP_DESC",
+      }),
     cancel: (id: string) => conversations.interruptConversation(id),
     archive: (id: string) => conversations.archiveConversation(id),
     result: (id: string) => conversations.getAgentFinalResponse(id),
