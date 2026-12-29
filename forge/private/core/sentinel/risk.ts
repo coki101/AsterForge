@@ -21,7 +21,7 @@ export function risk(r: any) {
     volume: v,
     liquidity: l,
   } = r;
-  const ver = "1.1",
+  const ver = "1.2",
     critical = a.filter((x: any) => x.status === "CRITICAL"),
     warnings = a.filter((x: any) => ["HIGH", "WARNING"].includes(x.status));
   const mark = (name: string, reason: string, high = true) =>
@@ -86,7 +86,9 @@ export function risk(r: any) {
     });
   }
   const authorities =
-    r.info && a.slice(0, 2).every((x: any) => x.status !== "UNKNOWN");
+    r.info &&
+    a.length >= 2 &&
+    a.slice(0, 2).every((x: any) => x.status !== "UNKNOWN");
   rule(
     "Authorities",
     20,
@@ -197,28 +199,60 @@ export function risk(r: any) {
               ? "HIGH RISK"
               : "VERY HIGH RISK";
   const amount = (x: any) => (x == null ? null : String(x));
+  const required = {
+    score,
+    liquidity: m.liquidity,
+    marketCap: m.marketCap,
+    volume: m.volume?.h24,
+    ratio: v.volumeToCap,
+    concentration: d?.adjusted.top10,
+    mint: r.info?.mintAuthority === null ? true : r.info?.mintAuthority,
+    freeze: r.info?.freezeAuthority === null ? true : r.info?.freezeAuthority,
+  };
+  const missing = Object.entries(required)
+    .filter(
+      ([, v]) => v == null || (typeof v === "number" && !Number.isFinite(v)),
+    )
+    .map(([k]) => k);
+  const reasons = [
+    ...missing.map((k) => "MISSING_" + k),
+    ...critical.map((x: any) => "CRITICAL_" + x.name),
+    ...a
+      .filter(
+        (x: any) =>
+          x.status === "HIGH" ||
+          (x.status === "UNKNOWN" && x.name !== "Metadata update authority"),
+      )
+      .map((x: any) => "REVIEW_" + x.name),
+    ...(score != null && score < policy.minScore ? ["SCORE"] : []),
+    ...(m.liquidity != null && m.liquidity < policy.minLiquidity
+      ? ["LIQUIDITY"]
+      : []),
+    ...(m.marketCap != null && (m.marketCap <= 0 || m.marketCap > policy.maxCap)
+      ? ["MARKET_CAP"]
+      : []),
+    ...(m.volume?.h24 != null && m.volume.h24 < policy.minVolume
+      ? ["VOLUME"]
+      : []),
+    ...(v.volumeToCap != null && v.volumeToCap < policy.minRatio
+      ? ["VOLUME_RATIO"]
+      : []),
+    ...(policy.requireRevokedMint && r.info?.mintAuthority
+      ? ["MINT_AUTHORITY"]
+      : []),
+    ...(policy.requireRevokedFreeze && r.info?.freezeAuthority
+      ? ["FREEZE_AUTHORITY"]
+      : []),
+  ];
   const executionPolicy = critical.length
     ? "BLOCKED"
-    : score == null || m.marketCap == null || v.volumeToCap == null
+    : missing.length
       ? "INSUFFICIENT_DATA"
-      : a.some(
-            (x: any) =>
-              x.status === "HIGH" ||
-              (x.status === "UNKNOWN" &&
-                x.name !== "Metadata update authority"),
-          )
+      : reasons.some((x) => x.startsWith("REVIEW_")) || score! < 70
         ? "RESTRICTED"
-        : score < 70
-          ? "RESTRICTED"
-          : score >= policy.minScore &&
-              m.liquidity >= policy.minLiquidity &&
-              m.marketCap <= policy.maxCap &&
-              m.volume.h24 >= policy.minVolume &&
-              v.volumeToCap >= policy.minRatio &&
-              (!policy.requireRevokedMint || r.info.mintAuthority === null) &&
-              (!policy.requireRevokedFreeze || r.info.freezeAuthority === null)
-            ? "ELIGIBLE"
-            : "WATCH";
+        : reasons.length
+          ? "WATCH"
+          : "ELIGIBLE";
   r.flags = [...critical, ...warnings];
   r.score = {
     score,
@@ -249,6 +283,19 @@ export function risk(r: any) {
     developerExposure: exposure,
     volumeQuality: v.quality,
     executionPolicy,
+    exclusionReasons: reasons,
+    missing,
+    dataAvailability: categories.map(({ name, status }) => ({ name, status })),
+    confidence: missing.length
+      ? "INSUFFICIENT"
+      : coverage === 100 && d?.reconciled
+        ? "HIGH"
+        : d?.reconciled
+          ? "MODERATE"
+          : "LOW",
+    creator: r.creator.curveCreator ?? null,
+    liquidityRisk: categories[1],
+    concentrationRisk: categories[2],
     expiresAt: new Date(Date.parse(r.observedAt) + 60000).toISOString(),
     genesis: critical.length
       ? "RESTRICTED"
@@ -260,5 +307,26 @@ export function risk(r: any) {
       curveComplete: r.launch?.complete ?? null,
       reviewRequired: true,
     },
+  };
+}
+
+// Use the first eligible pair per mint to avoid overweighting popular tokens.
+export async function outcomes(db: import("pg").Pool) {
+  const result = await db.query(`with sample as materialized (
+select mint,observed,data#>>'{market,pair}' pair,(data#>>'{market,liquidity}')::numeric usd,(data#>>'{score,score}')::int score
+from aster.sentinel_reports where data#>>'{score,methodologyVersion}'='1.2'
+), pairs as (
+select distinct on (a.mint) a.mint,a.score,b.usd<=a.usd*0.5 loss
+from sample a join sample b using(mint,pair)
+where a.score is not null and a.usd>0 and b.usd>=0 and b.observed between a.observed+interval '24 hours' and a.observed+interval '48 hours'
+order by a.mint,a.observed,b.observed)
+select case when score>=90 then '90–100' when score>=83 then '83–89' when score>=70 then '70–82' when score>=50 then '50–69' else '0–49' end band,count(*)::int mints,count(*) filter(where loss)::int drops
+from pairs group by 1 order by 1`);
+  return {
+    methodology: "1.2",
+    outcome:
+      "First matched observation 24–48 hours later with at least 50% less USD liquidity in the same pair. One pair of reports per mint. Missing follow-ups excluded. Descriptive only, subject to selection bias.",
+    bands: result.rows,
+    matchedMints: result.rows.reduce((n, x) => n + x.mints, 0),
   };
 }

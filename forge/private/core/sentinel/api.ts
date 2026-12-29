@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { reports } from "./reports.ts";
 import { address } from "../auth.ts";
-import { risk, policy } from "./risk.ts";
+import { risk, policy, outcomes } from "./risk.ts";
 import { depth, marketQuality } from "./market.ts";
 import { launchHistory, launches } from "./launch.ts";
 import { wallet, graph } from "./activity.ts";
@@ -16,6 +17,7 @@ export async function analyze(
   progress: Function = () => {},
 ) {
   const key = await resolve(input);
+  if (pending.has(key)) return pending.get(key);
   const prior = (
     await db.query(
       "select id,data from aster.sentinel_reports where mint=$1 order by observed desc limit 1",
@@ -23,11 +25,13 @@ export async function analyze(
     )
   ).rows[0];
   if (
-    prior?.data?.assessment &&
+    prior?.data?.assessment?.methodologyVersion === "1.2" &&
+    Date.parse(prior.data.assessment.expiresAt) > Date.now() &&
     Date.now() - Date.parse(prior.data.observedAt) <
       (refresh ? 10000 : ttl("MARKET", 30))
   )
     return { ...prior.data, id: prior.id };
+
   if (pending.has(key)) return pending.get(key);
   if (pending.size >= (Number(env.SENTINEL_MAX_CONCURRENT_ANALYSES) || 2))
     fail(429, "Analysis slots busy. Retry shortly.");
@@ -58,14 +62,11 @@ export async function analyze(
     risk(report);
     progress("Risk rules", report.score.classification);
     const { mint, observedAt } = report;
-    const id = (
-      await db.query(
-        "insert into aster.sentinel_reports(mint,observed,data) values($1,$2,$3) returning id",
-        [mint, observedAt, report],
-      )
-    ).rows[0].id;
+    const id = randomUUID();
+    report.assessment.reportId = id;
     await db.query(
-      "delete from aster.sentinel_reports where id in (select id from aster.sentinel_reports order by observed desc offset 1500 limit 30)",
+      "with saved as (insert into aster.sentinel_reports(id,mint,observed,data) values($1,$2,$3,$4)) delete from aster.sentinel_reports where id in (select id from aster.sentinel_reports order by observed desc offset 1499 limit 30)",
+      [id, mint, observedAt, report],
     );
     return { ...report, id };
   })().finally(() => pending.delete(key));
@@ -122,6 +123,10 @@ export async function security(
     }
     return rows;
   }
+  if (area === "policies" && key === "outcomes")
+    return (await import("./sources.ts")).cached("risk-outcomes", 300000, () =>
+      outcomes(db),
+    );
   if (area === "policies" && ["nexus", "genesis", "helios"].includes(key))
     return key === "nexus"
       ? policy
@@ -174,13 +179,8 @@ export async function security(
     if (area === "assessment") {
       if (!r.assessment || Date.parse(r.assessment.expiresAt) <= Date.now())
         fail(503, "Stale assessment");
-      return part === "eligibility"
-        ? {
-            executionPolicy: r.assessment.executionPolicy,
-            expiresAt: r.assessment.expiresAt,
-            criticalFlags: r.assessment.criticalFlags,
-          }
-        : r.assessment;
+      if (part && part !== "eligibility") fail(404);
+      return r.assessment;
     }
     if (!part || part === "refresh") return r;
     if (Object.hasOwn(r, part)) return r[part];

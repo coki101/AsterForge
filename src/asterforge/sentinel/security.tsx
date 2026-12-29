@@ -1,4 +1,4 @@
-import { Ledger, LP, Bundle } from "./evidence";
+import { Ledger, LP, Bundle, Outcomes } from "./evidence";
 import { Feed, Actions, Compare } from "./reports";
 import { Monitor } from "./monitor";
 import { useSession } from "../core-client";
@@ -207,6 +207,7 @@ export default function Security() {
         <div className="fg-grid">
           <Feed />
           <Feed trending />
+          <Outcomes />
         </div>
       )}
       {mode === "monitor" && <Monitor key={user?.id || "guest"} />}

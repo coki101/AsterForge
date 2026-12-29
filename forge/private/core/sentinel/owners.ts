@@ -186,7 +186,7 @@ export async function owners(r: any, refresh: boolean) {
   const adjusted = holders.filter((x: any) => !x.infrastructure);
   const top = (xs: any[]) =>
     Object.fromEntries(
-      [1, 5, 10, 20, 50].map((n) => [
+      [1, 5, 10, 20, 50, 100].map((n) => [
         "top" + n,
         xs.length >= n || (sample.full && total === supply)
           ? pct(sum(xs.slice(0, n)))
@@ -195,15 +195,16 @@ export async function owners(r: any, refresh: boolean) {
     );
   const fractions = holders.map((x: any) => pct(BigInt(x.raw), total) / 100);
   r.holders = holders.slice(0, 100);
-  const cumulative = holders
-    .slice(0, 100)
-    .map((h: any, i: number) => pct(sum(holders.slice(0, i + 1))));
+  let running = 0n;
+  const cumulative = r.holders.map((h: any) => pct((running += BigInt(h.raw))));
   const bins = [0, 0.01, 0.1, 1, 5, 10, 101];
   r.distribution = {
     sample: sample.full
       ? "All returned positive balances aggregated by owner. Display limited to top 100."
       : "Largest accounts only; aggregated by owner. Adjusted excludes confirmed curves and pools.",
     source: sample.full ? "getProgramAccounts" : "getTokenLargestAccounts",
+    coveredRaw: String(total),
+    supplyRaw: String(supply),
     reconciled: !!sample.full && supply === total,
     cumulative,
     histogram: bins.slice(1).map((max, i) => ({

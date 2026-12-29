@@ -11,6 +11,7 @@ const { serve } = await import("./service.mjs");
 const server = createServer(serve);
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const root = "http://127.0.0.1:" + server.address().port + "/api/v1/";
+const originForRequests = process.env.SITE_ORIGIN;
 let cookie = "";
 async function api(
   path,
@@ -24,7 +25,7 @@ async function api(
     headers: {
       "Content-Type": "application/json",
       "Idempotency-Key": key,
-      origin: process.env.SITE_ORIGIN,
+      origin: originForRequests,
       cookie,
     },
     body: body ? JSON.stringify(body) : undefined,
@@ -92,6 +93,44 @@ try {
     includeBackend: true,
     approved: true,
   });
+  if (process.env.FEATURE_SENTINEL === "true") {
+    const initialOrigin = process.env.SITE_ORIGIN;
+    process.env.SITE_ORIGIN = new URL(root).origin;
+    const proof = "security/verification/" + project.id;
+    assert.equal(
+      (await api(proof, { entry: "main.ts" })).buildConfirmed,
+      false,
+    );
+    const { compile } =
+      await import("../../src/asterforge/development/build.ts");
+    const html = await compile(await import("esbuild-wasm"), files, "main.ts");
+    await api("forge/dev/publish", {
+      ...dev,
+      html,
+      approved: true,
+      includeBackend: true,
+    });
+    await api(proof, null, "GET", 409);
+    assert.equal((await api(proof, { entry: "main.ts" })).buildConfirmed, true);
+    assert.equal((await api(proof)).commitMatchesDeployment, null);
+    await api(proof, null, "DELETE");
+    const alerts = "security/alerts";
+    const w = await api(alerts, {
+      rule: "Supply",
+      target: wallet,
+      minutes: 15,
+      threshold: 0,
+    });
+    const item = alerts + "/" + w.id;
+    assert.equal((await api(item + "/pause", {})).paused, true);
+    assert.equal((await api(item + "/resume", {})).paused, false);
+    assert.deepEqual(await api(item + "/history"), []);
+    await api(item, null, "DELETE");
+    assert.ok((await api("security/policies/outcomes")).matchedMints >= 0);
+
+    process.env.SITE_ORIGIN = initialOrigin;
+    console.log("PASS private Sentinel and reproducible Studio builds");
+  }
   const path = "sites/" + live.id + "/data",
     keyName = "test",
     secret = randomUUID();
@@ -190,6 +229,8 @@ try {
   );
   await api("auth/logout", {});
   await api("auth/session", null, "GET", 401);
+  if (process.env.FEATURE_SENTINEL === "true")
+    await api("security/alerts", null, "GET", 401);
   console.log("Functional checks passed");
   process.exit(0);
 } catch (e) {

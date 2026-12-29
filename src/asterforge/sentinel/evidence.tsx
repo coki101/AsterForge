@@ -195,3 +195,24 @@ export function Bundle({ mint }: { mint: string }) {
     </article>
   );
 }
+export function Outcomes() {
+  const [v, set] = useState<any>();
+  return (
+    <section>
+      <h3>Score follow-up</h3>
+      <button
+        onClick={() =>
+          api("security/policies/outcomes")
+            .then(set)
+            .catch((e) => set(e.message))
+        }
+      >
+        Review historical liquidity by score
+      </button>
+      {v?.matchedMints === 0 && (
+        <p>No comparable follow-ups yet. Scores are heuristic.</p>
+      )}
+      {v && <Data v={v} />}
+    </section>
+  );
+}
