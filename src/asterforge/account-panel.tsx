@@ -176,6 +176,7 @@ export function AccountPanel({ user }: { user: User }) {
         </details>
         <details>
           <summary>Files ({files.length})</summary>
+          <p>Up to 5 MiB per file. Database storage allows 10 MiB per account, subject to shared capacity.</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();

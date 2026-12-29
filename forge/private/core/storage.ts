@@ -82,11 +82,24 @@ export async function upload(c: DB, owner: string, input: unknown) {
     } catch {
       fail(415, "Invalid document");
     }
+  const postgres = env.STORAGE_PROVIDER === "postgres";
+  if (postgres) {
+    await c.query("select pg_advisory_xact_lock(834010)");
+    const usage = await one(c, `select coalesce(sum(bytes),0) as total,
+      coalesce(sum(bytes) filter(where owner=$1),0) as personal
+      from files join file_contents on files.id=file_contents.file_id`, [owner]);
+    if (Number(usage.personal)+bytes.length>10485760 || Number(usage.total)+bytes.length>104857600)
+      fail(413,"Storage quota reached");
+  }
   const f = await one(
     c,
     "insert into files(id,owner,name,mime,bytes,public,original_public) values($1,$2,$3,$4,$5,$6,$6) returning *",
     [randomUUID(), owner, b.name, b.mime, bytes.length, b.public],
   );
+  if (postgres) {
+    await c.query("insert into file_contents(file_id,payload) values($1,$2)",[f.id,bytes]);
+    return f;
+  }
   const s = client(),
     path = location(f);
   if (s)
@@ -122,7 +135,8 @@ export async function download(
 ) {
   const f = await one(c, "select * from files where id=$1", [id.parse(key)]);
   const path = location(f),
-    s = client(),
+    stored = (await c.query("select 1 from file_contents where file_id=$1",[key])).rowCount,
+    s = stored ? undefined : client(),
     expires = Number(query.get("expires"));
   const signed =
     expires > Date.now() && query.get("sig") === sign(key, expires);
@@ -134,7 +148,7 @@ export async function download(
     );
     await c.query("delete from files where id=$1", [key]);
     if (s) await s.send(new DeleteObjectCommand(path));
-    else await rm(resolve(root, path.Key), { force: true });
+    else if (!stored) await rm(resolve(root, path.Key), { force: true });
     return { deleted: key };
   }
   if (!f.public && f.owner !== owner && !signed) fail(403);
@@ -144,6 +158,8 @@ export async function download(
         expiresIn: 120,
       }),
     };
+  if (signed && stored)
+    return (await one(c,"select payload from file_contents where file_id=$1",[key])).payload;
   if (signed) return await readFile(resolve(root, path.Key));
   const until = Date.now() + 120000;
   return {

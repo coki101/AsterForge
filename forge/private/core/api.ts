@@ -33,7 +33,7 @@ export function api(db: Pool | null, site: string) {
     if (!db) return false;
     if (!readiness || Date.now() >= expires) {
       expires = Date.now()+60000;
-      readiness = db.query("select count(*)=6 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql')")
+      readiness = db.query("select count(*)=7 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql')")
         .then(result=>result.rows[0]?.ready===true)
         .catch(()=>false);
     }

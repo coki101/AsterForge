@@ -16,3 +16,5 @@ En forge/private, db:generate desde la raíz con un nombre crea el siguiente arc
 - 008 vincula alertas con registros de precio. Hasta diez activas por cuenta. El monitor evalúa lotes y cierra las alertas disparadas.
 - 009 separa el prefijo físico del objeto de su visibilidad actual y asigna identificadores de moderación. El bucket debe ser privado en ambos prefijos. La API puede emitir enlaces temporales de dos minutos.
 - models.ts define validadores de dominio para todos los tipos de records. domain.append valida el cuerpo antes de generar la revisión. Los validadores no acreditan operaciones on-chain.
+
+010-file-contents.sql añade almacenamiento binario transaccional para STORAGE_PROVIDER=postgres, con borrado en cascada desde los metadatos. Límites iniciales de 5 MiB por archivo, 10 MiB por usuario y 100 MiB en total. S3/R2 sigue disponible para escalar. No cambiar el proveedor de objetos externos sin migrar esos objetos. Las descargas de PostgreSQL siguen disponibles al habilitar S3.

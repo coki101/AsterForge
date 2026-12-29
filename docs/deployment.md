@@ -2,7 +2,7 @@
 
 Fuente canónica en coki101/AsterForge, rama main. Servicio web existente asterforge, srv-dco6l1vlk1mc73dv1b50, https://asterforge.onrender.com/. Sin Actions ni servicios paralelos.
 
-Render tiene publicación automática por commit en feature/asterforge-design-system. Hasta cambiar Branch a main en el panel autenticado, avanzar esa referencia solo al mismo commit integrado en main, sin reescribir historial. Verificar después la rama, el commit live y la disponibilidad de / y /api/v1/system. El estado live no sustituye la validación funcional.
+Render publica automáticamente con cada commit de main. La rama feature/asterforge-design-system deja de ser un destino de publicación. Verificar después la rama, el commit live y la disponibilidad de / y /api/v1/system. El estado live no sustituye la validación funcional.
 
 El comando de compilación es `npm ci --include=dev --ignore-scripts && npm run build`. Incluye dependencias privadas. El arranque existente es `node scripts/static-server.mjs --host 0.0.0.0 --port "$PORT" --dir build --disable-telemetry --reject-prefix /api --reject-prefix /server_info`. La ruta v1 se procesa antes del bloqueo genérico.
 
