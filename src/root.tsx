@@ -349,6 +349,8 @@ const ASTERFORGE_STANDALONE_ROUTE_IDS = new Set([
   "routes/asterforge-core",
   "routes/asterforge-forge",
   "routes/development",
+  "routes/security",
+  "routes/report",
   "routes/asterforge-redirect",
   "routes/asterforge-design-system",
   "routes/asterforge-app-layout",
