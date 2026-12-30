@@ -96,6 +96,8 @@ export async function publicTrading(
       (q.get("q") || "").trim().slice(0, 64),
     );
   const { pair, ...m } = await marketOne(key || SOL);
+  if (["analysis", "order-flow", "accumulation"].includes(part))
+    return (await import("./flow.ts")).inspect(db, m, q.get("frame") || "1m");
   if (part === "indicators" || part === "structure") {
     const feed = await (
       await import("./prices.ts")

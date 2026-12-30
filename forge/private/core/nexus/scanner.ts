@@ -1,3 +1,4 @@
+import { inspect } from "./flow.ts";
 import { z } from "zod";
 import type { Pool } from "pg";
 import { address } from "../auth.ts";
@@ -99,6 +100,10 @@ export async function privateTrading(
       .max(max)
       .parse(b.pins || [])
       .filter((k) => s.active.includes(k));
+    s.watch = z
+      .array(address)
+      .max(25)
+      .parse(b.watch || []);
     s.auto = b.auto ?? process.env.NEXUS_AUTO_ROTATION !== "false";
     s.enabled = true;
     s.rows = {};
@@ -158,6 +163,20 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
     if (points.length >= 4 && points.every((p: any) => p.price === row.price)) {
       row.status = "STALE";
       row.reason = "Unchanged feed — verify trades";
+    }
+    try {
+      const x = await inspect(db, m, "1m", s.windowSeconds, points, s.watch);
+      row.score = x.flow?.score ?? null;
+      row.previous = prev?.score ?? null;
+      row.reason = x.flow?.status || "Missing trades";
+      row.tracked = x.flow?.selected ?? null;
+      row.ta = x.ta;
+      row.volume = x.flow?.buy != null ? x.flow.buy + x.flow.sell : null;
+      row.delta = x.flow?.delta ?? null;
+      if (row.status !== "STALE")
+        row.status = x.flow?.stale ? "STALE" : "WATCHING";
+    } catch {
+      row.reason = "Feed delayed";
     }
     s.rows[mint] = row;
   }
