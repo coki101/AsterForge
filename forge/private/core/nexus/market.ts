@@ -96,6 +96,23 @@ export async function publicTrading(
       (q.get("q") || "").trim().slice(0, 64),
     );
   const { pair, ...m } = await marketOne(key || SOL);
+  if (part === "decision") {
+    const cfg = await import("./decision.ts");
+    const x = await (
+      await import("./flow.ts")
+    ).inspect(db, m, q.get("frame") || "1m");
+    const a = await (await import("./risk.ts")).latest(db, m.mint);
+    return {
+      ...x,
+      market: m,
+      signal: cfg.decision(
+        cfg.strategy.parse({ name: q.get("strategy") || "ALPHA" }),
+        m,
+        x,
+        a,
+      ),
+    };
+  }
   if (["analysis", "order-flow", "accumulation"].includes(part))
     return (await import("./flow.ts")).inspect(db, m, q.get("frame") || "1m");
   if (part === "indicators" || part === "structure") {

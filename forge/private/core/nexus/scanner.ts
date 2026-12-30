@@ -1,3 +1,4 @@
+import { strategy, decision } from "./decision.ts";
 import { limits, latest, blocked } from "./risk.ts";
 import { inspect } from "./flow.ts";
 import { z } from "zod";
@@ -72,6 +73,16 @@ export async function privateTrading(
     "select state from nexus_profiles where owner=$1 for update",
     [owner],
   );
+  s.strategy ??= strategy.parse({});
+  s.version ??= 1;
+  if (kind === "strategies" && method === "POST") {
+    s.strategy = strategy.parse(b);
+    s.version++;
+    await log(c, owner, kind, { version: s.version, ...s.strategy });
+    await save(c, owner, s);
+    return s;
+  }
+  if (kind === "signals" && method !== "GET") fail();
   s.limits ??= limits.parse({});
   if (kind === "risk" && method === "POST") {
     if (action === "emergency-stop") s.halted = b.halted !== false;
@@ -86,7 +97,7 @@ export async function privateTrading(
     return s;
   }
   if (method === "GET") {
-    if (action === "history")
+    if (kind === "signals" || action === "history" || action === "versions")
       return (
         await c.query(
           "select * from nexus_log where owner=$1 and kind=$2 order by created desc limit 100",
@@ -138,6 +149,9 @@ export async function privateTrading(
   return s;
 }
 async function scan(db: Pool, { owner, state: s, revision }: any) {
+  s.strategy ??= strategy.parse({});
+  s.version ??= 1;
+  let refresh = true;
   const markets = await pairs(s.active).catch(() => []);
   const now = Date.now();
   for (const mint of s.active) {
@@ -178,8 +192,30 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
       row.status = "STALE";
       row.reason = "Unchanged feed — verify trades";
     }
+    let a = await latest(db, mint);
+    if (
+      refresh &&
+      process.env.FEATURE_SENTINEL === "true" &&
+      (!a || Date.parse(a.expiresAt) <= Date.now())
+    ) {
+      refresh = false;
+      a = await (
+        await import("../sentinel/api.ts")
+      )
+        .analyze(db, mint)
+        .then((r) => r.assessment)
+        .catch(() => null);
+    }
     try {
-      const x = await inspect(db, m, "1m", s.windowSeconds, points, s.watch);
+      const x = await inspect(
+        db,
+        m,
+        s.strategy.name === "SWING" ? "1h" : "1m",
+        s.windowSeconds,
+        points,
+        s.watch,
+      );
+      row.signal = decision(s.strategy, m, x, a, s.version);
       row.score = x.flow?.score ?? null;
       row.previous = prev?.score ?? null;
       row.reason = x.flow?.status || "Missing trades";
@@ -192,11 +228,18 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
     } catch {
       row.reason = "Feed delayed";
     }
-    const a = await latest(db, mint);
+
     row.reportId = a?.reportId;
     row.veto = blocked(a, mint);
     if (row.veto && a && Date.parse(a.expiresAt) > Date.now())
       row.status = "BLOCKED";
+    if (row.status === "WATCHING" && row.signal?.state === "BUY_SETUP")
+      row.status = "QUALIFIED";
+    row.changed =
+      row.signal &&
+      (row.signal.state !== prev?.signal?.state ||
+        row.signal.version !== prev?.signal?.version ||
+        row.signal.state === "BUY_SETUP");
     s.rows[mint] = row;
   }
   s.updated = Date.now();
@@ -216,6 +259,14 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
       [owner, s, revision],
     );
     if (!result.rowCount) return;
+    for (const row of Object.values<any>(s.rows))
+      if (row.changed) {
+        await log(c, owner, "signals", row.signal);
+        await emit(c, owner, "nexus.signal.created", {
+          mint: row.mint,
+          state: row.signal.state,
+        });
+      }
     if (s.rotation?.at >= now) await log(c, owner, "scanner", s.rotation);
     await emit(c, owner, "nexus.scanner.updated", {
       at: s.updated,
