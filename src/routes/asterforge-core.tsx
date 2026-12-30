@@ -1,3 +1,4 @@
+const Terminal = lazy(()=>import("../asterforge/nexus/terminal"));
 const Security = lazy(()=>import("../asterforge/sentinel/security"));
 import { lazy, Suspense } from "react";
 const Development = lazy(() => import("../asterforge/development/workbench"));
@@ -60,7 +61,7 @@ export default function Console() {
       ? "studio"
       : section === "forge"
         ? "forge"
-        : section==="security" || location.pathname.startsWith("/report/") ? "security" : params.section || "home";
+        : section==="trading"?"trading": section==="security" || location.pathname.startsWith("/report/") ? "security" : params.section || "home";
   const [menu, setMenu] = useState(false),
     [fold, setFold] = useState(false);
   const [system, setSystem] = useState<System | null>(),
@@ -172,7 +173,7 @@ export default function Console() {
               </div>
             </section>
           )}
-        {page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
+        {page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
           <Suspense fallback={<p>Loading Studio…</p>}>
             <Development />
           </Suspense>

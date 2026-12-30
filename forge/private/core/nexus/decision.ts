@@ -82,7 +82,7 @@ export function decision(cfg: any, m: any, x: any, a: any, version = 1) {
   const stop = t?.atr && t.support ? Math.min(t.support, price - t.atr) : null;
   const state = veto
     ? "BLOCKED"
-    : missing || !(stop > 0)
+    : missing || !stop || stop < 0
       ? "INSUFFICIENT_DATA"
       : price < t.support
         ? "INVALIDATED"
@@ -110,7 +110,7 @@ export function decision(cfg: any, m: any, x: any, a: any, version = 1) {
           : "Waiting for confirmation or structure change"),
     stop,
     confirmation: t?.resistance ?? null,
-    target: stop > 0 ? price + 2 * (price - stop) : null,
+    target: stop && stop > 0 ? price + 2 * (price - stop) : null,
     liquidity: m.liquidityUsd,
     assessment: a,
     score: f?.score ?? null,

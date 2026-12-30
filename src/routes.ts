@@ -11,6 +11,7 @@ export default [
   index("routes/asterforge-public.tsx"),
 
   route("app/studio/*","routes/development.tsx"),
+  route("app/trading/*","routes/trading.tsx"),
   route("app/security/*","routes/security.tsx"),
   route("report/*","routes/report.tsx"),
   route("app/forge/*", "routes/asterforge-forge.tsx"),
