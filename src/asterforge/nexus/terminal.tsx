@@ -1,3 +1,4 @@
+import { Battle, Replay } from "./research";
 import Portfolio from "./portfolio";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
@@ -186,17 +187,23 @@ export default function Terminal() {
       <div className="nxrow">
         <strong>NEXUS</strong>
         <small>Solana Mainnet · Read only</small>
-        {["terminal", "discover", "scanner", "strategies", "portfolio"].map(
-          (k) => (
-            <Link
-              className={"tab " + (tab === k ? "on" : "")}
-              key={k}
-              to={"/app/trading/" + k + "?mint=" + encodeURIComponent(mint)}
-            >
-              {k.toUpperCase()}
-            </Link>
-          ),
-        )}
+        {[
+          "terminal",
+          "discover",
+          "scanner",
+          "strategies",
+          "portfolio",
+          "backtesting",
+          "battle",
+        ].map((k) => (
+          <Link
+            className={"tab " + (tab === k ? "on" : "")}
+            key={k}
+            to={"/app/trading/" + k + "?mint=" + encodeURIComponent(mint)}
+          >
+            {k.toUpperCase()}
+          </Link>
+        ))}
       </div>
       <form
         onSubmit={(e) => {
@@ -408,6 +415,10 @@ export default function Terminal() {
       )}
       {tab === "portfolio" && state && (
         <Portfolio key={user?.id} s={state} mint={mint} post={post} run={run} />
+      )}
+      {tab === "battle" && <Battle />}
+      {tab === "backtesting" && state && (
+        <Replay key={user?.id} s={state} data={data} run={run} />
       )}
       <div className="nxgrid">
         <article>

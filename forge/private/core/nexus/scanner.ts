@@ -85,6 +85,11 @@ export async function privateTrading(
   }
   if (kind === "signals" && method !== "GET") fail();
   s.limits ??= limits.parse({});
+  if (kind === "backtests" && method === "POST") {
+    const result = await (await import("./replay.ts")).replay(c, owner, b);
+    await log(c, owner, kind, result);
+    return result;
+  }
   if (kind === "paper" && method === "POST") {
     if (!paperEnabled()) fail(403);
     if (action === "reset" && b.confirm === true) {

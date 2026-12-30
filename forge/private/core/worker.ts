@@ -471,7 +471,8 @@ if(enabled("nexus")){
  setInterval(async()=>{
  if(scanning)return
  scanning=true
- try{await (await import("./nexus/scanner.ts")).scanDue(db)}
+ try{await (await import("./nexus/scanner.ts")).scanDue(db);
+ await (await import("./nexus/battle.ts")).round(db)}
  catch{console.warn("NEXUS delayed")}
  finally{scanning=false}
  },15000).unref()

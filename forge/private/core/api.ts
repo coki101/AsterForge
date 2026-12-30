@@ -236,6 +236,7 @@ export function api(db: Pool | null, site: string) {
         if (!res.headersSent) return send(result);
         return;
       }
+      if(method==="GET"&&path==="trading/battles"&&features().nexus)return send(await (await import("./nexus/battle.ts")).leaderboard(db,q))
       if(method==="GET" && /^trading\/(markets|discover)(\/|$)/.test(path)){
         if(!features().nexus)fail(503);
         limit("market",120);
@@ -270,7 +271,7 @@ export function api(db: Pool | null, site: string) {
           fail(401, "Session changed");
         limit(u.id, 120);
         if(path==="trading/quotes"&&method==="POST"&&features().nexus){limit("quote:"+u.id,12);return (await import("./nexus/quotes.ts")).indicative(b)}
-        if(/^trading\/(scanner|risk|strategies|signals|paper)(\/|$)/.test(path)){if(!features().nexus)fail(503);return (await import("./nexus/scanner.ts")).privateTrading(c,u.id,path,method,b)}
+        if(/^trading\/(scanner|risk|strategies|signals|paper|backtests)(\/|$)/.test(path)){if(!features().nexus)fail(503);return (await import("./nexus/scanner.ts")).privateTrading(c,u.id,path,method,b)}
         if (/^security\/(verification|watchlists|alerts)(\/|$)/.test(path)){
           if(env.FEATURE_SENTINEL!=="true") fail(503);
           limit("security:"+u.id,30);
