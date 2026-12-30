@@ -269,6 +269,7 @@ export function api(db: Pool | null, site: string) {
         if (req.headers["x-aster-user"] && req.headers["x-aster-user"] !== u.id)
           fail(401, "Session changed");
         limit(u.id, 120);
+        if(/^trading\/scanner(\/|$)/.test(path)){if(!features().nexus)fail(503);return (await import("./nexus/scanner.ts")).privateTrading(c,u.id,path,method,b)}
         if (/^security\/(verification|watchlists|alerts)(\/|$)/.test(path)){
           if(env.FEATURE_SENTINEL!=="true") fail(503);
           limit("security:"+u.id,30);

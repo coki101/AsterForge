@@ -465,3 +465,14 @@ if (env.WORKER_MODE === "embedded") {
       await db.end();
     });
 }
+
+if(enabled("nexus")){
+ let scanning=false
+ setInterval(async()=>{
+ if(scanning)return
+ scanning=true
+ try{await (await import("./nexus/scanner.ts")).scanDue(db)}
+ catch{console.warn("NEXUS delayed")}
+ finally{scanning=false}
+ },15000).unref()
+}
