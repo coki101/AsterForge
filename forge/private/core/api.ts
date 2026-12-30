@@ -35,7 +35,7 @@ export function api(db: Pool | null, site: string) {
       expires = Date.now() + 60000;
       readiness = db
         .query(
-          "select count(*)=14 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql','015-sentinel.sql','016-monitor.sql','017-nexus.sql')",
+          "select count(*)=15 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql','015-sentinel.sql','016-monitor.sql','017-nexus.sql','018-genesis.sql')",
         )
         .then((result) => result.rows[0]?.ready === true)
         .catch(() => false);
@@ -242,6 +242,20 @@ export function api(db: Pool | null, site: string) {
         if(!features().nexus)fail(503);
         limit("market",120);
         return send(await (await import("./nexus/market.ts")).publicTrading(path,q,db));
+      }
+      if(path.startsWith("launchpad/")&&!["launchpad/allocations","launchpad/liquidity"].includes(path)){
+        if(!features().genesis)fail(503)
+        const g=await import("./genesis/api.ts")
+        if((method==="GET"&&/^launchpad\/(discover|launches|token)(\/|$)/.test(path))||(method==="POST"&&/^launchpad\/(curves|fees|tokenomics)(\/|$)/.test(path))){
+          limit("genesis:public",120)
+          return send(await tx(db,c=>g.visible(c,path,q,b)))
+        }
+        return send(await tx(db,async c=>{
+          const u=await session(c,token)
+          if(req.headers["x-aster-user"]&&req.headers["x-aster-user"]!==u.id)fail(401)
+          limit("genesis:"+u.id,60)
+          return g.change(c,u,path,method,b)
+        }))
       }
       let next: string | undefined;
       const value = await tx(db, async (c) => {
