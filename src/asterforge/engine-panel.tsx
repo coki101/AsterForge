@@ -99,11 +99,6 @@ const tools: Record<string, Tool[]> = {
   ],
   genesis: [
     {
-      label: "Prepare DBC pool · Devnet",
-      path: "launchpad",
-      fields: ["mint", "config", "name", "symbol", "uri"],
-    },
-    {
       label: "Monitor DBC pool",
       path: "launchpad",
       fields: ["pool", "network"],

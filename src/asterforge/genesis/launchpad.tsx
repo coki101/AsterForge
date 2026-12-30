@@ -298,6 +298,12 @@ function Workspace() {
           ) && tab("Moderation", "/admin")}
         </div>
       </section>
+      {!edit && !single && (
+        <details>
+          <summary>External Meteora pool · Read only</summary>
+          <PoolReader act={act} />
+        </details>
+      )}
       {!user && <p>Sign in with Phantom to save drafts or participate.</p>}
       <div role="status">{busy ? "Connecting…" : notice}</div>
       {edit ? (
@@ -455,6 +461,12 @@ function Workspace() {
                     </Link>
                   )}
                   {valid && pretty(r.blockers)}
+                  {row?.proof && (
+                    <details>
+                      <summary>Last SENTINEL project review</summary>
+                      {pretty(row.proof)}
+                    </details>
+                  )}
                   {row &&
                     act("Check saved plan", async () =>
                       output(
@@ -480,7 +492,7 @@ function Workspace() {
                         !confirm("Make launch details and your wallet public?")
                       )
                         return;
-                      const x = await save();
+                      const x = row?.chain ? row : await save();
                       assign(
                         await request("drafts/" + x.id + "/publish", {
                           revision: x.revision,
@@ -512,7 +524,15 @@ function Workspace() {
                       )}
                     </>
                   )}
-                  {row && <Chain row={row} act={act} output={output} />}
+                  {row && (
+                    <Chain
+                      row={row}
+                      act={act}
+                      output={output}
+                      assign={assign}
+                      dirty={JSON.stringify(p) !== JSON.stringify(row.draft)}
+                    />
+                  )}
                 </>
               )}
               {r?.error && <p role="alert">{r.error}</p>}
@@ -560,6 +580,23 @@ function Workspace() {
                   Community ↗
                 </a>
               )}
+              {row.assessment && (
+                <details>
+                  <summary>SENTINEL · Latest stored assessment</summary>
+                  {pretty(row.assessment)}
+                </details>
+              )}
+              {row.chain?.network === "mainnet-beta" &&
+                act("Read NEXUS market", async () =>
+                  output(
+                    await api(
+                      "trading/handoff?origin=genesis&mint=" +
+                        row.chain.mint +
+                        "&pool=" +
+                        (row.chain.graduatedPool || row.chain.pool),
+                    ),
+                  ),
+                )}
               {row.chain ? (
                 pretty(row.chain)
               ) : (
@@ -704,6 +741,141 @@ function Workspace() {
     </div>
   );
 }
-function Chain({ row }: any) {
-  return <p>Devnet preparation · {row.chain?.state || "No confirmed pool"}</p>;
+function PoolReader({ act }: any) {
+  const [pool, input] = useState(""),
+    [network, select] = useState("mainnet-beta"),
+    [data, set] = useState<any>();
+  return (
+    <section>
+      <label>
+        Cluster
+        <select
+          value={network}
+          onChange={(e) => {
+            select(e.target.value);
+            set(null);
+          }}
+        >
+          <option>mainnet-beta</option>
+          <option>devnet</option>
+        </select>
+      </label>
+      <input
+        placeholder="DBC pool address"
+        value={pool}
+        onChange={(e) => {
+          input(e.target.value);
+          set(null);
+        }}
+      />
+      {act("Read pool, liquidity and fees", async () =>
+        set(
+          await request(
+            "pools?network=" +
+              network +
+              "&pool=" +
+              encodeURIComponent(pool.trim()),
+          ),
+        ),
+      )}
+      {data && (
+        <>
+          <progress max="10000" value={data.progressBps || 0} />
+          {pretty(data)}
+        </>
+      )}
+    </section>
+  );
+}
+function Chain({ row, act, output, assign, dirty }: any) {
+  const [b, set] = useState<any>({ network: "devnet" });
+  const input = (key: string, label: string) => (
+    <label>
+      {label}
+      <input
+        value={b[key] || ""}
+        onChange={(e) => set({ ...b, [key]: e.target.value.trim() })}
+      />
+    </label>
+  );
+  const call = (op: string, stage?: string) => async () => {
+    const path = "drafts/" + row.id;
+    const data = await request(path + "/" + op, {
+      ...b,
+      revision: row.revision,
+      stage,
+    });
+    if (op !== "prepare") assign(await request(path));
+    output(data);
+  };
+  return (
+    <details>
+      <summary>Devnet instructions and recovery</summary>
+      <p>
+        Only public keys and confirmed transaction signatures. Never enter
+        private keys. Preparation requires the configured HELIOS authority. No
+        signing or broadcast.
+      </p>
+      {dirty && <p>Save changes first.</p>}
+      {!row.chain ? (
+        <>
+          <label>
+            Network
+            <select
+              value={b.network}
+              onChange={(e) => set({ network: e.target.value })}
+            >
+              <option>devnet</option>
+              <option value="mainnet-beta">Mainnet · Verify only</option>
+            </select>
+          </label>
+          {b.network === "devnet" && (
+            <>
+              {input("config", "New DBC config public key")}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={!!b.acceptRounding}
+                  onChange={(e) =>
+                    set({ ...b, acceptRounding: e.target.checked })
+                  }
+                />
+                I reviewed the SDK allocations and rounding.
+              </label>
+              {act(
+                "Prepare unsigned config",
+                call("prepare", "config"),
+                dirty || !b.acceptRounding,
+              )}
+              {input("configSignature", "Finalized config signature")}
+              {input("mint", "Fresh SPL mint public key")}
+              {act(
+                "Prepare unsigned pool",
+                call("prepare", "pool"),
+                dirty || !b.acceptRounding,
+              )}
+            </>
+          )}
+          {input("pool", "Existing DBC pool")}
+          {input("signature", "Finalized creation signature")}
+          {act(
+            "Link verified pool and unpublish for review",
+            call("reconcile"),
+            dirty || !b.signature || !b.pool,
+          )}
+        </>
+      ) : (
+        <>
+          {pretty(row.chain)}
+          {act("Refresh pool and fees", call("reconcile"))}
+          {input("signature", "Finalized leftover withdrawal signature")}
+          {act(
+            "Verify HELIOS deposit",
+            call("verify"),
+            !row.chain.graduatedPool || !b.signature,
+          )}
+        </>
+      )}
+    </details>
+  );
 }

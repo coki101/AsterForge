@@ -35,6 +35,14 @@ export async function visible(c: DB, path: string, q: URLSearchParams, b: any) {
       [area === "token" ? address.parse(key) : uuid.parse(key)],
     );
     const plan = row.plan;
+    if (row.chain?.network === "mainnet-beta") {
+      row.assessment = (
+        await c.query(
+          "select data->'assessment' as a from sentinel_reports where mint=$1 order by observed desc limit 1",
+          [row.chain.mint],
+        )
+      ).rows[0]?.a;
+    }
     if (op === "metadata")
       return {
         name: plan.name,
@@ -101,6 +109,18 @@ export async function change(
   const [, area, key, op] = path.split("/"),
     get = method === "GET";
   const uid = u.id;
+  if (
+    ![
+      "sources",
+      "admin",
+      "drafts",
+      "launches",
+      "reserves",
+      "creator",
+      "community",
+    ].includes(area)
+  )
+    fail(404);
   if (get && area === "sources")
     return (
       await c.query(
@@ -116,7 +136,10 @@ export async function change(
       )
     ).rows;
   }
-  if (get && !key)
+  if (
+    get &&
+    ((!key && area === "drafts") || (area === "creator" && key === "launches"))
+  )
     return (
       await c.query(
         "select id,revision,draft,published_at,chain,updated,(select count(*) from genesis_social where launch=l.id and kind='waitlist') interested from genesis_launches l where owner=$1 order by updated desc limit 100",
@@ -124,6 +147,7 @@ export async function change(
       )
     ).rows;
   const id = key ? uuid.parse(key) : undefined;
+  if (!id && area !== "drafts") fail(404);
   if (!get && id && area === "admin") {
     requireRole(u, "Moderator");
     const action = z
@@ -196,12 +220,31 @@ export async function change(
           await c.query("select * from genesis_receipts where launch=$1", [id])
         ).rows,
       };
-    return { ...row, review: review(row.draft) };
+    const proof = row.project
+      ? (
+          await c.query(
+            "select checked,evidence from sentinel_proofs where project=$1",
+            [row.project],
+          )
+        ).rows[0]
+      : null;
+    return { ...row, proof, review: review(row.draft) };
   }
   if (method !== "POST") fail(405);
   if (row && op === "validate") return review(row.draft);
   if (row && op !== "duplicate" && b.revision !== row.revision)
     fail(409, "Reload latest revision");
+  if (row && ["prepare", "reconcile", "verify"].includes(op)) {
+    if (
+      op === "prepare" &&
+      process.env.GENESIS_ENABLE_DEVNET_PREPARATION !== "true"
+    )
+      fail(
+        409,
+        "Devnet preparation locked until HELIOS configuration is approved",
+      );
+    return (await import("./chain.ts")).operation(c, row, u.wallet, op, b);
+  }
   if (row && ["publish", "withdraw"].includes(op)) {
     const p = row.draft;
     if (

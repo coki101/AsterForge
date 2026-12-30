@@ -584,10 +584,8 @@ export async function engines(
     case "POST launchpad/liquidity":
       return liquidity(u.wallet, b);
     case "POST launchpad": {
-      const result = await genesis(u.wallet, b);
-      if ("launch" in result && result.launch)
-        await save("launches", result.launch.mint, result.launch);
-      return result;
+      if (!b.pool) fail(409,"Use a reviewed launch draft");
+      return genesis(u.wallet,b);
     }
     case "GET staking":
       return stakes(u.wallet, "devnet", address.parse(q.get("pool")));

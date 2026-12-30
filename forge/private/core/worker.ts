@@ -365,6 +365,7 @@ if (env.WORKER_MODE === "embedded") {
         await maintenance();
         if (studioReady()) await studio(db);
         if (enabled("nexus")) await monitor(db);
+        if (enabled("genesis") && env.FEATURE_LAUNCHPAD!=="false") await (await import("./genesis/chain.ts")).sync(db);
       }
     } catch (error) {
       console.error(

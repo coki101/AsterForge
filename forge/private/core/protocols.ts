@@ -15,7 +15,7 @@ const raw = z
   .string()
   .regex(/^[1-9]\d{0,19}$/)
   .refine((n) => BigInt(n) < 2n ** 64n);
-async function unsigned(c: Connection, owner: PublicKey, tx: Transaction) {
+export async function unsigned(c: Connection, owner: PublicKey, tx: Transaction) {
   // Reject misconfigured RPC endpoints even when the network label is devnet.
   if (
     (await c.getGenesisHash()) !==

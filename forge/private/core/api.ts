@@ -244,7 +244,11 @@ export function api(db: Pool | null, site: string) {
         return send(await (await import("./nexus/market.ts")).publicTrading(path,q,db));
       }
       if(path.startsWith("launchpad/")&&!["launchpad/allocations","launchpad/liquidity"].includes(path)){
-        if(!features().genesis)fail(503)
+        if(!features().genesis||env.FEATURE_LAUNCHPAD==="false")fail(503)
+        if(method==="GET"&&path==="launchpad/pools"){
+          limit("genesis:pools",20)
+          return send(await (await import("./genesis/chain.ts")).inspect(Object.fromEntries(q)))
+        }
         const g=await import("./genesis/api.ts")
         if((method==="GET"&&/^launchpad\/(discover|launches|token)(\/|$)/.test(path))||(method==="POST"&&/^launchpad\/(curves|fees|tokenomics)(\/|$)/.test(path))){
           limit("genesis:public",120)
@@ -315,7 +319,7 @@ export function api(db: Pool | null, site: string) {
           ? 400
           : ["23503", "23505", "23514"].includes(e.code)
             ? 409
-            : [400, 401, 403, 404, 409, 413, 415, 429, 501, 503].includes(
+            : [400, 401, 403, 404, 409, 422, 413, 415, 429, 501, 503].includes(
                   e.status,
                 )
               ? e.status
@@ -327,7 +331,7 @@ export function api(db: Pool | null, site: string) {
             e instanceof ZodError
               ? "Invalid request"
               : status === 409
-                ? "Resource conflict"
+                ? (req.url?.startsWith("/api/v1/launchpad/") && e.status===409 ? e.message : "Resource conflict")
                 : status === 503
                   ? "Service unavailable"
                   : e.message,
