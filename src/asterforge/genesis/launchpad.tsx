@@ -1,0 +1,709 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { api, useSession } from "../core-client";
+import "./styles.css";
+const root = "/app/launchpad",
+  initial = {
+    name: "",
+    symbol: "",
+    description: "",
+    website: "",
+    image: "",
+    community: "",
+    uri: "",
+    supply: "1000000000",
+    decimals: 6,
+    team: 5,
+    migration: 20,
+    periods: 10,
+    cliff: 90,
+    target: 100,
+    fee: 100,
+  };
+const steps = [
+  "Identity",
+  "Token",
+  "Tokenomics",
+  "Curve",
+  "Security",
+  "Review",
+];
+const request = (path: string, data?: any) =>
+  api<any>("launchpad/" + path, data ? "POST" : "GET", data);
+const pretty = (x: any) => <pre>{JSON.stringify(x, null, 2)}</pre>;
+function amount(v: string, d: number) {
+  const s = v.padStart(d + 1, "0");
+  return (
+    BigInt(s.slice(0, -d)).toLocaleString("en-US") +
+    ("." + s.slice(-d)).replace(/0+$/, "").replace(/\.$/, "")
+  );
+}
+function Economics({ p, r }: { p: any; r: any }) {
+  if (!r) return null;
+  const prices = r.model?.prices.map(Number),
+    last = prices?.[20],
+    m = r.model;
+  return (
+    <section>
+      <h3>Fixed supply · {amount(r.total, p.decimals)}</h3>
+      <div className="gx-row">
+        <div
+          className="gx-pie"
+          style={{
+            background:
+              "conic-gradient(#a58aff 0 " +
+              (90 - p.team - p.migration) +
+              "%, #65cdff 0 " +
+              (90 - p.team) +
+              "%,#ffb958 0 90%,#53e4ba 0)",
+          }}
+        />
+        <div>
+          {Object.entries(r.allocations).map(([k, v], i) => (
+            <p
+              key={k}
+              style={{ color: ["#a58aff", "#65cdff", "#ffb958", "#53e4ba"][i] }}
+            >
+              {k.toUpperCase()} ·{" "}
+              {[90 - p.team - p.migration, p.migration, p.team, 10][i]}% ·{" "}
+              {amount(String(v), p.decimals)}
+            </p>
+          ))}
+        </div>
+      </div>
+      {m && (
+        <>
+          <h3>DBC → DAMM v2 · {p.target} SOL</h3>
+          <svg
+            viewBox="0 0 440 118"
+            role="img"
+            aria-label="SOL price by quote reserve"
+          >
+            <path stroke="#514d70" d="M5 5V110H435" fill="none" />
+            <polyline
+              fill="none"
+              stroke="#ad98ff"
+              strokeWidth="3"
+              points={prices
+                .map(
+                  (n: number, i: number) =>
+                    5 + i * 21.5 + "," + (110 - (103 * n) / last),
+                )
+                .join(" ")}
+            />
+          </svg>
+          <p>
+            Start {(prices[0] / 1e21).toPrecision(5)} →{" "}
+            {(last / 1e21).toPrecision(5)} SOL per token · Initial FDV{" "}
+            {((prices[0] * Number(p.supply)) / 1e21).toPrecision(5)} SOL
+          </p>
+          <p>
+            SDK curve {amount(m.soldRaw, p.decimals)} · Migration{" "}
+            {amount(m.migrationRaw, p.decimals)} · Before fees{" "}
+            {amount(m.residualBeforeFeesRaw, p.decimals)}
+          </p>
+          {!m.matched && (
+            <p>
+              Protocol rounding differs from the target allocation. Official
+              launch blocked.
+            </p>
+          )}
+        </>
+      )}
+      {r.warning && <p>{r.warning}</p>}
+      <strong>HELIOS · 10% planned · Receipt unverified</strong>
+      <details>
+        <summary>Team vesting after migration</summary>
+        {r.vesting.length
+          ? r.vesting.map((v: any) => (
+              <p key={v.daysAfterMigration}>
+                Day {v.daysAfterMigration} · {amount(v.raw, p.decimals)}
+              </p>
+            ))
+          : "No team allocation"}
+      </details>
+    </section>
+  );
+}
+export default function Launchpad() {
+  const { pathname, search } = useLocation(),
+    user = useSession();
+  return <Workspace key={pathname + search + user?.id} />;
+}
+function Workspace() {
+  const user = useSession(),
+    loc = useLocation(),
+    nav = useNavigate(),
+    query = new URLSearchParams(loc.search);
+  const page = loc.pathname.split("/")[3] || "",
+    publicPath = /^\/(launch|token)\//.test(loc.pathname);
+  const edit = ["create", "advanced"].includes(page),
+    mine = ["drafts", "creator", "my"].includes(page),
+    single = publicPath || page.length === 36;
+  const [p, set] = useState<any>(initial),
+    [r, result] = useState<any>(),
+    [row, load] = useState<any>(),
+    [list, show] = useState<any[]>([]),
+    [sources, source] = useState<any[]>([]),
+    [notice, msg] = useState(""),
+    [busy, wait] = useState(false),
+    [step, go] = useState(0),
+    [out, output] = useState<any>(),
+    [text, write] = useState(""),
+    [thread, open] = useState(""),
+    [refresh, reload] = useState(0),
+    [history, historySet] = useState<any[]>([]);
+  const run = async (fn: () => Promise<any>) => {
+    msg("");
+    wait(true);
+    try {
+      await fn();
+    } catch (e: any) {
+      msg(e.message);
+    } finally {
+      wait(false);
+    }
+  };
+  function assign(x: any) {
+    load(x);
+    set(x.draft);
+  }
+  function patch(x: any) {
+    set({ ...p, ...x });
+    result(null);
+    output(null);
+  }
+  useEffect(() => {
+    void run(async () => {
+      if (edit) {
+        if (user) {
+          const all = await request("sources");
+          source(all);
+          const project = all.find((x: any) => x.id === query.get("project"));
+          if (project)
+            patch({
+              project: project.id,
+              name: project.title.slice(0, 32),
+              description: project.description || "",
+            });
+        }
+        if (query.get("id"))
+          assign(
+            await request("drafts/" + encodeURIComponent(query.get("id")!)),
+          );
+      } else if (single) {
+        const x = await request(
+          loc.pathname.startsWith("/token/")
+            ? "token/" + loc.pathname.split("/")[2]
+            : "launches/" + (page || loc.pathname.split("/")[2]),
+        );
+        load(x);
+        set(x.plan);
+        result(x.review);
+      } else
+        show(
+          await request(
+            mine
+              ? "drafts"
+              : page === "admin"
+                ? "admin"
+                : "discover/" + page + loc.search,
+          ),
+        );
+    });
+  }, [refresh]);
+  useEffect(() => {
+    if (!edit) return;
+    let active = true;
+    const timer = setTimeout(
+      () =>
+        request("tokenomics/calculate", p)
+          .then((x) => {
+            if (active) result(x);
+          })
+          .catch((e) => {
+            if (active) result({ error: e.message });
+          }),
+      420,
+    );
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [p]);
+  const act = (label: string, fn: () => Promise<any>, disabled = false) => (
+    <button disabled={busy || disabled} onClick={() => void run(fn)}>
+      {label}
+    </button>
+  );
+  const field = (k: string, label: string, type = "text") => (
+    <label key={k}>
+      {label}
+      <input
+        type={type}
+        value={p[k] ?? ""}
+        onChange={(e) =>
+          patch({
+            [k]:
+              type === "number"
+                ? Number(e.target.value)
+                : k === "symbol"
+                  ? e.target.value.toUpperCase()
+                  : e.target.value,
+          })
+        }
+      />
+    </label>
+  );
+  async function save() {
+    if (query.get("id") && !row) throw Error("Draft unavailable");
+    const saved = await request("drafts" + (row ? "/" + row.id : ""), {
+      revision: row?.revision,
+      plan: p,
+    });
+    assign(saved);
+    msg("Saved · revision " + saved.revision);
+    return saved;
+  }
+  const social =
+    (kind: string, remove = false) =>
+    async () => {
+      await request("community/" + row.id, { kind, note: text, remove });
+      write("");
+      reload(refresh + 1);
+    };
+  const tab = (label: string, path: string) => (
+    <Link to={root + path}>{label}</Link>
+  );
+  const valid = r && !r.error;
+  return (
+    <div className="gx">
+      <section className="df-panel">
+        <small>GENESIS / AI LAUNCHPAD</small>
+        <h2>Launch your project on Solana</h2>
+        <p>
+          Plan distribution, inspect the curve and publish your project.
+          Financial execution is disabled.
+        </p>
+        <div className="gx-row">
+          {tab("Create Token", "/create")}
+          {tab("Launch Project", "/create?forge=1")}
+          {tab("Advanced", "/advanced")}
+          {tab("Explore Launches", "")}
+          {tab("My Launches", "/creator")}
+          {tab("Drafts", "/drafts")}
+          {tab("Analytics", "/analytics")}
+          {user?.roles.some((x) =>
+            ["Moderator", "Administrator"].includes(x),
+          ) && tab("Moderation", "/admin")}
+        </div>
+      </section>
+      {!user && <p>Sign in with Phantom to save drafts or participate.</p>}
+      <div role="status">{busy ? "Connecting…" : notice}</div>
+      {edit ? (
+        <>
+          <div className="gx-row">
+            {steps.map((s, i) => (
+              <button key={s} aria-pressed={i === step} onClick={() => go(i)}>
+                {i + 1} · {s}
+              </button>
+            ))}
+          </div>
+          <div className="gx-grid">
+            <section>
+              <h3>
+                {steps[step]} · {row ? "Revision " + row.revision : "New draft"}
+              </h3>
+              {step === 0 && (
+                <>
+                  <label>
+                    Import from The Forge or Studio
+                    <select
+                      value={p.project || ""}
+                      onChange={(e) => {
+                        const x = sources.find((y) => y.id === e.target.value);
+                        patch({
+                          project: x?.id,
+                          name: x?.title.slice(0, 32) || "",
+                          description: x?.description || "",
+                        });
+                      }}
+                    >
+                      <option value="">Independent launch</option>
+                      {sources.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.title} {x.studio ? "· Studio v" + x.studio : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {field("name", "Project name · 32 bytes")}
+                  {field("symbol", "Ticker · A–Z / 0–9")}
+                  <label>
+                    Description
+                    <textarea
+                      value={p.description}
+                      onChange={(e) => patch({ description: e.target.value })}
+                    />
+                  </label>
+                  {field("image", "Logo URL · HTTPS")}
+                  {field("website", "Website")}
+                  {field("community", "Community URL")}
+                  {field("uri", "Immutable metadata URI · HTTPS")}
+                  {act(
+                    "Ask GENESIS for a proposal",
+                    async () => {
+                      const t = await api<any>("conversations", "POST", {
+                        title: "GENESIS · " + p.name,
+                      });
+                      open(t.id);
+                      await api(
+                        "runs",
+                        "POST",
+                        {
+                          conversation: t.id,
+                          prompt:
+                            "Suggest a name, ticker, description and risks. Keep HELIOS at 10%. No return claims. " +
+                            JSON.stringify(p).slice(0, 2900),
+                          steps: [{ agent: "genesis", action: "chat" }],
+                        },
+                        crypto.randomUUID(),
+                      );
+                      msg("Queued. Review the response before editing.");
+                    },
+                    !user,
+                  )}
+                  {thread &&
+                    act("Read agent reply", async () => {
+                      const answers = await api<any[]>(
+                        "messages?conversation=" + thread,
+                      );
+                      output(
+                        answers.find((x) => x.role === "assistant")?.content ||
+                          "No reply yet. Check agent history.",
+                      );
+                    })}
+                </>
+              )}
+              {step === 1 && (
+                <>
+                  <p>
+                    Devnet · SPL · Fixed supply · SOL quote · Immutable metadata
+                  </p>
+                  {field("supply", "Whole tokens")}
+                  {field("decimals", "Decimals · 6–9", "number")}
+                  <p>Creator · {user?.wallet || "Sign in"}</p>
+                </>
+              )}
+              {step === 2 && (
+                <>
+                  {field("migration", "Migration %", "number")}
+                  {field("team", "Team %", "number")}
+                  {field("cliff", "Cliff in days", "number")}
+                  {field("periods", "30-day vesting periods", "number")}
+                  <p>
+                    HELIOS is fixed at 1,000 bps. The rest goes to the curve.
+                  </p>
+                </>
+              )}
+              {step === 3 && (
+                <>
+                  <div className="gx-row">
+                    {["Standard", "Progressive", "Community"].map((s, i) => (
+                      <button
+                        key={s}
+                        onClick={() =>
+                          patch({
+                            target: [100, 200, 50][i],
+                            migration: [20, 15, 25][i],
+                            team: [5, 5, 0][i],
+                          })
+                        }
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                  {field("target", "Custom threshold · SOL", "number")}
+                  {field(
+                    "fee",
+                    "Trading fee · bps, collected in SOL",
+                    "number",
+                  )}
+                  <p>
+                    Planned permanent LP lock 100% · DAMM v2 25 bps. No platform
+                    fees activated.
+                  </p>
+                  {act("Estimate fee split", async () => {
+                    const gross = prompt("Gross fees in raw units"),
+                      mandatory = prompt("Mandatory fees in the same units");
+                    output(
+                      await request("fees/estimate", { gross, mandatory }),
+                    );
+                  })}
+                </>
+              )}
+              {step === 4 && (
+                <>
+                  <p>
+                    Official status blocked until receiver, authority
+                    revocation, actual migration and vault receipt are verified.
+                  </p>
+                  {p.project && (
+                    <Link to="/app/security/verification">
+                      Review development evidence
+                    </Link>
+                  )}
+                  {valid && pretty(r.blockers)}
+                  {row &&
+                    act("Check saved plan", async () =>
+                      output(
+                        await request("drafts/" + row.id + "/validate", {}),
+                      ),
+                    )}
+                </>
+              )}
+              {step === 5 && (
+                <>
+                  <h3>
+                    {p.name} · {p.symbol}
+                  </h3>
+                  <p>{p.description}</p>
+                  <p>
+                    Publishing shares all launch fields and your wallet. It does
+                    not issue a token.
+                  </p>
+                  {act(
+                    "Publish project page",
+                    async () => {
+                      if (
+                        !confirm("Make launch details and your wallet public?")
+                      )
+                        return;
+                      const x = await save();
+                      assign(
+                        await request("drafts/" + x.id + "/publish", {
+                          revision: x.revision,
+                          confirm: true,
+                        }),
+                      );
+                      msg("Project page published");
+                    },
+                    !user || !valid || !p.name || !p.symbol || !p.description,
+                  )}
+                  {row?.published_at && (
+                    <>
+                      <Link to={"/launch/" + row.id}>Public page</Link>
+                      <a
+                        target="_blank"
+                        rel="noreferrer"
+                        href={
+                          "/api/v1/launchpad/launches/" + row.id + "/metadata"
+                        }
+                      >
+                        Metadata JSON
+                      </a>
+                      {act("Unpublish", async () =>
+                        assign(
+                          await request("drafts/" + row.id + "/withdraw", {
+                            revision: row.revision,
+                          }),
+                        ),
+                      )}
+                    </>
+                  )}
+                  {row && <Chain row={row} act={act} output={output} />}
+                </>
+              )}
+              {r?.error && <p role="alert">{r.error}</p>}
+              <div className="gx-row">
+                {step > 0 && <button onClick={() => go(step - 1)}>Back</button>}
+                {act("Save draft", save, !valid || !user || !!row?.chain)}
+                {step < 5 && (
+                  <button onClick={() => go(step + 1)}>Continue →</button>
+                )}
+              </div>
+              {row &&
+                act("Version history", async () =>
+                  historySet(await request("drafts/" + row.id + "/history")),
+                )}
+              {history.map((x) => (
+                <p key={x.created + x.kind}>
+                  {x.kind} · {new Date(x.created).toLocaleString()}{" "}
+                  {x.payload.plan && (
+                    <button onClick={() => patch(x.payload.plan)}>
+                      Load v{x.payload.revision}
+                    </button>
+                  )}
+                </p>
+              ))}
+            </section>
+            <div>{valid && <Economics p={p} r={r} />}</div>
+          </div>
+        </>
+      ) : single ? (
+        row && (
+          <>
+            <section>
+              <h2>
+                {p.name} · {p.symbol}
+              </h2>
+              <p>{p.description}</p>
+              <p>Creator · {row.wallet}</p>
+              {p.website && (
+                <a href={p.website} target="_blank" rel="noreferrer">
+                  External website ↗
+                </a>
+              )}
+              {p.community && (
+                <a href={p.community} target="_blank" rel="noreferrer">
+                  Community ↗
+                </a>
+              )}
+              {row.chain ? (
+                pretty(row.chain)
+              ) : (
+                <p>Project listing · No verified issuance</p>
+              )}
+              {row.chain?.network === "mainnet-beta" && (
+                <>
+                  <Link to={"/report/solana/" + row.chain.mint}>SENTINEL</Link>
+                  <Link to={"/app/trading?mint=" + row.chain.mint}>NEXUS</Link>
+                </>
+              )}
+            </section>
+            <Economics p={p} r={r} />
+            <section>
+              <h3>
+                Community · {row.votes} votes · {row.followers} followers
+              </h3>
+              {user && (
+                <>
+                  {["vote", "follow", "waitlist"].map((k) => (
+                    <span key={k}>
+                      {act(k, social(k))}
+                      {act("Undo " + k, social(k, true))}
+                    </span>
+                  ))}
+                  <textarea
+                    placeholder="Comment or private report"
+                    value={text}
+                    onChange={(e) => write(e.target.value)}
+                  />
+                  {act("Comment", social("comment"))}
+                  {act("Report", social("report"))}
+                </>
+              )}
+              {row.comments.map((x: any) => (
+                <p key={x.created}>
+                  {x.wallet.slice(0, 8)} · {x.body}
+                </p>
+              ))}
+            </section>
+          </>
+        )
+      ) : (
+        <>
+          <div className="gx-row">
+            {tab("Featured", "/featured")}
+            {tab("Upcoming", "/upcoming")}
+            {tab("New", "/new")}
+            {tab("Trending", "/trending")}
+            {tab("Community picks", "/picks")}
+            {tab("Graduated", "/graduated")}
+          </div>
+          <h3>
+            {page || "Explore"} · {list.length} results
+          </h3>
+          {page === "analytics" && (
+            <p>
+              Current sample · {list.filter((x) => x.chain).length} verified
+              pool links · {list.reduce((n, x) => n + x.followers, 0)} follows
+            </p>
+          )}
+          {!mine && page !== "admin" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                nav(root + "?q=" + encodeURIComponent(text));
+              }}
+            >
+              <input
+                placeholder="Find name or ticker"
+                value={text}
+                onChange={(e) => write(e.target.value)}
+              />
+            </form>
+          )}
+          {!busy && !list.length && (
+            <section>
+              No matching projects yet. {tab("Start a project", "/create")}
+            </section>
+          )}
+          <div className="gx-grid">
+            {list.map((x, i) => {
+              const a = x.draft || x.plan;
+              return (
+                <section key={x.id + i}>
+                  {a?.image && (
+                    <img
+                      alt=""
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      src={a.image}
+                    />
+                  )}
+                  <h3>
+                    {a?.name || x.name || "Untitled"} {a?.symbol}
+                  </h3>
+                  <p>{a?.description || x.note}</p>
+                  {page === "admin" ? (
+                    ["hide", "restore", "feature", "unfeature"].map(
+                      (action) => (
+                        <span key={action}>
+                          {act(action, async () => {
+                            await request("admin/" + x.id, { action });
+                            reload(refresh + 1);
+                          })}
+                        </span>
+                      ),
+                    )
+                  ) : mine ? (
+                    <>
+                      <p>
+                        {x.published_at ? "Published" : "Draft"} ·{" "}
+                        {x.interested} interested
+                      </p>
+                      {tab("Manage", "/create?id=" + x.id)}
+                      {act("Duplicate", async () => {
+                        await request("drafts/" + x.id + "/duplicate", {});
+                        reload(refresh + 1);
+                      })}
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        {x.wallet.slice(0, 8)} ·{" "}
+                        {new Date(x.published_at).toLocaleDateString()} ·{" "}
+                        {x.votes} votes · {x.followers} followers
+                      </p>
+                      <p>
+                        {x.chain?.state || "Upcoming · Unverified"} · HELIOS{" "}
+                        {x.chain?.reserve || "planned"}
+                      </p>
+                      <Link to={"/launch/" + x.id}>Open project →</Link>
+                    </>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {out && pretty(out)}
+    </div>
+  );
+}
+function Chain({ row }: any) {
+  return <p>Devnet preparation · {row.chain?.state || "No confirmed pool"}</p>;
+}

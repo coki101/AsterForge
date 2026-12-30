@@ -879,6 +879,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
               >
                 Start Building →
               </button>
+              <Link to={"/app/launchpad/create?project=" + project}>Launch with GENESIS →</Link>
               <Link to={"/app/studio/" + project}>Open workspace</Link>
             </>
           )}

@@ -11,6 +11,9 @@ export default [
   index("routes/asterforge-public.tsx"),
 
   route("app/studio/*","routes/development.tsx"),
+  route("app/launchpad/*","routes/launchpad.tsx"),
+  route("launch/:slug","routes/genesis-public.tsx"),
+  route("token/:mint","routes/token.tsx"),
   route("app/trading/*","routes/trading.tsx"),
   route("app/security/*","routes/security.tsx"),
   route("report/*","routes/report.tsx"),

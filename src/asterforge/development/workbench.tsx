@@ -434,6 +434,7 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
     <div className="forge dev" ref={panel}>
       <div className="devbar">
         <Link to="/app/forge">← THE FORGE</Link>
+        <Link to={"/app/launchpad/create?project=" + project}>GENESIS ↗</Link>
         <Link to={"/app/security/verification?project=" + project}>
           Verify in SENTINEL ↗
         </Link>

@@ -1,3 +1,4 @@
+const Launchpad = lazy(()=>import("../asterforge/genesis/launchpad"));
 const Terminal = lazy(()=>import("../asterforge/nexus/terminal"));
 const Security = lazy(()=>import("../asterforge/sentinel/security"));
 import { lazy, Suspense } from "react";
@@ -57,7 +58,7 @@ export default function Console() {
   const params = useParams();
   const location=useLocation(); const section = location.pathname.split("/")[2];
   const page =
-    section === "studio"
+    section==="launchpad" || /^\/(launch|token)\//.test(location.pathname)?"launchpad":section === "studio"
       ? "studio"
       : section === "forge"
         ? "forge"
@@ -173,7 +174,7 @@ export default function Console() {
               </div>
             </section>
           )}
-        {page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details id="nexus-ai"><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
+        {page==="launchpad" && system?.features.genesis ? <><Suspense fallback={<p>Loading GENESIS…</p>}><Launchpad/></Suspense><details><summary>GENESIS AI · Agent history and DAMM v2 tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details id="nexus-ai"><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
           <Suspense fallback={<p>Loading Studio…</p>}>
             <Development />
           </Suspense>
