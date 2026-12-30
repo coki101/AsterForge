@@ -1,3 +1,4 @@
+import { fill, reset, exitReason } from "./paper.ts";
 import { strategy, decision } from "./decision.ts";
 import { limits, latest, blocked } from "./risk.ts";
 import { inspect } from "./flow.ts";
@@ -84,6 +85,51 @@ export async function privateTrading(
   }
   if (kind === "signals" && method !== "GET") fail();
   s.limits ??= limits.parse({});
+  if (kind === "paper" && method === "POST") {
+    if (!paperEnabled()) fail(403);
+    if (action === "reset" && b.confirm === true) {
+      s.limits = limits.parse({ ...s.limits, capital: b.capital });
+      reset(s);
+      s.paperAuto = false;
+    } else if (action === "accounts" && s.cash == null) reset(s);
+    else if (action === "auto" && s.cash != null)
+      s.paperAuto = b.enabled === true;
+    else if (action === "close" || action === "orders") {
+      const mint = address.parse(b.mint);
+      const [m] = await pairs([mint]);
+      if (!m) fail(503);
+      const a = (
+        await c.query(
+          "select data->'assessment' as a from sentinel_reports where mint=$1 order by observed desc limit 1",
+          [mint],
+        )
+      ).rows[0]?.a;
+      const order = fill(
+        s,
+        m,
+        a,
+        action === "orders" ? s.rows[mint]?.signal : null,
+        action === "orders" ? "Entry" : "Manual exit",
+        z
+          .number()
+          .positive()
+          .max(1)
+          .parse(b.fraction ?? 1),
+      );
+      await log(c, owner, "paper", order);
+      await save(c, owner, s);
+      await emit(c, owner, "nexus.paper.order.created", order);
+      return order;
+    } else fail();
+    await save(c, owner, s);
+    await log(c, owner, "paper", {
+      action,
+      at: Date.now(),
+      capital: s.limits.capital,
+      enabled: s.paperAuto,
+    });
+    return s;
+  }
   if (kind === "risk" && method === "POST") {
     if (action === "emergency-stop") s.halted = b.halted !== false;
     else if (action === "limits") {
@@ -118,6 +164,12 @@ export async function privateTrading(
   if (method !== "POST") fail();
   if (action === "start") {
     const keys = [...new Set(z.array(address).min(1).max(30).parse(b.mints))];
+    if (
+      Object.keys(s.positions || {}).some(
+        (m) => !keys.slice(0, max).includes(m),
+      )
+    )
+      fail(400, "Keep open positions in the active set");
     s.active = keys.slice(0, max);
     s.queue = keys.slice(max);
     s.pins = z
@@ -148,10 +200,14 @@ export async function privateTrading(
   await emit(c, owner, "nexus.scanner." + action, { active: s.active });
   return s;
 }
+const paperEnabled = () =>
+  process.env.FEATURE_PAPER_TRADING !== "false" &&
+  process.env.NEXUS_PAPER_TRADING_ENABLED !== "false";
 async function scan(db: Pool, { owner, state: s, revision }: any) {
   s.strategy ??= strategy.parse({});
   s.version ??= 1;
   let refresh = true;
+  const orders: any[] = [];
   const markets = await pairs(s.active).catch(() => []);
   const now = Date.now();
   for (const mint of s.active) {
@@ -206,6 +262,22 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
         .then((r) => r.assessment)
         .catch(() => null);
     }
+    if (paperEnabled() && s.cash != null) {
+      const p = s.positions[mint];
+      if (p && m.poolAddress === p.pool) {
+        p.mark = +m.priceUsd;
+        p.markAt = m.timestamp;
+        const why = exitReason(p, m, s.limits);
+        if (why) orders.push(fill(s, m, a, null, why));
+      } else if (
+        !p &&
+        s.paperAuto &&
+        !s.halted &&
+        prev?.signal?.state === "BUY_SETUP" &&
+        prev.status === "QUALIFIED"
+      )
+        orders.push(fill(s, m, a, prev.signal, "Entry"));
+    }
     try {
       const x = await inspect(
         db,
@@ -259,6 +331,10 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
       [owner, s, revision],
     );
     if (!result.rowCount) return;
+    for (const order of orders) {
+      await log(c, owner, "paper", order);
+      await emit(c, owner, "nexus.paper.order.created", order);
+    }
     for (const row of Object.values<any>(s.rows))
       if (row.changed) {
         await log(c, owner, "signals", row.signal);

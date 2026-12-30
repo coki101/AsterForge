@@ -56,15 +56,12 @@ export default function Chart({ data }: any) {
       })),
     );
     ma.setData(
-      bars
-        .slice(19)
-        .map((b: any, i: number) => ({
-          time: b.time,
-          value:
-            bars
-              .slice(i, i + 20)
-              .reduce((n: number, x: any) => n + x.close, 0) / 20,
-        })),
+      bars.slice(19).map((b: any, i: number) => ({
+        time: b.time,
+        value:
+          bars.slice(i, i + 20).reduce((n: number, x: any) => n + x.close, 0) /
+          20,
+      })),
     );
     for (const line of lines) price.removePriceLine(line);
     series.current.lines = [];
