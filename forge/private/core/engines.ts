@@ -75,15 +75,7 @@ export async function inspectToken(
   };
 }
 export async function market(mint: string) {
-  const rows = await json(
-    "https://api.dexscreener.com/tokens/v1/solana/" + mint,
-  );
-  const pair = rows
-    .filter((p: any) => p.baseToken?.address === mint && p.priceUsd)
-    .sort(
-      (a: any, b: any) => (b.liquidity?.usd || 0) - (a.liquidity?.usd || 0),
-    )[0];
-  if (!pair) fail(404, "No priced pair");
+  const {pair} = await (await import("./nexus/market.ts")).marketOne(mint);
   const snapshot = models.market_snapshots.parse({
     mint,
     network: "mainnet-beta",
