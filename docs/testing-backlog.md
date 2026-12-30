@@ -15,3 +15,5 @@ En la etapa de validación comprobar con dos cuentas la privacidad, las revision
 SENTINEL · Validar rutas públicas, SSE, datos ausentes, extensiones y curvas, cuotas RPC, caché y antigüedad, relaciones, muestras y calibración de reglas, expiración y revocación, segregación entre usuarios, cola tras suspensión, comparación, PNG e impresión.
 
 Actualización 4.5. Superados en entorno desechable los casos de reglas, autenticación por firma de prueba, propuestas Pi, publicación, revisión de bytes e invalidación, alertas y persistencia de Studio. Se mantiene la validación con dispositivos físicos, carga sostenida, historial multifuente y calibración empírica para la etapa específica.
+
+5/7. Validar con Phantom dos sesiones, rotación de cinco activos bajo cuotas, vigencia de señales, concurrencia de órdenes, suspensión y recuperación, rechazos, cierres parciales, contabilidad y alertas. Contrastar RSI, pivotes y costes. Calibrar con conjuntos separados antes de considerar cualquier automatización financiera.

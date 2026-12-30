@@ -59,3 +59,6 @@
 
 ## SENTINEL
 Aplicar las mismas reglas a AFORGE. Mantener separación entre evidencia pública, alertas privadas, evaluación técnica y políticas financieras. Consultar docs/sentinel.md y docs/nexus-handoff.md.
+
+## NEXUS 5/7
+Mantener la terminal diferida y la política SENTINEL central. Separar precios observados, velas, operaciones virtuales y saldos reales. No aceptar datos del navegador para decidir o liquidar posiciones.

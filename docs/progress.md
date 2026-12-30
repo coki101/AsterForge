@@ -53,3 +53,6 @@ SENTINEL 1.1 · Censo RPC por programa, paginación finalizada, FIFO acotado y l
 
 ## 4.5 · Consolidación
 Base 3067726. Reglas y contrato 3a6d05a, carga diferida 8f343e2, LP e historial 5e6c6d4, monitor 016 y límites ca49501, correcciones de ASTER CORE y Studio 78fb6e5, procedencia y SOL a84d99c. Estado vigente en optimization.md y pending.md. No se habilita ejecución financiera.
+
+## 5/7 · NEXUS
+Base 18435d83. Mercado c38a223, velas 824ad4c, scanner b47fbf2, indicadores 63236b0, flujo 8a36bc0, riesgo 7e23617, señales c41d52a, terminal 56a1456, cartera ee955b3 y replay y competición 94e6eba. Último bloque de alertas, continuidad y recuperación de fuentes en este commit. Migración 017 en Neon. Continuar desde genesis-handoff.md. Consultar nexus.md y pending.md para conocer la cobertura.

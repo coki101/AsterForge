@@ -66,3 +66,5 @@ Para publicar lógica de servidor, guardar backend.js con una función síncrona
 SENTINEL reutiliza Solana Web3.js, Octokit, pg y Zod en las versiones ya registradas. Sin dependencias nuevas. Referencias y disponibilidad en sentinel-providers.md.
 
 4.5. El SDK de Meteora DBC 2.0.1 expone poolState y creator.createPool. El flujo conserva la restricción de Devnet y la salida sin firmar. Qwen detecta adaptadores de software, consulta la caché y libera el motor al cancelar. En equipos sin WebGPU queda el proveedor de servidor. Las imágenes de Linux se validan por SHA-256 en descarga o apertura local. No se envían a Render.
+
+NEXUS reutiliza [Lightweight Charts 5.0.9](https://github.com/tradingview/lightweight-charts) Apache-2.0 con atribución, el adaptador Jupiter de ASTER CORE, DEX Screener y [GeckoTerminal](https://api.geckoterminal.com/docs/index.html) público. Trader-Arena, src/providers/dexscreener.ts, sirvió como referencia de selección por liquidez. No se importó código del dashboard. No se encontró una versión V4–V5 identificable en la búsqueda de GitHub. Sin paquetes adicionales.

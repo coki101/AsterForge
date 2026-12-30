@@ -1,3 +1,4 @@
+import { ingest, aggregate } from "../../../../src/asterforge/nexus/sample.ts";
 import type { Pool } from "pg";
 import { fail } from "../db.ts";
 import { cached, external } from "../sentinel/sources.ts";
@@ -14,7 +15,7 @@ const frames: Record<string, number> = {
   "1d": 86400,
   "1w": 604800,
 };
-const ticks = new Map<string, any[]>();
+
 let requests: number[] = [],
   active = 0,
   blocked = 0;
@@ -27,14 +28,22 @@ function source(pool: string, path: string, ms: number) {
   return cached("geo:" + url, ms, async () => {
     const now = Date.now();
     requests = requests.filter((t) => now - t < 60000);
-    if (requests.length >= 26 || blocked > now || active >= 2)
+    if (
+      requests.length >= 26 ||
+      blocked > now ||
+      active >=
+        Math.max(
+          1,
+          Math.min(2, Number(process.env.NEXUS_MAX_PROVIDER_CONCURRENCY) || 2),
+        )
+    )
       fail(429, "Feed busy");
     requests.push(now);
     active++;
     try {
       return await external(url, {}, ms);
     } catch (e) {
-      blocked = Date.now() + 5000;
+      blocked = Date.now() + 60000;
       throw e;
     } finally {
       active--;
@@ -44,68 +53,7 @@ function source(pool: string, path: string, ms: number) {
 export async function tape(m: any) {
   const pool = m.poolAddress;
   const data = await source(pool, "trades", 16000);
-  const map = new Map((ticks.get(pool) || []).map((t) => [t.id, t]));
-  for (const { id, attributes: a } of data.data) {
-    const buy = a.to_token_address === m.mint;
-    if (!buy && a.from_token_address !== m.mint) continue;
-    const price = Number(buy ? a.price_to_in_usd : a.price_from_in_usd),
-      volume = Number(a.volume_in_usd),
-      time = Date.parse(a.block_timestamp) / 1000;
-    if (
-      id &&
-      time > 0 &&
-      time <= Date.now() / 1000 &&
-      price > 0 &&
-      volume > 0 &&
-      Number.isFinite(price + volume)
-    )
-      map.set(id, {
-        id,
-        time,
-        price,
-        volume,
-        buy,
-        wallet: a.tx_from_address,
-        signature: a.tx_hash,
-        slot: a.block_number,
-      });
-  }
-  const rows = [...map.values()]
-    .sort(
-      (a, b) => a.time - b.time || a.slot - b.slot || a.id.localeCompare(b.id),
-    )
-    .slice(-3000);
-  if (ticks.size >= 40 && !ticks.has(pool))
-    ticks.delete(ticks.keys().next().value!);
-  ticks.set(pool, rows);
-  return rows;
-}
-function aggregate(rows: any[], seconds: number) {
-  const map = new Map<number, any>();
-  for (const t of rows) {
-    const time =
-      seconds === 604800
-        ? Math.floor((t.time + 259200) / seconds) * seconds - 259200
-        : Math.floor(t.time / seconds) * seconds;
-    const bar = map.get(time) || {
-      time,
-      open: t.open ?? t.price,
-      low: Infinity,
-      high: 0,
-      volume: 0,
-      ...(seconds < 60 ? { trades: 0, buyVolume: 0, sellVolume: 0 } : {}),
-    };
-    bar.low = Math.min(bar.low, t.low ?? t.price);
-    bar.high = Math.max(bar.high, t.high ?? t.price);
-    bar.close = t.close ?? t.price;
-    bar.volume += t.volume;
-    if (seconds < 60) {
-      bar.trades++;
-      bar[t.buy ? "buyVolume" : "sellVolume"] += t.volume;
-    }
-    map.set(time, bar);
-  }
-  return [...map.values()];
+  return ingest(m, data);
 }
 export async function candles(db: Pool, m: any, frame: string, before = 0) {
   const sec = frames[frame];
@@ -124,7 +72,7 @@ export async function candles(db: Pool, m: any, frame: string, before = 0) {
       let bars: any[] = [],
         stale = false;
       const now = Date.now() / 1000;
-      if (sec < 60) bars = aggregate(await tape(m), sec);
+      if (sec < 60) bars = aggregate(await tape(m).catch(() => []), sec);
       else {
         const [unit, n] =
           sec >= 86400
@@ -172,6 +120,7 @@ export async function candles(db: Pool, m: any, frame: string, before = 0) {
           [...args, before || Math.ceil(now)],
         );
         const all = new Map(old.rows.map((r) => [r.bar.time, r.bar]));
+        bars = [...new Map(bars.map((b) => [b.time, b])).values()];
         const changed = bars.filter(
           (b) =>
             b.time + sec <= now &&
@@ -180,11 +129,16 @@ export async function candles(db: Pool, m: any, frame: string, before = 0) {
                 (k) => all.get(b.time)[k] !== b[k],
               )),
         );
-        if (changed.length)
+        if (changed.length) {
           await db.query(
             "insert into aster.nexus_bars select $1,$2,$3,(v->>'time')::bigint,v from jsonb_array_elements($4::jsonb) v on conflict(mint,pool,frame,t) do update set bar=excluded.bar",
             [...args, JSON.stringify(changed)],
           );
+          await db.query(
+            "delete from aster.nexus_bars where mint=$1 and pool=$2 and frame=$3 and t < (select t from aster.nexus_bars where mint=$1 and pool=$2 and frame=$3 order by t desc offset 1999 limit 1)",
+            args,
+          );
+        }
         for (const b of bars) all.set(b.time, b);
         bars = [...all.values()].sort((a, b) => a.time - b.time).slice(-500);
       }

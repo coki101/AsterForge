@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { Pool } from "pg";
 import { address } from "../auth.ts";
 import { tx, fail, emit, one, type DB } from "../db.ts";
-import { pairs, discover } from "./market.ts";
+import { pairs } from "./market.ts";
 const max = Math.min(
   5,
   Math.max(1, Number(process.env.NEXUS_MAX_ACTIVE_TOKENS) || 5),
@@ -85,6 +85,44 @@ export async function privateTrading(
   }
   if (kind === "signals" && method !== "GET") fail();
   s.limits ??= limits.parse({});
+  if (kind === "alerts" && method === "POST") {
+    s.alerts ??= [];
+    if (action === "save") {
+      const rule = z
+        .object({
+          mint: address,
+          metric: z.enum([
+            "price",
+            "volume",
+            "score",
+            "change",
+            "delta",
+            "liquidity",
+          ]),
+          threshold: z.number().finite(),
+          above: z.boolean(),
+          cooldown: z.number().int().min(60).max(86400),
+        })
+        .parse(b);
+      s.alerts = s.alerts.filter(
+        (r: any) =>
+          r.mint !== rule.mint ||
+          r.metric !== rule.metric ||
+          r.above !== rule.above,
+      );
+      if (s.alerts.length >= 25) fail(400, "Limit of 25 alert rules");
+      s.alerts.push({ ...rule, id: crypto.randomUUID() });
+    } else {
+      const r = s.alerts.find((x: any) => x.id === b.id);
+      if (!r) fail(404);
+      if (action === "toggle") r.paused = !r.paused;
+      else if (action === "delete")
+        s.alerts = s.alerts.filter((x: any) => x.id !== b.id);
+      else fail();
+    }
+    await save(c, owner, s);
+    return s.alerts;
+  }
   if (kind === "backtests" && method === "POST") {
     const result = await (await import("./replay.ts")).replay(c, owner, b);
     await log(c, owner, kind, result);
@@ -167,6 +205,7 @@ export async function privateTrading(
     };
   }
   if (method !== "POST") fail();
+  if (kind !== "scanner") fail(400);
   if (action === "start") {
     const keys = [...new Set(z.array(address).min(1).max(30).parse(b.mints))];
     if (
@@ -212,10 +251,15 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
   s.strategy ??= strategy.parse({});
   s.version ??= 1;
   let refresh = true;
-  const orders: any[] = [];
+  const orders: any[] = [],
+    hits: any[] = [];
   const markets = await pairs(s.active).catch(() => []);
   const now = Date.now();
-  for (const mint of s.active) {
+  s.cursor = ((s.cursor ?? -1) + 1) % s.active.length;
+  for (const mint of [
+    ...s.active.slice(s.cursor),
+    ...s.active.slice(0, s.cursor),
+  ]) {
     const m = markets.find((x: any) => x.mint === mint);
     const prev = s.rows[mint];
     if (!m) {
@@ -306,6 +350,31 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
       row.reason = "Feed delayed";
     }
 
+    row.liquidity = m.liquidityUsd;
+    for (const alert of s.alerts || []) {
+      const value = row[alert.metric];
+      if (
+        alert.mint !== mint ||
+        alert.paused ||
+        value == null ||
+        !Number.isFinite(value) ||
+        Date.now() - m.timestamp > 60000 ||
+        row.status === "STALE"
+      )
+        continue;
+      const hit = alert.above
+        ? value >= alert.threshold
+        : value <= alert.threshold;
+      if (
+        hit &&
+        !alert.hit &&
+        now - (alert.last || 0) >= alert.cooldown * 1000
+      ) {
+        alert.last = now;
+        hits.push({ ...alert, value });
+      }
+      alert.hit = hit;
+    }
     row.reportId = a?.reportId;
     row.veto = blocked(a, mint);
     if (row.veto && a && Date.parse(a.expiresAt) > Date.now())
@@ -320,7 +389,15 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
     s.rows[mint] = row;
   }
   s.updated = Date.now();
-  s.status = markets.length ? "POLLING" : "ERROR";
+  s.status = !markets.length
+    ? "ERROR"
+    : Object.values<any>(s.rows).every((r) =>
+          ["ERROR", "STALE"].includes(r.status),
+        )
+      ? "STALE"
+      : markets.length < s.active.length
+        ? "PARTIAL"
+        : "POLLING";
   const weakest = s.active.filter(
     (k: string) =>
       !s.pins.includes(k) &&
@@ -336,6 +413,10 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
       [owner, s, revision],
     );
     if (!result.rowCount) return;
+    for (const hit of hits) {
+      await log(c, owner, "alerts", hit);
+      await emit(c, owner, "nexus.alert.triggered", hit);
+    }
     for (const order of orders) {
       await log(c, owner, "paper", order);
       await emit(c, owner, "nexus.paper.order.created", order);

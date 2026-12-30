@@ -1,3 +1,4 @@
+import Alerts from "./alerts";
 import { Battle, Replay } from "./research";
 import Portfolio from "./portfolio";
 import { useEffect, useState } from "react";
@@ -52,6 +53,13 @@ export default function Terminal() {
   const loc = useLocation(),
     tab = loc.pathname.split("/")[3] || "terminal",
     user = useSession();
+  const [now, clock] = useState(Date.now()),
+    [filters, filter] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const timer = setInterval(() => clock(Date.now()), 2000);
+    return () => clearInterval(timer);
+  }, []);
+  const [indicative, toggle] = useState(false);
   const [mint, select] = useState(
       new URLSearchParams(loc.search).get("mint") || SOL,
     ),
@@ -135,7 +143,17 @@ export default function Terminal() {
             "&strategy=" +
             strategy,
         );
-        if (active) set(x);
+        if (active) {
+          set(x);
+          if (!x.flow || ["DELAYED", "UNAVAILABLE"].includes(x.feed.status)) {
+            const view = await (
+              await import("./direct")
+            )
+              .supplement(structuredClone(x))
+              .catch(() => null);
+            if (active && view) set(view);
+          }
+        }
       } catch (e: any) {
         if (active) {
           set(undefined);
@@ -164,6 +182,17 @@ export default function Terminal() {
     f = data?.flow,
     t = data?.ta,
     m = data?.market;
+  const filtered = list.filter(
+    (v) =>
+      (!filters.minLiquidity ||
+        v.liquidityUsd >= Number(filters.minLiquidity)) &&
+      (!filters.maxCap ||
+        (v.marketCapUsd > 0 && v.marketCapUsd <= Number(filters.maxCap))) &&
+      (!filters.minVolume || v.volumeUsd >= Number(filters.minVolume)) &&
+      (!filters.minRatio ||
+        (v.marketCapUsd > 0 &&
+          v.volumeUsd / v.marketCapUsd >= Number(filters.minRatio))),
+  );
   const change = (v: string) => {
     select(v);
     write(v);
@@ -193,6 +222,7 @@ export default function Terminal() {
           "scanner",
           "strategies",
           "portfolio",
+          "alerts",
           "backtesting",
           "battle",
         ].map((k) => (
@@ -261,7 +291,19 @@ export default function Terminal() {
             volume
           </small>
           <div className="tokens">
-            {list.map((v) => (
+            {["minLiquidity", "maxCap", "minVolume", "minRatio"].map((k) => (
+              <label key={k}>
+                {k}
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={filters[k] || ""}
+                  onChange={(e) => filter({ ...filters, [k]: e.target.value })}
+                />
+              </label>
+            ))}
+            {filtered.map((v) => (
               <button key={v.mint} onClick={() => change(v.mint)}>
                 {v.symbol} · ${fmt(+v.priceUsd)}
                 <small>
@@ -274,7 +316,7 @@ export default function Terminal() {
           <button
             onClick={() =>
               edit(
-                list
+                filtered
                   .slice(0, 15)
                   .map((x) => x.mint)
                   .join("\n"),
@@ -416,6 +458,9 @@ export default function Terminal() {
       {tab === "portfolio" && state && (
         <Portfolio key={user?.id} s={state} mint={mint} post={post} run={run} />
       )}
+      {tab === "alerts" && state && (
+        <Alerts key={user?.id} s={state} mint={mint} post={post} run={run} />
+      )}
       {tab === "battle" && <Battle />}
       {tab === "backtesting" && state && (
         <Replay key={user?.id} s={state} data={data} run={run} />
@@ -461,7 +506,34 @@ export default function Terminal() {
               </button>
             ))}
           </div>
-          <Chart data={data} />
+          <button onClick={() => toggle(!indicative)}>
+            {indicative ? "Show trade candles" : "Show sampled marks"}
+          </button>
+          {indicative ||
+          (data?.feed?.status === "UNAVAILABLE" && frame === "1m") ? (
+            <>
+              <small className="warn">
+                DEX Screener · observed 1m price marks only · no trade volume
+              </small>
+              <Chart
+                data={{
+                  feed: {
+                    pool: m?.poolAddress,
+                    frame: "marks",
+                    bars: data?.observations,
+                  },
+                }}
+              />
+            </>
+          ) : (
+            <Chart data={data} />
+          )}
+          {data?.direct && (
+            <small className="warn">
+              Browser feed · display only. Decisions and replays use server
+              data.
+            </small>
+          )}
           <small>
             GeckoTerminal · {data?.feed.status} · {data?.feed.bars.length} bars
             · {data?.feed.gaps.length} gaps · sampled trades below 1m
@@ -501,13 +573,45 @@ export default function Terminal() {
         </article>
         <article>
           <h3>NEXUS Decision</h3>
+          {user && data && (
+            <button
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent("nexus.explain", {
+                    detail: JSON.stringify({
+                      mint,
+                      frame,
+                      status: signal?.state,
+                      reason: signal?.reason,
+                      observed: m?.timestamp,
+                      price: m?.priceUsd,
+                      indicators: t,
+                      factors: f?.factors,
+                      assessment: a?.executionPolicy,
+                      coverage: a?.coverage,
+                      source: data?.direct ? "browser" : "server",
+                      scan: Object.values<any>(state?.rows || {}).map((r) => [
+                        r.mint,
+                        r.score,
+                        r.reason,
+                      ]),
+                    }).slice(0, 3200),
+                  }),
+                )
+              }
+            >
+              Ask NEXUS AI about this view
+            </button>
+          )}
           <select value={strategy} onChange={(e) => choose(e.target.value)}>
             {names.map((n) => (
               <option key={n}>{n}</option>
             ))}
           </select>
           <small>Preset preview · private rules apply in scanner</small>
-          <h2 className="warn">{signal?.state || "WAITING"}</h2>
+          <h2 className="warn">
+            {signal?.expiresAt <= now ? "EXPIRED" : signal?.state || "WAITING"}
+          </h2>
           {signal?.reason}
           <Stats
             values={{
@@ -546,7 +650,11 @@ export default function Terminal() {
             </label>
             <button>Quote</button>
           </form>
-          {quote && <pre>{JSON.stringify(quote, null, 2)}</pre>}
+          {quote && Date.parse(quote.expires) <= now ? (
+            <small>Quote expired</small>
+          ) : (
+            quote && <pre>{JSON.stringify(quote, null, 2)}</pre>
+          )}
           <a href="https://jup.ag/" rel="noreferrer" target="_blank">
             Open Jupiter ↗
           </a>

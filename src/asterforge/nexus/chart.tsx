@@ -49,11 +49,13 @@ export default function Chart({ data }: any) {
     const bars = data?.feed?.bars || [];
     price.setData(bars);
     volume.setData(
-      bars.map((b: any) => ({
-        time: b.time,
-        value: b.volume,
-        color: b.close >= b.open ? "#207763" : "#924756",
-      })),
+      bars
+        .filter((b: any) => b.volume != null)
+        .map((b: any) => ({
+          time: b.time,
+          value: b.volume,
+          color: b.close >= b.open ? "#207763" : "#924756",
+        })),
     );
     ma.setData(
       bars.slice(19).map((b: any, i: number) => ({

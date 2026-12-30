@@ -69,6 +69,9 @@ export function decision(cfg: any, m: any, x: any, a: any, version = 1) {
   const bar = feed.bars.filter((b: any) => b.finalized).at(-1);
   const missing =
     !bar ||
+    !["POLLING", "PARTIAL"].includes(feed.status) ||
+    at - (bar.time + feed.seconds) * 1000 >
+      Math.max(90000, feed.seconds * 1000) ||
     !t?.atr ||
     !t.support ||
     !t.resistance ||

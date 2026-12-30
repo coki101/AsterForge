@@ -55,6 +55,10 @@ export async function round(db: Pool) {
     )
   ).rows[0]?.state;
   if (!s) return;
+  if (s.cycles % 20 === 0)
+    await db.query(
+      "delete from aster.nexus_bars where frame=-60 and t<extract(epoch from now())-86400",
+    );
   const event: any = {
     at,
     interruption: s.updated && at - s.updated > 150000 ? at - s.updated : null,

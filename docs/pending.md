@@ -28,3 +28,6 @@ Linux v86 es local. Conserva imágenes verificadas si el navegador permite cach�
 - Studio contrasta archivos y reconstruye artefactos compatibles. Repositorios privados y proveedores externos requieren autorización y evidencia de compilación independiente.
 - No hay garantía 24/7 durante la suspensión. Se reanudan pendientes. Namecheap o Cloudflare requerirían acceso autorizado y verificar cuotas antes de activar otro programador.
 - Se corrigieron reglas y se habilitó seguimiento retrospectivo. Faltan observaciones comparables para calibración y pruebas extensas de equipos, proveedores y concurrencia.
+
+## NEXUS 5/7
+GeckoTerminal puede limitar el tráfico desde Render. Las marcas de DEX Screener y el histórico guardado siguen separados. Falta cobertura continua por WebSocket, recuperación completa de operaciones perdidas, clasificación económica de wallets, indicadores incrementales por cada tick y filtros avanzados. Las órdenes virtuales usan una aproximación de impacto. Faltan trailing stop, break-even, latencia real y límites sobre patrimonio marcado. El replay acotado no tiene pausa ni reanudación. WHALE en la competición necesita una cohorte pública verificable. Quedan la validación con Phantom y las campañas históricas. No hay transacciones de inversión reales ni garantías de ejecución permanente.

@@ -173,7 +173,7 @@ export default function Console() {
               </div>
             </section>
           )}
-        {page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
+        {page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details id="nexus-ai"><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
           <Suspense fallback={<p>Loading Studio…</p>}>
             <Development />
           </Suspense>

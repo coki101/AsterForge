@@ -35,7 +35,7 @@ export function api(db: Pool | null, site: string) {
       expires = Date.now() + 60000;
       readiness = db
         .query(
-          "select count(*)=13 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql','015-sentinel.sql','016-monitor.sql')",
+          "select count(*)=14 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql','015-sentinel.sql','016-monitor.sql','017-nexus.sql')",
         )
         .then((result) => result.rows[0]?.ready === true)
         .catch(() => false);
@@ -236,6 +236,7 @@ export function api(db: Pool | null, site: string) {
         if (!res.headersSent) return send(result);
         return;
       }
+      if(method==="GET"&&path==="trading/handoff"&&features().nexus)return send(await (await import("./nexus/handoff.ts")).handoff(db,Object.fromEntries(q)))
       if(method==="GET"&&path==="trading/battles"&&features().nexus)return send(await (await import("./nexus/battle.ts")).leaderboard(db,q))
       if(method==="GET" && /^trading\/(markets|discover)(\/|$)/.test(path)){
         if(!features().nexus)fail(503);
@@ -271,7 +272,7 @@ export function api(db: Pool | null, site: string) {
           fail(401, "Session changed");
         limit(u.id, 120);
         if(path==="trading/quotes"&&method==="POST"&&features().nexus){limit("quote:"+u.id,12);return (await import("./nexus/quotes.ts")).indicative(b)}
-        if(/^trading\/(scanner|risk|strategies|signals|paper|backtests)(\/|$)/.test(path)){if(!features().nexus)fail(503);return (await import("./nexus/scanner.ts")).privateTrading(c,u.id,path,method,b)}
+        if(/^trading\/(scanner|risk|strategies|signals|paper|backtests|alerts)(\/|$)/.test(path)){if(!features().nexus)fail(503);return (await import("./nexus/scanner.ts")).privateTrading(c,u.id,path,method,b)}
         if (/^security\/(verification|watchlists|alerts)(\/|$)/.test(path)){
           if(env.FEATURE_SENTINEL!=="true") fail(503);
           limit("security:"+u.id,30);
