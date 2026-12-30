@@ -1,3 +1,4 @@
+import { limits, latest, blocked } from "./risk.ts";
 import { inspect } from "./flow.ts";
 import { z } from "zod";
 import type { Pool } from "pg";
@@ -71,6 +72,19 @@ export async function privateTrading(
     "select state from nexus_profiles where owner=$1 for update",
     [owner],
   );
+  s.limits ??= limits.parse({});
+  if (kind === "risk" && method === "POST") {
+    if (action === "emergency-stop") s.halted = b.halted !== false;
+    else if (action === "limits") {
+      const r = limits.parse(b);
+      if (s.cash != null && s.limits.capital !== r.capital)
+        fail(400, "Reset account to change capital");
+      s.limits = r;
+    } else fail();
+    await save(c, owner, s);
+    await log(c, owner, kind, { limits: s.limits, halted: s.halted });
+    return s;
+  }
   if (method === "GET") {
     if (action === "history")
       return (
@@ -178,6 +192,11 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
     } catch {
       row.reason = "Feed delayed";
     }
+    const a = await latest(db, mint);
+    row.reportId = a?.reportId;
+    row.veto = blocked(a, mint);
+    if (row.veto && a && Date.parse(a.expiresAt) > Date.now())
+      row.status = "BLOCKED";
     s.rows[mint] = row;
   }
   s.updated = Date.now();
