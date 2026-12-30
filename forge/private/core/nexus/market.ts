@@ -84,7 +84,11 @@ export function discover(mode: string, query = "") {
       : [];
   });
 }
-export async function publicTrading(path: string, q: URLSearchParams) {
+export async function publicTrading(
+  path: string,
+  q: URLSearchParams,
+  db: import("pg").Pool,
+) {
   const [, kind, key, part] = path.split("/");
   if (kind === "discover")
     return discover(
@@ -92,5 +96,12 @@ export async function publicTrading(path: string, q: URLSearchParams) {
       (q.get("q") || "").trim().slice(0, 64),
     );
   const { pair, ...m } = await marketOne(key || SOL);
+  if (part === "candles" || part === "history")
+    return (await import("./prices.ts")).candles(
+      db,
+      m,
+      q.get("frame") || "1m",
+      Number(q.get("before")),
+    );
   return m;
 }

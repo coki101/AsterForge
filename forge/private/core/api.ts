@@ -239,7 +239,7 @@ export function api(db: Pool | null, site: string) {
       if(method==="GET" && /^trading\/(markets|discover)(\/|$)/.test(path)){
         if(!features().nexus)fail(503);
         limit("market",120);
-        return send(await (await import("./nexus/market.ts")).publicTrading(path,q));
+        return send(await (await import("./nexus/market.ts")).publicTrading(path,q,db));
       }
       let next: string | undefined;
       const value = await tx(db, async (c) => {
