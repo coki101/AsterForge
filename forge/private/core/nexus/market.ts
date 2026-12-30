@@ -96,6 +96,12 @@ export async function publicTrading(
       (q.get("q") || "").trim().slice(0, 64),
     );
   const { pair, ...m } = await marketOne(key || SOL);
+  if (part === "indicators" || part === "structure") {
+    const feed = await (
+      await import("./prices.ts")
+    ).candles(db, m, q.get("frame") || "1m");
+    return (await import("./technical.ts")).technical(feed.bars);
+  }
   if (part === "candles" || part === "history")
     return (await import("./prices.ts")).candles(
       db,
