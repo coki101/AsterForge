@@ -111,7 +111,7 @@ function Economics({ p, r }: { p: any; r: any }) {
         </>
       )}
       {r.warning && <p>{r.warning}</p>}
-      <strong>HELIOS · 10% planned · Receipt unverified</strong>
+      <strong>HELIOS · 10% planned · See pool record for receipts</strong>
       <details>
         <summary>Team vesting after migration</summary>
         {r.vesting.length
@@ -144,6 +144,7 @@ function Workspace() {
     [r, result] = useState<any>(),
     [row, load] = useState<any>(),
     [list, show] = useState<any[]>([]),
+    [logos, images] = useState<any[]>([]),
     [sources, source] = useState<any[]>([]),
     [notice, msg] = useState(""),
     [busy, wait] = useState(false),
@@ -169,6 +170,10 @@ function Workspace() {
     set(x.draft);
   }
   function patch(x: any) {
+    if (row?.chain) {
+      msg("Linked project locked. Duplicate it to make changes.");
+      return;
+    }
     set({ ...p, ...x });
     result(null);
     output(null);
@@ -179,6 +184,7 @@ function Workspace() {
         if (user) {
           const all = await request("sources");
           source(all);
+          images(await request("assets"));
           const project = all.find((x: any) => x.id === query.get("project"));
           if (project)
             patch({
@@ -353,9 +359,37 @@ function Workspace() {
                     />
                   </label>
                   {field("image", "Logo URL · HTTPS")}
+                  {user && (
+                    <label>
+                      Public image from Files · up to 1 MiB
+                      <select
+                        value=""
+                        onChange={(e) => {
+                          if (e.target.value)
+                            patch({
+                              image:
+                                location.origin +
+                                "/api/v1/launchpad/assets/" +
+                                e.target.value,
+                            });
+                        }}
+                      >
+                        <option value="">Select an existing logo</option>
+                        {logos.map((x) => (
+                          <option key={x.id} value={x.id}>
+                            {x.name}
+                          </option>
+                        ))}
+                      </select>
+                      <Link to="/app/settings">Upload files in Settings</Link>
+                    </label>
+                  )}
                   {field("website", "Website")}
                   {field("community", "Community URL")}
-                  {field("uri", "Immutable metadata URI · HTTPS")}
+                  {field(
+                    "uri",
+                    "Metadata URI · verify immutability separately",
+                  )}
                   {act(
                     "Ask GENESIS for a proposal",
                     async () => {
@@ -570,6 +604,9 @@ function Workspace() {
               </h2>
               <p>{p.description}</p>
               <p>Creator · {row.wallet}</p>
+              {p.image && (
+                <img src={p.image} alt="" referrerPolicy="no-referrer" />
+              )}
               {p.website && (
                 <a href={p.website} target="_blank" rel="noreferrer">
                   External website ↗
@@ -597,6 +634,19 @@ function Workspace() {
                     ),
                   ),
                 )}
+              {user &&
+                row.chain?.network === "mainnet-beta" &&
+                act("Jupiter · indicative SOL quote", async () => {
+                  const amount = prompt("Amount in lamports");
+                  if (amount)
+                    output(
+                      await api("trading/quotes", "POST", {
+                        input: "So11111111111111111111111111111111111111112",
+                        output: row.chain.mint,
+                        amount,
+                      }),
+                    );
+                })}
               {row.chain ? (
                 pretty(row.chain)
               ) : (

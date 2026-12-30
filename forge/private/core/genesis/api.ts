@@ -111,6 +111,7 @@ export async function change(
   const uid = u.id;
   if (
     ![
+      "assets",
       "sources",
       "admin",
       "drafts",
@@ -121,10 +122,17 @@ export async function change(
     ].includes(area)
   )
     fail(404);
+  if (get && area === "assets")
+    return (
+      await c.query(
+        "select id,name from files join file_contents on file_id=id where owner=$1 and public and mime in ('image/png','image/jpeg','image/webp') and bytes<=1048576 order by created desc limit 50",
+        [uid],
+      )
+    ).rows;
   if (get && area === "sources")
     return (
       await c.query(
-        `select p.id,p.title,d.revision as studio,f.fields->>'solution' as description from projects p left join development d on d.project=p.id left join forge_drafts f on f.project=p.id where p.owner=$1 order by p.created desc limit 100`,
+        `select p.id,p.title,d.revision as studio,left(coalesce(nullif(f.fields->>'summary',''),f.fields->>'solution'),1000) as description from projects p left join development d on d.project=p.id left join forge_drafts f on f.project=p.id where p.owner=$1 order by p.created desc limit 100`,
         [uid],
       )
     ).rows;
@@ -231,7 +239,46 @@ export async function change(
     return { ...row, proof, review: review(row.draft) };
   }
   if (method !== "POST") fail(405);
-  if (row && op === "validate") return review(row.draft);
+  if (row && op === "validate") {
+    const validation = review(row.draft);
+    const evidence = row.project
+      ? await (
+          await import("../sentinel/private.ts")
+        )
+          .privateSecurity(
+            c,
+            uid,
+            "security/verification/" + row.project,
+            "GET",
+            {},
+          )
+          .catch((err) => {
+            if ([409, 404].includes(err.status)) return null;
+            throw err;
+          })
+      : null;
+    const issues = ["name", "symbol", "description", "image", "uri"].filter(
+      (k) => !row.draft[k],
+    );
+    return {
+      ...validation,
+      missing: issues,
+      projectEvidence: evidence,
+      policy: {
+        supply: "fixed SPL",
+        mintAuthority: "must revoke",
+        freezeAuthority: "must revoke",
+        permanentLpTargetBps: 10000,
+        creatorTeamBps: row.draft.team * 100,
+      },
+      status:
+        issues.length || !("model" in validation)
+          ? "REQUIRES_CHANGES"
+          : !evidence
+            ? "INSUFFICIENT_DATA"
+            : "RESTRICTED",
+    };
+  }
   if (row && op !== "duplicate" && b.revision !== row.revision)
     fail(409, "Reload latest revision");
   if (row && ["prepare", "reconcile", "verify"].includes(op)) {
@@ -243,6 +290,19 @@ export async function change(
         409,
         "Devnet preparation locked until HELIOS configuration is approved",
       );
+    if (op === "prepare") {
+      if (!row.project || process.env.FEATURE_SENTINEL !== "true")
+        fail(409, "Linked project and SENTINEL review required");
+      await (
+        await import("../sentinel/private.ts")
+      ).privateSecurity(
+        c,
+        uid,
+        "security/verification/" + row.project,
+        "GET",
+        {},
+      );
+    }
     return (await import("./chain.ts")).operation(c, row, u.wallet, op, b);
   }
   if (row && ["publish", "withdraw"].includes(op)) {

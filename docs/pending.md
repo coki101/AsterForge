@@ -31,3 +31,8 @@ Linux v86 es local. Conserva imágenes verificadas si el navegador permite cach�
 
 ## NEXUS 5/7
 GeckoTerminal puede limitar el tráfico desde Render. Las marcas de DEX Screener y el histórico guardado siguen separados. Falta cobertura continua por WebSocket, recuperación completa de operaciones perdidas, clasificación económica de wallets, indicadores incrementales por cada tick y filtros avanzados. Las órdenes virtuales usan una aproximación de impacto. Faltan trailing stop, break-even, latencia real y límites sobre patrimonio marcado. El replay acotado no tiene pausa ni reanudación. WHALE en la competición necesita una cohorte pública verificable. Quedan la validación con Phantom y las campañas históricas. No hay transacciones de inversión reales ni garantías de ejecución permanente.
+
+
+## GENESIS 6/7
+
+Faltan autoridad y vault de HELIOS, validación completa de Devnet, publicación inmutable, prueba de bloqueo LP y seguimiento integral de migraciones. Sin ejecución Mainnet.

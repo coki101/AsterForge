@@ -62,3 +62,8 @@ Aplicar las mismas reglas a AFORGE. Mantener separación entre evidencia públic
 
 ## NEXUS 5/7
 Mantener la terminal diferida y la política SENTINEL central. Separar precios observados, velas, operaciones virtuales y saldos reales. No aceptar datos del navegador para decidir o liquidar posiciones.
+
+
+## GENESIS 6/7
+
+Conservar la separación entre publicación, emisión verificada y recibo de reserva. No activar firmas o recompensas desde el navegador.

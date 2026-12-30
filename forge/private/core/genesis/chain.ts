@@ -39,8 +39,12 @@ async function connect(cluster: unknown) {
 }
 type Context = Awaited<ReturnType<typeof connect>>;
 async function snapshot({ c, client, network }: Context, pool: PublicKey) {
-  const s = (await client.state.getPool(pool))?.poolState ?? fail(404,"Pool unavailable");
-  const a = await client.state.getPoolConfig(s.config) ?? fail(404,"Configuration unavailable");
+  const s =
+    (await client.state.getPool(pool))?.poolState ??
+    fail(404, "Pool unavailable");
+  const a =
+    (await client.state.getPoolConfig(s.config)) ??
+    fail(404, "Configuration unavailable");
   if (!pool.equals(dbc.deriveDbcPoolAddress(a.quoteMint, s.baseMint, s.config)))
     fail(422, "Unexpected DBC pool");
   const owners = await c.getMultipleAccountsInfo([pool, s.config]);
@@ -255,7 +259,8 @@ export async function operation(
         mint: b.mint,
       });
     }
-    if(!("transaction" in result)) fail(422,"Unsigned instructions unavailable");
+    if (!("transaction" in result))
+      fail(422, "Unsigned instructions unavailable");
     const msg = Transaction.from(
       Buffer.from(result.transaction, "base64"),
     ).compileMessage();

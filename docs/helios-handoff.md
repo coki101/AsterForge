@@ -1,0 +1,7 @@
+# HELIOS 7/7
+
+Empezar en forge/private/core/genesis/chain.ts y 018-genesis.sql. No habilitar preparación hasta definir la custodia del programa de distribución, comprobar la derivación de la autoridad y revisar las instrucciones. GENESIS_HELIOS_PROGRAM_DEVNET y GENESIS_HELIOS_RESERVE_AUTHORITY solo en servidor. La autoridad debe ser una cuenta fuera de curva propiedad del programa ejecutable. El vault es su ATA por mint. El interruptor GENESIS_ENABLE_DEVNET_PREPARATION queda apagado.
+
+Referencia fija antes y después de migrar. Reserva = totalRaw × 1000 / 10000, exacta. La estimación tras curva, migración y vesting no garantiza el saldo neto. Ver https://docs.meteora.ag/core-products/dbc/surplus-and-leftover . Sin migración no hay retiro del remanente. Se requiere firma finalizada de withdrawLeftover aislada, con receptor, vault, pool y mint correctos y delta positivo verificado. Solo Devnet SPL. Un recibo por lanzamiento bajo bloqueo de fila y clave de red y firma. No usar históricos de estimaciones para acreditar recompensas.
+
+Consumir genesis.helios.reserve.funded solo tras volver a leer genesis_receipts, contrastar unidades y disponibilidad, y deduplicar por red y firma. genesis.helios.reserve.mismatch requiere revisión. distributionEnabled sigue en false. Pendientes el programa o custodio compatible, validación de PDA, ensayo de ciclo completo en Devnet, contabilidad de stakers, reclamaciones y autorización independiente para Mainnet.

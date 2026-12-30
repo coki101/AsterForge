@@ -17,3 +17,8 @@ SENTINEL · Validar rutas públicas, SSE, datos ausentes, extensiones y curvas, 
 Actualización 4.5. Superados en entorno desechable los casos de reglas, autenticación por firma de prueba, propuestas Pi, publicación, revisión de bytes e invalidación, alertas y persistencia de Studio. Se mantiene la validación con dispositivos físicos, carga sostenida, historial multifuente y calibración empírica para la etapa específica.
 
 5/7. Validar con Phantom dos sesiones, rotación de cinco activos bajo cuotas, vigencia de señales, concurrencia de órdenes, suspensión y recuperación, rechazos, cierres parciales, contabilidad y alertas. Contrastar RSI, pivotes y costes. Calibrar con conjuntos separados antes de considerar cualquier automatización financiera.
+
+
+## GENESIS 6/7
+
+Validar en Devnet firma Phantom, idempotencia, expiración, comisión neta, vesting, migración, autoridad, comprobación del ATA y rechazo de recibos repetidos antes de activar la distribución.

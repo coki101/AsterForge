@@ -27,3 +27,8 @@ SENTINEL · 015 aplicada en Neon. Recuperación previa al bloque en b08699be2bff
 016-monitor.sql aplicada en Neon. El worker embebido procesa alertas pendientes al reanudarse. Existe un ejecutor opcional en forge/private/sentinel-worker.mjs para infraestructura autorizada con acceso a la misma base, con opción --once. No está provisionado fuera de Render. No mantener despierto el plan gratuito con tráfico artificial. Recuperación previa a 4.5 en el commit 306772641fa44109c47a1c9253b88c204ec2235d.
 
 Para NEXUS se requiere la migración 017 con permisos del rol web. El servicio actual usa FEATURE_NEXUS y el worker embebido. Los interruptores secundarios de .env.example permiten suspender descubrimiento, scanner, cartera, replay y batalla. No hay envío de transacciones. Conservar 017 al recuperar la aplicación 18435d83.
+
+
+## GENESIS 6/7
+
+Recuperación c5eafefdcf606b3444425531a53cc5bd9ee527be. Conservar 018 al revertir. FEATURE_LAUNCHPAD controla la API. GENESIS_ENABLE_DEVNET_PREPARATION apagado.

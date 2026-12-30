@@ -19,3 +19,8 @@ SENTINEL usa forge/private/core/sentinel, el cliente RPC y la ruta central de AS
 En producción pública se difiere el arranque de Canvas. Los entornos protegidos y de desarrollo conservan sus proveedores y controles. Las vistas de seguridad, Forge y Studio se importan por ruta. Qwen y v86 se inicializan por acción expresa.
 
 NEXUS añade la ruta diferida /app/trading/* al shell independiente. core/nexus consume fuentes y caché de SENTINEL, el worker de ASTER CORE, la sesión existente y sus eventos. El cálculo puro sample.ts se comparte con el navegador. El servidor conserva la autoridad sobre las decisiones.
+
+
+## GENESIS 6/7
+
+El módulo privado core/genesis se carga bajo demanda. La interfaz reside en src/asterforge/genesis. Ver genesis.md.

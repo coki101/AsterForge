@@ -1,0 +1,15 @@
+# GENESIS 6/7
+
+La ruta /app/launchpad comparte sesión Phantom, CorePanel, archivos y eventos con ASTER CORE. Los accesos desde Forge y Studio importan el proyecto propio y una descripción editable. La IA crea una conversación y una tarea chat. El creador decide qué incorporar. El titular publica una copia del plan, incluyendo su wallet. El enlace /launch/:slug usa UUID. /token/:mint solo busca emisiones vinculadas de Mainnet.
+
+## Contratos de la API
+
+En /api/v1/launchpad se admiten GET discover, launches/:id, launches/:id/metadata, token/:mint y pools?network=devnet&pool=…. POST tokenomics/calculate y fees/estimate calculan escenarios. Con sesión, GET sources, assets, drafts, drafts/:id, drafts/:id/history, reserves/:id. POST drafts y drafts/:id guardan plan y revision. Acciones POST sobre el borrador con sufijos duplicate, validate, publish, withdraw, prepare, reconcile y verify. El retiro de la ficha solo oculta la publicación. POST community/:id permite votos, seguimiento, lista de espera, comentarios y denuncias. Moderadores ocultan y administradores destacan. Las estadísticas corresponden a la página consultada. Los logos internos requieren archivos públicos de hasta 1 MiB. El JSON publicado es mutable.
+
+## Economía y operaciones
+
+Se reutilizan Solana Web3, SPL, DBC 2.0.1 y DAMM v2 1.5.1 de Meteora, sin dependencias nuevas. Ver licencias en integrations.md y código original en https://github.com/MeteoraAg/dynamic-bonding-curve-sdk y https://github.com/MeteoraAg/damm-v2-sdk . El módulo economy.ts usa buildCurve para SPL fijo con 6–9 decimales y SOL. Solo enteros seguros para los parámetros humanos del SDK. Contabilidad en BigInt y BN. La curva muestra 21 puntos. Los perfiles son ajustes de la misma familia de curvas. El vesting es mensual de 30 días tras migración y cliff. Se rechazan periodos que dejan resto. La propuesta de comisiones 60/30/10 se estima tras costes obligatorios, con resto asignado al ecosistema. No está activada. La configuración DBC propuesta cobra en cotización, sin tarifa de creación de la plataforma, con LP previsto permanentemente bloqueado.
+
+El adaptador admite createConfig2 y creator.createPool sin firma solo en Devnet. Se retira el acceso directo a preparar pools sin comprobar la reserva. Se requiere revisión vigente de desarrollo, habilitación explícita del servidor y autoridad válida. No se generan claves privadas. Los costes de red se consultan al preparar y excluyen rentas. No se ejecutan migraciones ni retiros.
+
+Una firma finalizada de inicialización SPL se contrasta con creador, programa, instrucciones, metadatos, suministro, autoridades y pool derivado. No acredita todas las condiciones económicas de una configuración externa. El worker embebido revisa una ficha publicada pendiente por minuto de actividad, con al menos diez minutos entre lecturas por ficha. El SDK contrasta el estado DBC y el par DAMM derivado. No reconstruye la firma de migración ni demuestra el bloqueo real del LP. NEXUS recibe eventos por el canal privado de Core. La consulta de mercado es indicativa y no dispara operaciones.

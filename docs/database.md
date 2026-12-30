@@ -32,3 +32,8 @@ En forge/private, db:generate desde la raíz con un nombre crea el siguiente arc
 016-monitor añade reserva, último intento y doce resultados recientes por regla, con índices por propietario y por creador observado. La cola agrupa por objetivo y tipo, conserva la próxima revisión y libera reservas caducadas. Las escrituras finales comprueban la reserva vigente. No se duplica la base de datos.
 
 017-nexus.sql añade nexus_profiles, nexus_bars, nexus_log y nexus_battle. En Neon se otorgó a aster_web lectura, inserción, actualización y borrado en perfiles, velas y competición, y solo lectura e inserción en el historial. Las claves de vela incluyen mint, pool, segundos y apertura UTC. El intervalo interno −60 conserva marcas indicativas de un minuto fuera de los backtests. Perfiles con reserva temporal y versión optimista para descartar ciclos concurrentes obsoletos.
+
+
+## GENESIS 6/7
+
+018-genesis.sql aplicada en Neon. genesis_launches separa draft, published y chain. genesis_log, genesis_social, genesis_comments y genesis_receipts conservan historial, comunidad y evidencia.

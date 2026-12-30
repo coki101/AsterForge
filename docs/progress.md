@@ -56,3 +56,8 @@ Base 3067726. Reglas y contrato 3a6d05a, carga diferida 8f343e2, LP e historial 
 
 ## 5/7 · NEXUS
 Base 18435d83. Mercado c38a223, velas 824ad4c, scanner b47fbf2, indicadores 63236b0, flujo 8a36bc0, riesgo 7e23617, señales c41d52a, terminal 56a1456, cartera ee955b3 y replay y competición 94e6eba. Último bloque de alertas, continuidad y recuperación de fuentes en este commit. Migración 017 en Neon. Continuar desde genesis-handoff.md. Consultar nexus.md y pending.md para conocer la cobertura.
+
+
+## GENESIS 6/7
+
+Base c5eafef. Economía y comunidad 87fca30, interfaz 7516e51 y conciliación 34b411b. Continuar con docs/helios-handoff.md.

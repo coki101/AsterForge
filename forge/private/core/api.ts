@@ -245,6 +245,14 @@ export function api(db: Pool | null, site: string) {
       }
       if(path.startsWith("launchpad/")&&!["launchpad/allocations","launchpad/liquidity"].includes(path)){
         if(!features().genesis||env.FEATURE_LAUNCHPAD==="false")fail(503)
+        if(method==="GET"&&/^launchpad\/assets\/[a-f0-9-]{36}$/.test(path)){
+          limit("genesis:assets",100)
+          const image=(await db.query("select mime,payload from aster.files join aster.file_contents on file_id=id where id::text=$1 and public and mime in ('image/png','image/jpeg','image/webp') and bytes<=1048576",[path.split('/')[2]])).rows[0]
+          if(!image)fail(404)
+          res.writeHead(200,{"Content-Type":image.mime,"X-Content-Type-Options":"nosniff","Cache-Control":"private,max-age=60"})
+          res.end(image.payload)
+          return
+        }
         if(method==="GET"&&path==="launchpad/pools"){
           limit("genesis:pools",20)
           return send(await (await import("./genesis/chain.ts")).inspect(Object.fromEntries(q)))
