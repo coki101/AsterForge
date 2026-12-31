@@ -61,3 +61,6 @@ Base 18435d83. Mercado c38a223, velas 824ad4c, scanner b47fbf2, indicadores 6323
 ## GENESIS 6/7
 
 Base c5eafef. Economía y comunidad 87fca30, interfaz 7516e51 y conciliación 34b411b. Continuar con docs/helios-handoff.md.
+
+## HELIOS · 019
+Migración aplicada en Neon. API, capturas, manifiestos y Mining Center conectados. Continuar con conciliación Devnet de la propuesta Squads, fondeo y reclamaciones. Mainnet desactivada.

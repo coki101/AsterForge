@@ -384,6 +384,7 @@ function Workspace() {
                       <Link to="/app/settings">Upload files in Settings</Link>
                     </label>
                   )}
+                  {field("sector","Project sector · public")}
                   {field("website", "Website")}
                   {field("community", "Community URL")}
                   {field(

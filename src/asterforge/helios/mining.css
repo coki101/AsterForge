@@ -1,0 +1,36 @@
+.hm .hm-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+.hm .hm-metrics div {
+  padding: 16px;
+  border: 1px solid #ffc56938;
+  background: #191427;
+  border-radius: 14px;
+}
+.hm b {
+  display: block;
+  font-size: 21px;
+  margin-top: 8px;
+}
+.gx.hm small {
+  color: #ffd589;
+}
+.gx.hm svg {
+  width: 20px;
+  vertical-align: middle;
+  background: transparent;
+}
+.hm progress {
+  width: 100%;
+  accent-color: #e8bc69;
+}
+.hm input[type="checkbox"] {
+  width: auto;
+  display: inline;
+  margin-right: 10px;
+}
+.hm a[aria-current="page"] {
+  background: #6842ba;
+}

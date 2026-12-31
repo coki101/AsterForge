@@ -1,3 +1,4 @@
+const Mining = lazy(()=>import("../asterforge/helios/mining"));
 const Launchpad = lazy(()=>import("../asterforge/genesis/launchpad"));
 const Terminal = lazy(()=>import("../asterforge/nexus/terminal"));
 const Security = lazy(()=>import("../asterforge/sentinel/security"));
@@ -58,7 +59,7 @@ export default function Console() {
   const params = useParams();
   const location=useLocation(); const section = location.pathname.split("/")[2];
   const page =
-    section==="launchpad" || /^\/(launch|token)\//.test(location.pathname)?"launchpad":section === "studio"
+    section==="launchpool"?"mining":section==="launchpad" || /^\/(launch|token)\//.test(location.pathname)?"launchpad":section === "studio"
       ? "studio"
       : section === "forge"
         ? "forge"
@@ -78,7 +79,7 @@ export default function Console() {
   const navItems = nav.map(([key, label, Icon]) => (
     <NavLink
       key={key}
-      to={"/app/" + key}
+      to={"/app/" + (key==="mining"?"launchpool":key)}
       title={label}
       onClick={() => setMenu(false)}
     >
@@ -174,7 +175,8 @@ export default function Console() {
               </div>
             </section>
           )}
-        {page==="launchpad" && system?.features.genesis ? <><Suspense fallback={<p>Loading GENESIS…</p>}><Launchpad/></Suspense><details><summary>GENESIS AI · Agent history and DAMM v2 tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details id="nexus-ai"><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
+        {page==="home"&&system?.features.helios&&<Suspense><Mining summary/></Suspense>}
+        {page==="mining"&&system?.features.helios?<><Suspense fallback={<p>Loading HELIOS…</p>}><Mining/></Suspense><details><summary>HELIOS · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></>:page==="launchpad" && system?.features.genesis ? <><Suspense fallback={<p>Loading GENESIS…</p>}><Launchpad/></Suspense><details><summary>GENESIS AI · Agent history and DAMM v2 tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details id="nexus-ai"><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
           <Suspense fallback={<p>Loading Studio…</p>}>
             <Development />
           </Suspense>

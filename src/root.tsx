@@ -91,6 +91,7 @@ const ASTERFORGE_STANDALONE_ROUTE_IDS = new Set([
   "routes/asterforge-forge",
   "routes/development",
   "routes/security",
+  "routes/launchpool",
   "routes/trading", "routes/launchpad", "routes/genesis-public", "routes/token",
   "routes/report",
   "routes/asterforge-redirect",
