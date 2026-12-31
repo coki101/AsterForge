@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import { api, restore, logout, type User } from "./core-client";
 type FileRow = {
+  folder: string;
+  series: string;
+  revision: number;
+  trashed: string | null;
   id: string;
   name: string;
   mime: string;
@@ -46,6 +50,8 @@ async function list<T>(path: string) {
   return rows;
 }
 export function AccountPanel({ user }: { user: User }) {
+  const [folder, chooseFolder] = useState("*"),
+    [trash, showTrash] = useState(false);
   const [files, F] = useState<FileRow[]>([]),
     [devices, D] = useState<Device[]>([]),
     [profile, P] = useState<Partial<Profile>>({ bio: "", ...user.profile });
@@ -127,6 +133,43 @@ export function AccountPanel({ user }: { user: User }) {
     <details className="df-panel df-info af-core-tools">
       <summary>Profile · Files · Devices · Organizations</summary>
       <p role="status">{message}</p>
+      <details>
+        <summary>Privacy and account</summary>
+        <button
+          onClick={() =>
+            perform(async () => {
+              const data = await api("account/export");
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(
+                new Blob([JSON.stringify(data, null, 2)], {
+                  type: "application/json",
+                }),
+              );
+              a.download = "asterforge-account.json";
+              a.click();
+              setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            })
+          }
+        >
+          Export profile, preferences and file and project index
+        </button>
+        {(["POST", "DELETE"] as const).map((method) => (
+          <button
+            key={method}
+            onClick={() => {
+              const wallet = prompt(
+                "Type your registered wallet address to confirm. Requests are reviewed manually.",
+              );
+              if (wallet === user.wallet)
+                void act("account/deletion", method, { confirm: wallet });
+            }}
+          >
+            {method === "POST"
+              ? "Request account deletion"
+              : "Withdraw deletion request"}
+          </button>
+        ))}
+      </details>
       <fieldset disabled={busy}>
         <details>
           <summary>Profile and privacy</summary>
@@ -167,7 +210,7 @@ export function AccountPanel({ user }: { user: User }) {
               >
                 <option value="">None</option>
                 {files
-                  .filter((f) => f.mime.startsWith("image/"))
+                  .filter((f) => !f.trashed && f.mime.startsWith("image/"))
                   .map((f) => (
                     <option key={f.id} value={f.id}>
                       {f.name}
@@ -212,6 +255,8 @@ export function AccountPanel({ user }: { user: User }) {
                   name: file.name.replace(/[^\w .-]/g, "_"),
                   mime: file.type,
                   data,
+                  folder: folder === "*" ? "" : folder,
+                  previous: d.get("previous") || undefined,
                   public: d.has("public"),
                 });
                 form.reset();
@@ -228,6 +273,16 @@ export function AccountPanel({ user }: { user: User }) {
               <input name="public" type="checkbox" />
               Allow public download
             </label>
+            <select name="previous" aria-label="Upload version">
+              <option value="">New file</option>
+              {files
+                .filter((f) => !f.trashed)
+                .map((f) => (
+                  <option key={f.id} value={f.id}>
+                    New revision of {f.folder}/{f.name} · v{f.revision}
+                  </option>
+                ))}
+            </select>
             <button>Upload</button>
           </form>
           {link && (
@@ -235,58 +290,116 @@ export function AccountPanel({ user }: { user: User }) {
               Download · expires in two minutes
             </a>
           )}
-          {files.map((f) => (
-            <div key={f.id} className="df-row">
-              <span>
-                {f.name} · {f.bytes} B · {f.public ? "Public" : "Private"}
-              </span>
-              <button
-                onClick={() =>
-                  perform(async () => {
-                    const { url } = await api<{ url: string }>("files/" + f.id);
-                    H(
-                      new URL(
-                        url,
-                        import.meta.env.VITE_API_ORIGIN || location.origin,
-                      ).href,
-                    );
-                  })
-                }
-              >
-                Get link
-              </button>
-              <button
-                onClick={() => {
-                  if (
-                    confirm(
-                      f.public
-                        ? "Make private? Existing links remain valid for up to two minutes."
-                        : "Allow anyone with the file ID to request a download link?",
-                    )
-                  )
-                    void act("files/" + f.id, "PATCH", { public: !f.public });
-                }}
-              >
-                {f.public ? "Make private" : "Make public"}
-              </button>
-              <button
-                onClick={() => {
-                  const name = prompt("Filename", f.name);
-                  if (name) void act("files/" + f.id, "PATCH", { name });
-                }}
-              >
-                Rename
-              </button>
-              <button
-                onClick={() => {
-                  if (confirm("Delete " + f.name + "?"))
-                    void act("files/" + f.id, "DELETE");
-                }}
-              >
-                Delete
-              </button>
-            </div>
-          ))}
+          <select
+            aria-label="Folder"
+            value={folder}
+            onChange={(e) => chooseFolder(e.target.value)}
+          >
+            <option value="*">All folders</option>
+            {Array.from(new Set(["", ...files.map((f) => f.folder)])).map(
+              (x) => (
+                <option key={x} value={x}>
+                  {x || "Root"}
+                </option>
+              ),
+            )}
+          </select>
+          <button onClick={() => showTrash(!trash)}>
+            {trash ? "Back to files" : "Trash"}
+          </button>
+          <p>
+            Each revision has its own link and visibility. Trash counts against
+            storage. Restored files are private.
+          </p>
+          {files
+            .filter(
+              (f) =>
+                !!f.trashed === trash &&
+                (folder === "*" || folder === f.folder),
+            )
+            .map((f) => (
+              <div key={f.id} className="df-row">
+                <span>
+                  {f.folder}/{f.name} · v{f.revision} · {f.bytes} B ·{" "}
+                  {f.public ? "Public" : "Private"}
+                </span>
+                <button
+                  onClick={() =>
+                    act("files/" + f.id, "PATCH", { trash: !trash })
+                  }
+                >
+                  {trash ? "Restore" : "Move to trash"}
+                </button>
+                {!trash && (
+                  <>
+                    <button
+                      onClick={() => {
+                        const path = prompt(
+                          "Folder path, e.g. Research/2026. Leave blank for root.",
+                          f.folder,
+                        );
+                        if (path !== null)
+                          void act("files/" + f.id, "PATCH", { folder: path });
+                      }}
+                    >
+                      Move
+                    </button>
+                    <button
+                      onClick={() =>
+                        perform(async () => {
+                          const { url } = await api<{ url: string }>(
+                            "files/" + f.id,
+                          );
+                          H(
+                            new URL(
+                              url,
+                              import.meta.env.VITE_API_ORIGIN ||
+                                location.origin,
+                            ).href,
+                          );
+                        })
+                      }
+                    >
+                      Get link
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (
+                          confirm(
+                            f.public
+                              ? "Make private? Existing links remain valid for up to two minutes."
+                              : "Allow anyone with the file ID to request a download link?",
+                          )
+                        )
+                          void act("files/" + f.id, "PATCH", {
+                            public: !f.public,
+                          });
+                      }}
+                    >
+                      {f.public ? "Make private" : "Make public"}
+                    </button>
+                    <button
+                      onClick={() => {
+                        const name = prompt("Filename", f.name);
+                        if (name) void act("files/" + f.id, "PATCH", { name });
+                      }}
+                    >
+                      Rename
+                    </button>
+                  </>
+                )}
+                {trash && (
+                  <button
+                    onClick={() => {
+                      if (confirm("Permanently delete " + f.name + "?"))
+                        void act("files/" + f.id, "DELETE");
+                    }}
+                  >
+                    Delete permanently
+                  </button>
+                )}
+              </div>
+            ))}
         </details>
         <details>
           <summary>Signed-in devices</summary>

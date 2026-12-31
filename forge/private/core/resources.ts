@@ -9,7 +9,7 @@ import { id, requireRole } from "./auth.ts";
 import { provider, seal } from "./providers.ts";
 import { access, network, read, prepare, signature } from "./solana.ts";
 import { enqueue, control } from "./runs.ts";
-import { upload, download } from "./storage.ts";
+import { upload, download, folderName } from "./storage.ts";
 const title = z.string().trim().min(1).max(120);
 const integer = z.string().regex(/^\d{1,18}$/);
 const tables = [
@@ -53,6 +53,8 @@ export async function resource(
   const owner = u.id,
     [group, key, action] = path.split("/"),
     route = method + " " + path;
+  if (group === "admin")
+    return (await import("./admin.ts")).admin(c, u, path, method);
   if (["organizations", "roles"].includes(group))
     return organizations(c, u, method, path, b);
   if (route === "DELETE auth/others")
@@ -64,10 +66,57 @@ export async function resource(
         ])
       ).rowCount,
     };
+  if (route === "GET account/export") {
+    return one(
+      c,
+      `select id,wallet,roles,profile,preferences,created,active,
+      (select jsonb_agg(jsonb_build_object('id',id,'name',name,'folder',folder,'revision',revision,'bytes',bytes,'created',created)) from files where owner=$1) files,
+      (select jsonb_agg(jsonb_build_object('id',id,'title',title)) from projects where owner=$1) projects,
+      (select requested from account_requests where owner=$1 and cancelled is null) deletion_requested
+      from users where id=$1`,
+      [owner],
+    );
+  }
+  if (path === "account/deletion" && ["POST", "DELETE"].includes(method)) {
+    if (b.confirm !== u.wallet) fail(400);
+    const row = await one(
+      c,
+      method === "POST"
+        ? "insert into account_requests(owner) values($1) on conflict(owner) do update set requested=now(),cancelled=null where account_requests.cancelled is not null returning requested"
+        : "update account_requests set cancelled=now() where owner=$1 and cancelled is null returning cancelled",
+      [owner],
+    );
+    await c.query("insert into audit_logs(owner,action) values($1,$2)", [
+      owner,
+      method === "POST"
+        ? "account.deletion_requested"
+        : "account.deletion_cancelled",
+    ]);
+    return row;
+  }
+  if (group === "files" && method === "PATCH" && typeof b.trash === "boolean") {
+    const row = await one(
+      c,
+      "update files set public=false,trashed=case when $3 then now() else null end where id=$1 and owner=$2 returning *",
+      [id.parse(key), owner, b.trash],
+    );
+    if (b.trash)
+      await c.query(
+        "update users set profile=profile-'avatar' where id=$1 and profile->>'avatar'=$2",
+        [owner, row.id],
+      );
+    return row;
+  }
+  if (group === "files" && method === "PATCH" && typeof b.folder === "string")
+    return one(
+      c,
+      "update files set folder=$3 where id=$1 and owner=$2 and trashed is null returning *",
+      [id.parse(key), owner, folderName.parse(b.folder)],
+    );
   if (group === "files" && method === "PATCH" && typeof b.public === "boolean")
     return one(
       c,
-      "update files set public=$3 where id=$1 and owner=$2 returning *",
+      "update files set public=$3 where id=$1 and owner=$2 and trashed is null returning *",
       [id.parse(key), owner, b.public],
     );
   if (group === "files" && method === "PATCH")
@@ -142,7 +191,7 @@ export async function resource(
       if (b.avatar)
         await one(
           c,
-          "select id from files where id=$1 and owner=$2 and mime like 'image/%'",
+          "select id from files where id=$1 and owner=$2 and trashed is null and mime like 'image/%'",
           [id.parse(b.avatar), owner],
         );
       return (await updateProfile(c, owner, b))[0];
