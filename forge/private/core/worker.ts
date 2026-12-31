@@ -348,7 +348,7 @@ async function maintenance() {
 async function deliver() {
   await db.query(`with batch as (select id from aster.events where processed is null order by id limit 500 for update skip locked),
  sent as (update aster.events set processed=now() where id in(select id from batch) returning *)
- insert into aster.notifications(id,owner,type) select id,owner,type from sent where type in ('agent.completed','agent.failed','agent.waiting_for_approval','transaction.confirmed','transaction.failed','organization.invitation','organization.role','roles.changed','development.finished','security.risk.detected','sentinel.alert.triggered','nexus.alert.triggered','signal.generated') on conflict do nothing`);
+ insert into aster.notifications(id,owner,type) select id,owner,type from sent where type in ('agent.completed','agent.failed','agent.waiting_for_approval','transaction.confirmed','transaction.failed','organization.invitation','organization.role','roles.changed','development.finished','security.risk.detected','sentinel.alert.triggered','nexus.alert.triggered','signal.generated','helios.snapshot.closed','helios.allocation.recorded','helios.finalized','helios.retry','helios.claim.observed') on conflict do nothing`);
 }
 if (env.WORKER_MODE === "embedded") {
   let busy = false,

@@ -284,7 +284,7 @@ export async function change(
   if (row && ["prepare", "reconcile", "verify"].includes(op)) {
     if (
       op === "prepare" &&
-      process.env.GENESIS_ENABLE_DEVNET_PREPARATION !== "true"
+      (process.env.GENESIS_ENABLE_DEVNET_PREPARATION !== "true" || process.env.HELIOS_DEVNET_CUSTODY_VERIFIED !== "true")
     )
       fail(
         409,

@@ -188,6 +188,16 @@ export async function close(c: DB, id: string) {
       data,
     ],
   );
+  await c.query(
+    "select pg_advisory_xact_lock(hashtextextended(id::text,0)) from users where id=$1 or wallet=any($2::text[]) order by id",
+    [row.owner,m.shares.map(x=>x.wallet)]
+  );
+  await c.query(
+    `insert into events(owner,type,data,correlation)
+     select u.id,'helios.allocation.recorded',jsonb_build_object('launch',$1::uuid,'root',$2::text,'status','PROPOSAL_ONLY'),$1::uuid
+     from users u where u.wallet=any($3::text[]) order by u.id`,
+    [id,m.root,m.shares.map(x=>x.wallet)]
+  );
   await emit(c, row.owner, "helios.snapshot.closed", {
     launch: id,
     root: m.root,
@@ -348,13 +358,13 @@ export async function inspect(c: DB, u: any, id: string, mode: string) {
       c,
       u.id,
       "claim.observed",
-      String(claim) + ":" + paid,
+      String(claim) + ":" + paid + ":" + vested,
       result,
       id,
     );
     return result;
   }
-  if (!enabled || paid === vested)
+  if (!enabled || env.HELIOS_DEVNET_CUSTODY_VERIFIED !== "true" || paid === vested)
     fail(409, "No unlocked amount or preparation disabled");
   const dest = ata(mint, wallet);
   const count = Buffer.alloc(4);

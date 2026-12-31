@@ -134,6 +134,7 @@ function Panel({ summary }: { summary: boolean }) {
         Object.entries(data.dashboard || {}).map(([k, v]) => tile(k, v))
       ) : (
         <>
+          {tile("Access", w?.levels?.join(" · "))}
           {tile("Staked · Devnet", format(a.total, a.decimals))}
           {tile(
             "Current share",
@@ -479,7 +480,7 @@ function Panel({ summary }: { summary: boolean }) {
                 "Prepare claim",
                 "rewards/" + x.launch + "/claim/prepare",
                 {},
-                !a.preparation || !Number(x.verified?.claimable),
+                !a.claimPreparation || !Number(x.verified?.claimable),
               )}
             </section>
           ))}
@@ -488,7 +489,7 @@ function Panel({ summary }: { summary: boolean }) {
               "Prepare Claim All · up to four",
               "rewards/claim-all/prepare",
               { launches: rewards.slice(0, 4).map((x: any) => x.launch) },
-              !a.preparation,
+              !a.claimPreparation,
             )}
         </section>
       )}

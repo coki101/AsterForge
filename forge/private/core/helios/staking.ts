@@ -44,6 +44,7 @@ export async function overview(wallet?: string) {
     network: "devnet",
     configured,
     preparation: enabled,
+    claimPreparation: enabled && process.env.HELIOS_DEVNET_CUSTODY_VERIFIED === "true",
     execution: false,
   };
   if (!configured) return base;
