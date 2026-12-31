@@ -8,17 +8,10 @@ const Development = lazy(() => import("../asterforge/development/workbench"));
 const Forge = lazy(() => import("../asterforge/forge/forge"));
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useParams, Navigate } from "react-router";
-import {
-  PiHammer,
-  PiFire,
-  PiShieldCheck,
-  PiSidebar,
-  PiChartLine,
-} from "react-icons/pi";
+import { PiFire, PiShieldCheck, PiSidebar, PiChartLine } from "react-icons/pi";
 import {
   Bot,
   LayoutDashboard,
-  Cpu,
   Rocket,
   Wallet,
   Activity,
@@ -26,7 +19,15 @@ import {
   Home,
   Menu,
 } from "#/asterforge/icons";
-import { Brand, Portrait } from "#/asterforge/demo/common";
+import { Logo } from "../asterforge/team";
+import {
+  PiFolderSimple,
+  PiStack,
+  PiBell,
+  PiSquaresFour,
+  PiCoins,
+} from "react-icons/pi";
+import { Portrait } from "#/asterforge/demo/common";
 import { copyPhase } from "#/asterforge/demo/copyPhase";
 import { WalletButton } from "#/asterforge/demo/wallet";
 import { CorePanel } from "#/asterforge/core-panel";
@@ -36,15 +37,16 @@ const Administration = lazy(() => import("../asterforge/admin"));
 const nav = [
   ["admin", "Administration", PiShieldCheck],
   ["home", "Overview", LayoutDashboard],
-  ["studio", "Development Studio", Cpu],
-  ["forge", "THE FORGE", PiHammer],
-  ["prometheus", "PROMETHEUS", PiFire],
-  ["my-agents", "My Agents", Bot],
-  ["trading", "Trading Terminal", PiChartLine],
-  ["mining", "Mining Center", Cpu],
+  ["my-agents", "Agents", Bot],
+  ["projects", "Projects", PiFolderSimple],
+  ["forge", "The Forge", PiStack],
+  ["studio", "Studio", PiSquaresFour],
   ["launchpad", "Launchpad", Rocket],
-  ["security", "Security Center", PiShieldCheck],
-  ["treasury", "Treasury", Wallet],
+  ["trading", "Trading", PiChartLine],
+  ["security", "Security", PiShieldCheck],
+  ["mining", "Staking", PiCoins],
+  ["treasury", "Portfolio", Wallet],
+  ["prometheus", "PROMETHEUS", PiFire],
   ["activity", "Activity", Activity],
   ["settings", "Settings", Settings2],
 ] as const;
@@ -93,6 +95,7 @@ export default function Console() {
   const query = new URLSearchParams(location.search);
   const advanced: Record<string, string> = {
     home: "Workspace",
+    projects: "Cloud projects",
     "my-agents": "Private agents",
     trading: "Market data",
     mining: "Launchpool",
@@ -117,13 +120,13 @@ export default function Console() {
   };
   const Module = Object.hasOwn(modules, page) ? modules[page] : null;
   const testnet =
-    !core &&
+    (page === "projects" || !core) &&
     Object.hasOwn(advanced, page) &&
     (path === "/app" ||
       path === "/app/" + page ||
       section === "launchpool" ||
       (!!Module && path.startsWith("/app/" + page + "/")));
-  const tools = advanced[page] && (
+  const tools = page !== "projects" && advanced[page] && (
     <Link
       className="af-tool-link"
       to={routeFor(page) + (testnet ? "?view=core" : "")}
@@ -137,6 +140,7 @@ export default function Console() {
         k !== "admin" ||
         user?.roles.some((r) => r === "Administrator" || r === "Operator"),
     )
+    .filter(([k]) => k !== "activity" && k !== "prometheus")
     .map(([key, label, Icon]) => (
       <NavLink
         key={key}
@@ -164,28 +168,35 @@ export default function Console() {
       >
         <PiSidebar />
       </button>
+      <Link to="/app/home" className="crumb">
+        Workspace
+      </Link>
+      <span className="crumb"> / </span>
       <h1>
-        {page === "home"
-          ? copyPhase.commandCenter
-          : nav.find((n) => n[0] === page)?.[1]}
+        {page === "home" ? "Overview" : nav.find((n) => n[0] === page)?.[1]}
       </h1>
+      <Link className="alerts" aria-label="Activity" to="/app/activity">
+        <PiBell />
+      </Link>
     </>
   );
   return (
     <div
-      className="df df-shell"
+      className="df df-shell af-shell"
       data-menu={menu}
       data-fold={fold}
       data-motion="true"
     >
       <aside>
-        <Brand />
+        <div className="venture">
+          <Logo />
+        </div>
         {navItems.slice(0, -1)}
         <footer>
           {navItems.at(-1)}
           <Link to="/" title={copyPhase.backToHome}>
             <Home />
-            <span>{copyPhase.backToHome}</span>
+            <span>{user?.profile.displayName || "Home"}</span>
           </Link>
         </footer>
       </aside>
@@ -216,7 +227,7 @@ export default function Console() {
           }
           tools={
             <>
-              {!Module && tools}
+              {!Module && page !== "home" && tools}
               {system?.configured && <WalletButton />}
             </>
           }

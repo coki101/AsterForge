@@ -1,3 +1,5 @@
+import { randomUUID } from "#/utils/random-uuid";
+import { ProjectDesk } from "./project-desk";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
@@ -25,7 +27,7 @@ const date = (v: string) => new Date(v).toLocaleString();
 const make = (mode: string, id: string) => base + "/" + mode + "?project=" + id;
 type Mode = keyof typeof modes;
 const write = (path: string, b: any, method = "POST") =>
-  api<any>("forge/" + path, method, b, crypto.randomUUID());
+  api<any>("forge/" + path, method, b, randomUUID());
 function Modes() {
   return (
     <div className="fg-cards">
@@ -59,14 +61,18 @@ export default function Forge({
   if (assistant)
     return (
       <div className="forge af-assistant">
+        <div className="fg-row">
+          <Link to={base}>Open The Forge</Link>
+          <Link to="/app/projects">Projects</Link>
+          <Link to="/app/activity">Recent activity</Link>
+        </div>
         <PublicBrief mode="create" assistant />
       </div>
     );
-  if (!user && !project && mode === "create")
+  if ((!user || q.has("draft")) && !project && mode === "create")
     return (
       <div className="forge af-assistant">
-        <Link to={base}>← THE FORGE</Link>
-        <PublicBrief mode="create" />
+        <PublicBrief key={q.get("draft")} mode="create" />
       </div>
     );
   return (
@@ -149,27 +155,40 @@ function PublicBrief({
   mode: Mode;
   assistant?: boolean;
 }) {
+  const [params] = useSearchParams();
+  const id = params.get("draft");
+  const storage =
+    id && /^[a-f0-9-]{36}$/.test(id) ? "af-idea:" + id : "af-idea";
   const [fields, set] = useState<Fields>(() => {
     try {
-      return JSON.parse(sessionStorage.getItem("af-idea") || "{}") || {};
+      return JSON.parse(sessionStorage.getItem(storage) || "{}") || {};
     } catch {
       return {};
     }
   });
-  const [step, advance] = useState(0);
+  const [step, advance] = useState(
+    fields.idea && fields.name && mode === "create" && !assistant ? 1 : 0,
+  );
   const [unsaved, warn] = useState(false);
   const [desk, openDesk] = useState(mode !== "create");
   useEffect(() => {
     try {
-      sessionStorage.setItem("af-idea", JSON.stringify(fields));
+      sessionStorage.setItem(storage, JSON.stringify(fields));
       warn(false);
     } catch {
       warn(true);
     }
-  }, [fields]);
+  }, [fields, storage]);
   const idea = fields.idea?.trim() || "";
   const name =
-    fields.name?.trim() || idea.split(/\s+/).slice(0, 3).join(" ").slice(0, 32);
+    fields.name?.trim() ||
+    idea
+      .replace(/^(build|make|create|design) (an? |the )?/i, "")
+      .split(/\s+/)
+      .slice(0, 4)
+      .join(" ")
+      .slice(0, 32) ||
+    "Untitled project";
   const next = () => {
     if (idea) {
       if (!fields.name?.trim()) change({ name });
@@ -278,6 +297,35 @@ function PublicBrief({
         {research}
       </>
     );
+  if (step && idea)
+    return (
+      <ProjectDesk
+        storage={storage}
+        name={name}
+        idea={idea}
+        edit={() => advance(0)}
+        change={change}
+        research={() => openDesk(true)}
+        unsaved={unsaved}
+      >
+        {" "}
+        <details>
+          <summary>Optional project details</summary>
+          <div className="fg-grid">
+            {Object.entries(brief)
+              .filter(([k]) => !["name", "idea"].includes(k))
+              .map(([k, label]) => input(k, label))}
+            {input("advantage", "Competitive advantage")}
+          </div>
+        </details>
+        {sources.length > 0 && (
+          <p>
+            {score.decision} · {score.support} demand signals · {score.against}{" "}
+            counterexamples
+          </p>
+        )}
+      </ProjectDesk>
+    );
   return (
     <section className="af-idea" id="public-brief">
       <div className="af-kicker">
@@ -286,80 +334,31 @@ function PublicBrief({
           ? "PROMETHEUS · Venture builder"
           : "THE FORGE · Build my idea"}
       </div>
-      {!step ? (
-        <>
-          <h2>What would you like to build?</h2>
-          <p>Start with one sentence. You can add the details later.</p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              next();
-            }}
-          >
-            <textarea
-              aria-label="Your idea"
-              rows={4}
-              maxLength={2500}
-              value={fields.idea || ""}
-              placeholder="A tool that alerts Solana traders when liquidity changes…"
-              onChange={(e) => change({ idea: e.target.value })}
-            />
-            <div className="fg-row">
-              <button type="submit" className="primary" disabled={!idea}>
-                Continue <PiArrowUpRight />
-              </button>
-              <button type="button" onClick={() => openDesk(true)}>
-                Research first
-              </button>
-            </div>
-          </form>
-        </>
-      ) : (
-        <>
-          <h2>Shape your idea</h2>
-          <p>{idea}</p>
-          <button onClick={() => advance(0)}>Edit idea</button>
-          <label>
-            Project name
-            <input
-              maxLength={32}
-              value={fields.name ?? name}
-              onChange={(e) => change({ name: e.target.value })}
-            />
-          </label>
-          <details>
-            <summary>Optional project details</summary>
-            <div className="fg-grid">
-              {Object.entries(brief)
-                .filter(([k]) => !["name", "idea"].includes(k))
-                .map(([k, label]) => input(k, label))}
-              {input("advantage", "Competitive advantage")}
-            </div>
-          </details>
-          {sources.length > 0 && (
-            <p>
-              {score.decision} · {score.support} demand signals ·{" "}
-              {score.against} counterexamples
-            </p>
-          )}
-          <div className="fg-row">
-            <Link
-              className="af-primary"
-              to="/app/launchpad?view=testnet"
-              state={{
-                brief: {
-                  name: name.slice(0, 32),
-                  description: idea.slice(0, 160),
-                },
-              }}
-            >
-              Create token <PiArrowUpRight />
-            </Link>
-            <button onClick={() => openDesk(true)}>Research idea</button>
-            <Link to="/app/studio">Open Studio</Link>
-          </div>
-        </>
-      )}
+      <h2>What would you like to build?</h2>
+      <p>Start with one sentence. You can add the details later.</p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          next();
+        }}
+      >
+        <textarea
+          aria-label="Your idea"
+          rows={4}
+          maxLength={2500}
+          value={fields.idea || ""}
+          placeholder="A tool that alerts Solana traders when liquidity changes…"
+          onChange={(e) => change({ idea: e.target.value })}
+        />
+        <div className="fg-row">
+          <button type="submit" className="primary" disabled={!idea}>
+            Continue <PiArrowUpRight />
+          </button>
+          <button type="button" onClick={() => openDesk(true)}>
+            Research first
+          </button>
+        </div>
+      </form>
       <small>
         {unsaved ? "In memory only" : "Saved in this tab"} · Testnet
       </small>
@@ -401,7 +400,6 @@ function Start({ mode }: { mode: Mode }) {
         <label>
           {labels[mode]}
           <textarea
-            autoFocus
             required
             value={idea}
             maxLength={2500}
@@ -731,7 +729,6 @@ function Work({ project, owner }: { project: string; owner: string }) {
     const leave = (e: BeforeUnloadEvent) => {
       if (dirty.current) {
         e.preventDefault();
-        e.returnValue = "";
       }
     };
     window.addEventListener("beforeunload", leave);

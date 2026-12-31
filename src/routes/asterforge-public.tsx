@@ -1,218 +1,244 @@
-import { WalletButton } from "#/asterforge/demo/wallet";
-import { labels } from "#/asterforge/demo/labels";
-import { api } from "#/asterforge/core-client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
-import { ArrowUpRight, Copy, Menu, XSocial, Check } from "#/asterforge/icons";
-import { Portrait, Brand, Modal } from "#/asterforge/demo/common";
-import { project, roles, names, paths } from "#/asterforge/demo/data";
-
+import {
+  PiArrowUpRight,
+  PiCaretDown,
+  PiArrowRight,
+  PiStack,
+  PiPlayFill,
+  PiCube,
+  PiLightbulb,
+  PiPulse,
+  PiList,
+  PiCopy,
+  PiCheck,
+  PiMagnifyingGlass,
+  PiXLogo,
+} from "react-icons/pi";
+import { Face, Logo, team } from "#/asterforge/team";
+import { Modal } from "#/asterforge/demo/common";
+import { api } from "#/asterforge/core-client";
+import { project } from "#/asterforge/demo/data";
+import { useSimulation } from "#/asterforge/demo/store";
 export const meta = () => [
-  { title: "AsterForge | AI Token Launchpad on Solana" },
+  { title: "AsterForge | One idea. Five agents. One launch." },
   {
     name: "description",
     content:
-      "Explore five specialist agents for Solana project design, launch planning, security, market research and rewards.",
+      "Build your product and follow five specialist agents on Solana Testnet.",
   },
 ];
-const topics = {
-  Platform: "PROMETHEUS turns an idea into a project brief. Four specialists cover token design, security, markets and reward allocation. Check availability in ASTER CORE.",
-  Agents: "Select a specialist to explore its scope. Open PROMETHEUS in the command center to plan a project.",
-  "How Mining Works": "HELIOS models how a launch allocation would be shared among eligible stakers. No deposits, payouts or real rewards are enabled.",
-  "Quick Start": "Open Launchpad, choose an active project and buy a lot with virtual funds. Follow the agents in Activity. Progress stays in this browser.",
-};
-const details = [
-  "Compare liquidity, volume and market signals with NEXUS. Follow its virtual positions and adjust its strategy on Testnet.",
-  topics["How Mining Works"],
-  "Plan supply, fees, liquidity and token allocation with GENESIS. Mainnet launches are disabled.",
-  "Inspect token authorities, balances and concentration with SENTINEL. Indicators cannot guarantee safety.",
-];
-const featured = [...names,"SENTINEL"].map((name,id)=>({name,id,role:roles[id] || "Security"}));
-function Mini({agent,open}:{agent:typeof featured[number];open:()=>void}){
-  return <button className="df-mini" data-role={agent.role} onClick={open}>
-    <Portrait avatar={agent.name}/><span><b>{agent.name}</b><small>AI {agent.role}</small></span><ArrowUpRight/>
-  </button>
-}
-const activityTitle = "Specialist agents";
-const navigation = {
-  security: "Open Security Center",
-  mining: "Open Mining Center",
-  launchpad: "Open Launchpad",
-  home: "Open Command Center",
-  trading: "Open Trading Terminal",
-};
-function Token() {
-  const [message, setMessage] = useState("");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(project.ca);
-      setMessage("Copied");
-    } catch {
-      setMessage("Select the address to copy");
-    }
-  }
-  return (
-    <div className="df-token">
-      <b>
-        <img alt="" src="/asterforge/demo/token.png" />
-        {project.ticker}
-      </b>
-      <span>{labels.contractAddress}</span>
-      <code>{project.ca || labels.pendingLaunch}</code>
-      <span role="status">{message}</span>
-      <button aria-label={labels.copyCA} disabled={!project.ca} onClick={copy}>
-        {message === "Copied" ? <Check /> : <Copy />}
-      </button>
-      {project.buy ? (
-        <a
-          className="df-primary"
-          href={project.buy}
-          target="_blank"
-          rel="noreferrer"
-        >
-          {labels.buy} · Mainnet
-        </a>
-      ) : (
-        <button className="df-primary" disabled>
-          {labels.buy} · Mainnet
-        </button>
-      )}
-    </div>
-  );
-}
 export default function Landing() {
-  const [configured,configure]=useState(false);
-  useEffect(()=>{void api<{configured:boolean}>("system").then(data=>configure(data.configured)).catch(()=>configure(false))},[]);
-  const [panel, setPanel] = useState("");
-  const selected = featured.find((a) => String(a.id) === panel);
-  const role = selected?.id ?? -1;
-  const destination =
-    [...paths,"security"][role] ??
-    (panel === "How Mining Works"
-      ? "mining"
-      : panel === "Quick Start"
-        ? "launchpad"
-        : "home");
-  const openApp = (
-    <Link className="df-primary" to="/app/home">
-      {labels.launchApp}
-      <ArrowUpRight />
-    </Link>
+  const [panel, set] = useState(""),
+    [message, say] = useState("");
+  const { s, now } = useSimulation();
+  const links = (
+    <>
+      <button onClick={() => set("Platform")}>Platform</button>
+      <button onClick={() => set("Agents")}>
+        Agents <PiCaretDown size={14} />
+      </button>
+      <Link to="/app/forge">The Forge</Link>
+      <a href={project.github + "/tree/main/docs"}>Docs</a>
+    </>
   );
-  const nav = Object.keys(topics).map((topic) => (
-    <button key={topic} onClick={() => setPanel(topic)}>
-      {topic}
-    </button>
-  ));
+  const running = !!now && !s.paused;
+  const latest = s.events.find((e) => e.role === "Launchpad");
   return (
-    <main className="df df-site">
-      <header>
-        <Brand />
-        <nav>{nav}</nav>
-        <div>
-          {project.x ? (
-            <a href={project.x} aria-label="X" rel="noreferrer" target="_blank">
-              <XSocial />
-            </a>
-          ) : null}
-          {configured && <WalletButton />}
-          {openApp}
-          <button
-            className="df-menu"
-            aria-label={labels.menu}
-            onClick={() => setPanel("Menu")}
-          >
-            <Menu />
-          </button>
+    <main className="venture landing">
+      <header className="row">
+        <Logo />
+        <nav className="row">{links}</nav>
+        <button className="hamb" aria-label="Menu" onClick={() => set("Menu")}>
+          <PiList size={23} />
+        </button>
+        <div className="right net">
+          <em />
+          Solana Testnet
         </div>
+        <Link className="btn" to="/app/home">
+          Open app <PiArrowUpRight />
+        </Link>
       </header>
-      <section className="df-hero">
-        <div className="df-art">
-          <img
-            fetchPriority="high"
-            src="/asterforge/demo/office.webp"
-            srcSet="/asterforge/demo/office-small.webp 900w, /asterforge/demo/office.webp 1774w"
-            sizes="(max-width:760px) 100vw, 65vw"
-            width="1774"
-            height="887"
-            alt={labels.threeAndroidsWorkingAtTradingAndMiningT}
-          />
-        </div>
-        <div className="df-copy">
-          <strong>SOLANA TESTNET · ASTER CORE</strong>
+      <div className="hero">
+        <div className="art" />
+        <div className="intro">
+          <div className="row tiny tag">
+            <PiStack size={20} /> AUTONOMOUS VENTURE STUDIO
+          </div>
           <h1>
-            One project.
+            One idea.
             <br />
-            <span>Five AI agents.</span>
+            Five agents.
+            <br />
+            <span>One launch.</span>
           </h1>
-          <p>Watch the agents work. Launch a token, trade with virtual funds and claim rewards on Testnet. Free, no wallet required.</p>
-          <div>
-            {openApp}
-            <button className="df-outline" onClick={() => setPanel("Agents")}>
-              {labels.exploreAgents}
-            </button>
+          <p>
+            Build your product, design a token and follow every decision your AI
+            team makes on Solana.
+          </p>
+          <div className="row">
+            <Link className="btn" to="/app/forge/create">
+              Start building <PiArrowRight />
+            </Link>
+            <Link className="btn dark" to="/app/home">
+              <PiPlayFill size={17} /> Watch agents
+            </Link>
+          </div>
+          <div style={{ marginTop: 16 }} className="sub">
+            Free to explore · No wallet required
           </div>
         </div>
-      </section>
-      <Token />
-      <section className="df-strip" id="capabilities">
-        <div className="df-row">
-          <h2>{activityTitle}</h2>
-          <SentinelSearch/>
-          <Link to="/app/forge">PROMETHEUS · THE FORGE ↗</Link>
-        </div>
-        <div className="df-grid">
-          {featured.map((a) => (
-            <Mini
-              key={a.id}
-              agent={a}
-              open={() => setPanel(String(a.id))}
-            />
+        <div className="transfer">
+          {team.slice(0, 2).map(([name, task, url, color], j) => (
+            <Link className="float" to={"/app/" + url} key={name}>
+              <Face id={j} />
+              <div>
+                <strong style={{ color }}>{name}</strong>
+                <small>{j && now && latest ? latest.title : task}</small>
+              </div>
+              {j ? <PiCube /> : <PiLightbulb />}
+            </Link>
           ))}
-          
+        </div>
+      </div>
+      <section className="panel flow">
+        <div className="row">
+          <b className="pulse">
+            <PiPulse size={30} />
+          </b>
+          <h2>Testnet</h2>
+          <span className="sub">/ Agent workflow</span>
+          <span className="row live">
+            {running ? (
+              <>
+                <em />
+                Live
+              </>
+            ) : now ? (
+              "Paused"
+            ) : (
+              "Connecting"
+            )}
+          </span>
+          <Link className="right row" to="/app/home">
+            Open command center <PiArrowUpRight />
+          </Link>
+        </div>
+        <div className="steps">
+          {team.map(([name, task, url, color], j) => (
+            <Link className="step row" key={name} to={"/app/" + url}>
+              <Face id={j} size={61} />
+              <div>
+                <b style={{ color }}>{name}</b>
+                <small>{task}</small>
+              </div>
+              {j < 4 && <span className="path" />}
+            </Link>
+          ))}
         </div>
       </section>
+      <div className="ca">
+        <b>{project.ticker}</b>
+        <span>Contract address</span>
+        <code>{project.ca || "Pending"}</code>
+        <button
+          aria-label="Copy CA"
+          disabled={!project.ca}
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(project.ca);
+              say("Copied");
+            } catch {
+              say("Select the address to copy");
+            }
+          }}
+        >
+          {message === "Copied" ? <PiCheck /> : <PiCopy />}
+          <span role="status">{message}</span>
+        </button>
+        <button className="right" onClick={() => set("Token scanner")}>
+          <PiMagnifyingGlass /> Analyze
+        </button>
+        {project.x && (
+          <a href={project.x} aria-label="X">
+            <PiXLogo />
+          </a>
+        )}
+        Solana Mainnet{" "}
+        {project.ca && (
+          <>
+            <a href={project.pump}>
+              <b>
+                View token <PiArrowUpRight />
+              </b>
+            </a>
+            <a href={project.buy}>Buy</a>
+          </>
+        )}
+      </div>
       {panel && (
-        <Modal title={selected?.name ?? panel} close={() => setPanel("")}>
-          {panel === "Menu" ? (
-            <nav>{nav}</nav>
-          ) : (
-            <>
-              <p>{details[role] || topics[panel as keyof typeof topics]}</p>
-              {panel === "Agents" ? (
-                <>
-                  {" "}
-                  {featured.map((a) => (
-                    <Mini
-                      key={a.id}
-                      agent={a}
-                      open={() => setPanel(String(a.id))}
-                    />
-                  ))}
-                  
-                </>
-              ) : (
-                <Link className="df-primary" to={"/app/" + destination}>
-                  {navigation[destination as keyof typeof navigation]}
-                  <ArrowUpRight />
+        <div className="df af-dialog">
+          <Modal title={panel} close={() => set("")}>
+            {panel === "Menu" ? (
+              links
+            ) : panel === "Agents" ? (
+              team.map(([n, t, u]) => (
+                <Link key={n} to={"/app/" + u}>
+                  {n} · {t}
                 </Link>
-              )}
-            </>
-          )}
-        </Modal>
+              ))
+            ) : panel === "Token scanner" ? (
+              <SentinelSearch />
+            ) : (
+              <>
+                <p>
+                  Start with one sentence. Plan with PROMETHEUS, review your
+                  token with GENESIS and check risks with SENTINEL. Explore
+                  virtual trading and staking with NEXUS and HELIOS. Testnet
+                  balances stay in this browser.
+                </p>
+                <Link to="/app/forge/create">Start building</Link>
+                <Link to="/app/launchpad">Explore launches</Link>
+              </>
+            )}
+          </Modal>
+        </div>
       )}
     </main>
   );
 }
-function SentinelSearch(){
- const [error,set]=useState("")
- return <form className="sentinel-search" onSubmit={async e=>{
- e.preventDefault()
- const input=new FormData(e.currentTarget).get("address")
- try{const x=await api<{mint:string}>("security/analyze/resolve?input="+encodeURIComponent(String(input).trim()));location.assign("/app/security/token/"+x.mint)}
- catch{set("Check mint or URL")}
- }}>
- <label htmlFor="sentinel-search">{error||"Analyze any Solana token."}</label>
- <input id="sentinel-search" name="address" placeholder="Paste token address or URL" maxLength={512} required onChange={()=>set("")}/>
- <button className="df-primary">Analyze</button></form>
+function SentinelSearch() {
+  const [error, set] = useState("");
+  return (
+    <form
+      className="sentinel-search"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const input = new FormData(e.currentTarget).get("address");
+        try {
+          const x = await api<{ mint: string }>(
+            "security/analyze/resolve?input=" +
+              encodeURIComponent(String(input).trim()),
+          );
+          location.assign("/app/security/token/" + x.mint);
+        } catch {
+          set("Check mint or URL");
+        }
+      }}
+    >
+      <label htmlFor="sentinel-search">
+        {error || "Analyze any Solana token."}
+      </label>
+      <input
+        id="sentinel-search"
+        name="address"
+        placeholder="Paste token address or URL"
+        maxLength={512}
+        required
+        onChange={() => set("")}
+      />
+      <button className="df-primary">Analyze</button>
+    </form>
+  );
 }

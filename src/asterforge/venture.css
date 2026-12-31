@@ -1,0 +1,1456 @@
+.venture .row,
+.venture .brand,
+.venture .net,
+.venture .btn,
+.venture .pulse,
+.venture .jm,
+.venture .center {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.venture .brand {
+  font-weight: 770;
+  font-size: 23px;
+  letter-spacing: -0.025em;
+}
+.venture .right {
+  margin-left: auto;
+}
+.venture .net {
+  font-size: 17px;
+  font-weight: 520;
+}
+.venture .net em,
+.venture em {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #32eda2;
+  box-shadow: 0 0 12px #32eda24d;
+}
+.venture .btn {
+  display: inline-flex;
+  font-weight: 610;
+  background: linear-gradient(110deg, #b589ff, #d3a9ff);
+  color: #110e19;
+  border-radius: 11px;
+  padding: 13px 20px;
+  justify-content: center;
+  gap: 12px;
+}
+.venture .dark {
+  background: #12131c;
+  border: 1px solid #494853;
+  color: white;
+}
+.venture .pulse,
+.venture .jm,
+.venture .center {
+  justify-content: center;
+}
+.venture .pulse {
+  width: 37px;
+  height: 37px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #bf87ff, #6433a1);
+  box-shadow: inset 0 0 0 1px #ffffff38;
+}
+.venture .jm {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #7542b1;
+  font-weight: 700;
+}
+.venture .photo {
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  border: 1.6px solid var(--c);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--c) 20%, transparent);
+  flex: none;
+  overflow: hidden;
+  background: #151224;
+}
+.venture .sub,
+.venture small {
+  color: #abaaba;
+  font-size: 15px;
+}
+.venture .panel {
+  background: #0e0f19;
+  border: 1px solid var(--l);
+  border-radius: 17px;
+}
+.venture .tiny {
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  font-size: 13px;
+}
+.venture.landing {
+  padding: 0 74px;
+  background: radial-gradient(ellipse at 63% 45%, #26193780, transparent 58%);
+  height: 100%;
+}
+.venture.landing header {
+  height: 94px;
+  gap: 42px;
+  border-bottom: 1px solid #ffffff1a;
+}
+.venture.landing header .brand {
+  margin-right: 78px;
+  font-size: 26px;
+}
+.venture.landing header .btn {
+  font-size: 17px;
+  padding: 12px 19px;
+}
+.venture .hero {
+  height: 633px;
+  display: flex;
+  align-items: center;
+}
+.venture .art {
+  position: absolute;
+  width: 979px;
+  height: 633px;
+  right: -74px;
+  top: 0;
+  background: url(/asterforge/studio/team-1536.webp) center 40% / cover;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, black 22%, black 97%, transparent),
+    linear-gradient(0deg, transparent 0%, black 26%, black 87%, transparent);
+  mask-composite: intersect;
+}
+.venture .intro {
+  width: 610px;
+  z-index: 2;
+}
+.venture .intro h1 {
+  font-size: 89px;
+  line-height: 1.02;
+  letter-spacing: -0.068em;
+  font-weight: 650;
+  margin: 20px 0 23px;
+}
+.venture .intro h1 span {
+  background: linear-gradient(90deg, #c59cff, #e6cdff);
+  background-clip: text;
+  color: transparent;
+}
+.venture .intro p {
+  font-size: 22px;
+  line-height: 1.52;
+  color: #c0bfce;
+  width: 493px;
+  margin-bottom: 31px;
+}
+.venture .intro .btn {
+  padding: 17px 25px;
+  font-size: 19px;
+}
+.venture .tag {
+  color: #d3afff;
+}
+.venture .float {
+  position: absolute;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: linear-gradient(130deg, #1d1b2af7, #0b0c16f0);
+  border: 1px solid #ffffff36;
+  box-shadow: 0 20px 50px #0008;
+  border-radius: 17px;
+  padding: 15px 20px;
+  backdrop-filter: blur(16px);
+}
+.venture .float small {
+  display: block;
+  margin-top: 3px;
+  color: #d0ccdf;
+}
+.venture .float strong {
+  font-size: 16px;
+  letter-spacing: 0.03em;
+}
+.venture .flow {
+  padding: 22px 26px;
+  background: linear-gradient(115deg, #161424, #0c0d16 52%);
+  border-color: #393446;
+}
+.venture .flow h2 {
+  font-size: 22px;
+}
+.venture .flow .step {
+  flex: 1;
+  gap: 15px;
+}
+.venture .flow .step b {
+  font-size: 16px;
+  letter-spacing: 0.02em;
+}
+.venture .flow .step small {
+  display: block;
+  margin-top: 4px;
+}
+.venture .path {
+  height: 2px;
+  flex: 1;
+  margin: 0 18px;
+  background: linear-gradient(90deg, #4b405e, #9976c6);
+  color: #b795ed;
+  position: relative;
+}
+.venture .path:after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: -3px;
+  transform: rotate(45deg);
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid;
+  border-right: 2px solid;
+}
+.venture .meter {
+  height: 3px;
+  border-radius: 3px;
+  background: #ffffff20;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.venture .meter div {
+  height: 100%;
+  border-radius: 3px;
+}
+.venture .ca {
+  height: 67px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #a6a4b8;
+  font-size: 15px;
+}
+.venture .ca b {
+  color: #ddd3f7;
+}
+.venture .title {
+  height: 98px;
+}
+.venture .title h1 {
+  font-size: 37px;
+  letter-spacing: -0.04em;
+}
+.venture .stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+.venture .stat {
+  padding: 17px 21px;
+  height: 115px;
+  overflow: hidden;
+}
+.venture .stat .val {
+  font-size: 35px;
+  font-weight: 610;
+  margin-top: 7px;
+}
+.venture .stat .val small {
+  font-size: 23px;
+  font-weight: 450;
+}
+.venture .stat .row {
+  color: #b9b7cb;
+}
+.venture .middle {
+  display: grid;
+  grid-template-columns: 1fr 365px;
+  gap: 17px;
+  margin: 18px 0;
+  height: 435px;
+}
+.venture .ph {
+  height: 69px;
+  padding: 0 22px;
+  gap: 14px;
+}
+.venture .ph h2 {
+  font-size: 21px;
+}
+.venture .map {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 49% 58%, #251c39, transparent 69%), #0c0d16;
+}
+.venture .dots {
+  position: absolute;
+  inset: 68px 0 0;
+  background-image: radial-gradient(#ffffff20 1px, transparent 1px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(transparent, black 10%, black 90%, transparent);
+}
+.venture .node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+}
+.venture .node b {
+  font-size: 15px;
+  letter-spacing: 0.045em;
+  margin-top: 15px;
+}
+.venture .node small {
+  font-size: 15px;
+  margin-top: 4px;
+}
+.venture .node .photo {
+  outline: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  outline-offset: 5px;
+}
+.venture .node .photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--c) 27%, transparent),
+    transparent 40%
+  );
+}
+.venture .activity {
+  padding: 0 23px;
+}
+.venture .activity .ph {
+  padding: 0;
+}
+.venture .event {
+  height: 63px;
+  display: flex;
+  gap: 15px;
+  align-items: flex-start;
+}
+.venture .event b {
+  font-weight: 540;
+  font-size: 16px;
+}
+.venture .event small {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+.venture .event em {
+  margin-top: 7px;
+  width: 9px;
+  height: 9px;
+  position: relative;
+}
+.venture .event:not(:last-of-type) em:before {
+  content: "";
+  position: absolute;
+  top: 15px;
+  height: 41px;
+  width: 1px;
+  background: #353545;
+  left: 4px;
+}
+.venture .project {
+  height: 76px;
+  margin: 0 22px;
+  display: grid;
+  grid-template-columns: 2fr 1.4fr 1.4fr 1.4fr 25px;
+  align-items: center;
+  border-top: 1px solid #ffffff14;
+}
+.venture .project b {
+  font-size: 18px;
+}
+.venture .project small {
+  display: block;
+}
+.venture .project .meter {
+  width: 115px;
+  margin: 0;
+  height: 6px;
+}
+.venture .live {
+  color: #63eabf;
+  gap: 9px;
+  font-size: 15px;
+}
+.venture .live em {
+  width: 8px;
+  height: 8px;
+}
+.venture,
+.df.af-shell {
+  --l: #303140;
+  --v: #c89bff;
+  --g: #40e0b0;
+  --bg: #07080f;
+  --line: var(--l);
+  --muted: #abaaba;
+  font:
+    17px/1.3 "Geist Variable",
+    sans-serif;
+  color: #faf9ff;
+  letter-spacing: -0.02em;
+  color-scheme: dark;
+  font-synthesis: none;
+}
+.venture :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.venture * {
+  box-sizing: border-box;
+}
+.venture :is(a, button) {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    filter 0.15s,
+    color 0.15s;
+}
+.venture button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+}
+.venture :is(a, button):hover {
+  filter: brightness(1.2);
+  color: var(--v);
+}
+.venture :is(a, button):focus-visible {
+  outline: 2px solid var(--v);
+  outline-offset: 3px;
+}
+.venture .btn:not(.dark),
+.af-shell .venture .btn:not(.dark):hover {
+  color: #110e19;
+}
+.venture svg {
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.venture .photo {
+  display: block;
+  position: relative;
+}
+.venture .photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.venture.landing {
+  min-height: 100dvh;
+  height: auto;
+  background-color: var(--bg);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+.venture.landing nav {
+  gap: 42px;
+}
+.venture .hero {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 610px;
+  height: calc(100dvh - 359px);
+}
+.venture .transfer {
+  position: absolute;
+  top: 72%;
+  left: 45%;
+  right: 1.4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.venture .transfer:before {
+  content: "";
+  position: absolute;
+  inset: 50% 20% auto;
+  border-top: 2px dashed #c69bff;
+}
+.venture .float {
+  position: relative;
+  min-width: 276px;
+  justify-content: space-between;
+}
+.venture .float small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 155px;
+}
+.venture .steps {
+  display: flex;
+  margin-top: 25px;
+}
+.venture .step:last-child {
+  flex: 0 0 16%;
+}
+.venture :is(.flow, .activity, .panel) a.right,
+.venture .activity > a {
+  color: #d2aeff;
+}
+.venture .hamb {
+  display: none;
+}
+.venture .af-dialog {
+  height: 0;
+}
+.af-dialog dialog > * {
+  margin: 10px;
+  display: flex;
+}
+.venture .ca code {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.venture .ca button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.venture .ca a {
+  white-space: nowrap;
+}
+.af-shell .df-panel {
+  background: #0e0f19;
+  border-color: var(--l);
+  border-radius: 16px;
+}
+.df.af-shell aside .brand {
+  font-size: clamp(16px, 1.45vw, 24px);
+  margin: 0 8px 18px;
+  font-weight: 770;
+  padding: 0;
+  gap: 10px;
+}
+.df.af-shell aside .brand svg {
+  width: 40px;
+  height: 40px;
+}
+.df.af-shell aside a {
+  font-size: clamp(15px, 1.2vw, 20px);
+  padding: 13px 20px;
+  font-weight: 480;
+  border-radius: 11px;
+  gap: 21px;
+}
+.df.af-shell aside a.active {
+  background: linear-gradient(100deg, #b788f6, #cca0ff);
+  color: #110d19;
+  font-weight: 650;
+}
+.df.af-shell main > header {
+  font-size: 16px;
+  border-bottom: 1px solid var(--l);
+  min-height: 65px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+}
+.df.af-shell main > header h1 {
+  font-size: 17px;
+  letter-spacing: 0;
+  font-weight: 500;
+  margin-right: auto;
+}
+.af-shell .crumb {
+  color: #c6c3d6;
+}
+.af-shell .alerts {
+  order: 8;
+}
+.af-shell main.af-overview {
+  padding: 0 30px 22px;
+}
+.af-shell main.af-overview > header {
+  margin: 0 -30px;
+  padding: 8px 30px;
+}
+.af-shell .df-clock {
+  font-size: 12px;
+}
+.af-shell .af-more {
+  margin-top: 20px;
+}
+.af-more summary {
+  cursor: pointer;
+  color: var(--v);
+}
+.venture.board :is(.map, .stat) {
+  position: relative;
+}
+.venture.board .stat .trend {
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  color: var(--v);
+}
+.df.af-shell .trend svg.df-spark {
+  width: 6vw;
+  height: 34px;
+}
+.venture.board .map.expanded,
+.venture .expanded {
+  position: fixed;
+  inset: 2%;
+  z-index: 200;
+  background: #0e0f19;
+  box-shadow: 0 0 0 100vmax #000c;
+}
+.venture .viewport {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+.venture .map .ph,
+.venture .zoom {
+  position: relative;
+  z-index: 2;
+}
+.venture .network {
+  position: relative;
+  min-width: 630px;
+  min-height: 375px;
+}
+.df.af-shell .network svg.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 5px #cb92fc88);
+}
+.df.af-shell .node {
+  gap: 0;
+  transform: translate(-50%, -50%);
+}
+.venture .node .photo {
+  width: clamp(60px, 6vw, 94px);
+  height: clamp(60px, 6vw, 94px);
+}
+.venture .node :is(b, small) {
+  position: absolute;
+  top: 100%;
+  max-width: 145px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.venture .node small {
+  margin-top: 39px;
+}
+.venture .zoom {
+  position: absolute;
+  bottom: 16px;
+  left: 20px;
+  font-size: 14px;
+  color: #c0bfce;
+}
+.venture .map select {
+  font: inherit;
+  font-size: 14px;
+  background: #151523;
+  border: 1px solid var(--l);
+  border-radius: 10px;
+  padding: 6px;
+}
+.venture.board .event {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.venture .event span {
+  flex: 1;
+  min-width: 0;
+}
+.venture .event :is(b, small) {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  display: block;
+}
+.venture .activity > a {
+  font-size: 15px;
+  margin-top: 8px;
+}
+.venture.board a.project {
+  display: grid;
+  justify-content: normal;
+  gap: 10px;
+}
+.venture .project > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.venture .project .pulse {
+  flex: none;
+}
+.venture.board .ph > a {
+  font-size: 15px;
+}
+@media (min-width: 1001px) {
+  .df.af-shell[data-fold="true"] aside .brand {
+    font-size: 0;
+  }
+  .df.af-shell:not([data-fold="true"]) {
+    grid-template-columns: clamp(203px, 16.7vw, 310px) minmax(0, 1fr);
+  }
+}
+@media (max-width: 1450px) {
+  .venture.landing {
+    padding: 0 4vw;
+  }
+  .venture .art {
+    right: -4vw;
+    width: 62vw;
+    height: 100%;
+  }
+  .venture .intro h1 {
+    font-size: 5.6vw;
+  }
+  .venture .intro p {
+    font-size: 1.4vw;
+    width: 32vw;
+  }
+  .venture .hero {
+    min-height: 40vw;
+    height: calc(100dvh - 330px);
+  }
+  .venture .float {
+    min-width: 0;
+    padding: 12px;
+    gap: 10px;
+  }
+  .venture .float .photo {
+    width: 44px;
+    height: 44px;
+  }
+  .venture .step .photo {
+    width: 4vw;
+    height: 4vw;
+  }
+  .venture .flow .step b {
+    font-size: 14px;
+  }
+  .venture .flow .step small {
+    font-size: 13px;
+  }
+  .venture .path {
+    margin: 0 12px;
+  }
+  .venture.landing header .brand {
+    margin-right: 1vw;
+  }
+  .venture.landing header,
+  .venture.landing nav {
+    gap: 2.4vw;
+  }
+  .venture .middle {
+    grid-template-columns: minmax(0, 1fr) 30%;
+  }
+  .venture .stat {
+    padding: 15px;
+  }
+  .venture .activity {
+    padding: 0 14px;
+  }
+  .venture .stat .row,
+  .venture .activity .event b {
+    font-size: 14px;
+  }
+  .af-shell main.af-overview {
+    padding: 0 18px 22px;
+  }
+  .af-shell main.af-overview > header {
+    margin: 0 -18px;
+    padding: 8px 18px;
+  }
+  .venture .network {
+    min-width: 550px;
+  }
+  .venture .node small {
+    max-width: 104px;
+    font-size: 12px;
+  }
+  .venture .node b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1180px) {
+  .venture .hamb {
+    display: block;
+  }
+  .venture.landing nav {
+    display: none;
+  }
+  .venture .transfer {
+    left: 44%;
+    right: 0;
+  }
+  .venture .float > svg {
+    display: none;
+  }
+  .venture .float {
+    font-size: 13px;
+  }
+  .venture .float small {
+    font-size: 12px;
+    max-width: 115px;
+  }
+  .venture .float strong {
+    font-size: 13px;
+  }
+  .venture .intro .btn {
+    font-size: 15px;
+    padding: 14px;
+  }
+  .venture .intro {
+    width: 45%;
+  }
+  .venture .flow .step {
+    gap: 8px;
+  }
+  .venture .path {
+    margin: 0 6px;
+  }
+  .venture .middle {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .venture .map {
+    height: 425px;
+  }
+  .venture .activity {
+    padding-bottom: 18px;
+  }
+  .venture .ca {
+    font-size: 13px;
+    gap: 10px;
+    flex-wrap: wrap;
+    height: auto;
+    padding: 14px 0;
+  }
+  .df.af-shell {
+    font-size: 15px;
+  }
+  .venture.board .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .venture .stat {
+    height: auto;
+  }
+  .venture .stat .val {
+    font-size: 27px;
+  }
+}
+@media (max-width: 990px) {
+  .venture .hero {
+    display: block;
+    padding: 36px 0 0;
+    height: auto;
+  }
+  .venture .intro {
+    width: 100%;
+  }
+  .venture .intro p {
+    font-size: 18px;
+    width: min(510px, 95%);
+  }
+  .venture .intro h1 {
+    font-size: clamp(45px, 9vw, 76px);
+  }
+  .venture .art {
+    position: relative;
+    width: 100%;
+    height: 55vw;
+    right: 0;
+    background-image: url(/asterforge/studio/team-960.webp);
+    mask-image: linear-gradient(transparent, black 10%, black 85%, transparent);
+  }
+  .venture .hero {
+    display: flex;
+    flex-direction: column;
+  }
+  .venture .intro {
+    order: -1;
+  }
+  .venture .transfer {
+    top: auto;
+    bottom: 15px;
+    left: 0;
+  }
+  .venture .steps {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+  }
+  .venture .path {
+    display: none;
+  }
+  .venture .step .photo {
+    width: 45px;
+    height: 45px;
+  }
+  .venture .flow > .row {
+    flex-wrap: wrap;
+  }
+  .venture .project {
+    grid-template-columns: 1.5fr 1fr 22px;
+  }
+  .venture .project > span:nth-child(2),
+  .venture .project > span:nth-child(3) {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .venture.landing header {
+    height: 70px;
+  }
+  .venture.landing header .brand {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .venture.landing header .btn {
+    font-size: 13px;
+    padding: 10px;
+    margin-left: auto;
+    gap: 4px;
+  }
+  .venture .brand svg {
+    width: 27px;
+  }
+  .venture .net {
+    display: none;
+  }
+  .venture .hero {
+    padding-top: 22px;
+  }
+  .venture .intro p {
+    font-size: 16px;
+    margin-bottom: 20px;
+  }
+  .venture .intro .btn {
+    font-size: 14px;
+    gap: 6px;
+    padding: 13px 10px;
+  }
+  .venture .transfer {
+    position: relative;
+    width: 100%;
+    margin-bottom: 7px;
+    gap: 6px;
+  }
+  .venture .float {
+    gap: 6px;
+    padding: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  .venture .float .photo {
+    width: 30px;
+    height: 30px;
+  }
+  .venture .float strong {
+    font-size: 11px;
+  }
+  .venture .float small {
+    font-size: 11px;
+    max-width: 24vw;
+  }
+  .venture .flow {
+    padding: 16px;
+  }
+  .venture .flow .right {
+    margin: 0;
+  }
+  .venture .steps {
+    grid-template-columns: 1fr;
+  }
+  .venture .flow .sub,
+  .venture .crumb {
+    display: none;
+  }
+  .venture .ca code {
+    font-size: 11px;
+    max-width: 100%;
+  }
+  .venture .ca .right {
+    margin-left: 0;
+  }
+  .venture .ca {
+    padding-bottom: 30px;
+  }
+  .df.af-shell main > header {
+    gap: 10px;
+  }
+  .df.af-shell .crumb,
+  .af-shell .df-badge small {
+    display: none;
+  }
+  .df.af-shell .title h1 {
+    font-size: 23px;
+  }
+  .venture .title {
+    height: 75px;
+  }
+  .venture .title .btn {
+    font-size: 13px;
+    padding: 10px;
+    gap: 4px;
+  }
+  .venture.board {
+    font-size: 14px;
+  }
+  .venture.board .stats {
+    gap: 8px;
+  }
+  .venture .stat {
+    padding: 10px;
+  }
+  .venture.board .stat .row {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .venture .ph {
+    gap: 7px;
+    padding: 0 12px;
+  }
+  .venture .ph h2 {
+    font-size: 16px;
+  }
+  .venture .map select {
+    max-width: 86px;
+    font-size: 12px;
+  }
+  .venture .map .live {
+    font-size: 11px;
+  }
+  .venture .project {
+    margin: 0 10px;
+    font-size: 12px;
+  }
+  .venture .project .row {
+    gap: 4px;
+  }
+  .venture .project .pulse {
+    display: none;
+  }
+  .venture .project small {
+    font-size: 12px;
+  }
+  .venture.board .map:not(.expanded) {
+    height: auto;
+  }
+  .venture .map:not(.expanded) .viewport {
+    position: relative;
+  }
+  .venture .map:not(.expanded) .network {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    gap: 16px;
+    padding: 10px 20px 24px;
+  }
+  .venture .map:not(.expanded) :is(.wires, .zoom) {
+    display: none;
+  }
+  .df.af-shell .map:not(.expanded) .node {
+    position: static;
+    transform: none;
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    gap: 3px 16px;
+  }
+  .venture .map:not(.expanded) .node .photo {
+    width: 44px;
+    height: 44px;
+    grid-row: span 2;
+  }
+  .venture .map:not(.expanded) .node :is(b, small) {
+    position: static;
+    margin: 0;
+    max-width: 100%;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .venture * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.df.af-shell .forge.af-assistant:has(.desk) {
+  max-width: none;
+  margin: 0;
+}
+.df.af-shell .desk {
+  line-height: 1.35;
+  min-width: 0;
+}
+.df.af-shell .desk button {
+  padding: 5px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  min-height: 0;
+}
+.df.af-shell .desk button:is(:hover, [aria-pressed="true"]) {
+  background: var(--v);
+  color: #110e19;
+}
+.desk .heading {
+  flex-wrap: wrap;
+}
+.df.af-shell .desk .heading button:first-of-type {
+  font-size: clamp(22px, 3vw, 44px);
+  font-weight: 620;
+  letter-spacing: -0.04em;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 70%;
+}
+.desk .heading small {
+  border: 1px solid var(--l);
+  border-radius: 8px;
+  padding: 8px;
+}
+.desk .timeline {
+  display: flex;
+  justify-content: space-between;
+  margin: 24px 2% 32px;
+  gap: 12px;
+}
+.desk .timeline span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+  font-size: 16px;
+}
+.desk .timeline span:not(:last-child) {
+  flex: 1;
+}
+.desk .timeline span:not(:last-child):after {
+  content: "";
+  height: 4px;
+  flex: 1;
+  background: #353647;
+  border-radius: 4px;
+}
+.desk .timeline span:first-child:after {
+  background: var(--v);
+}
+.desk .timeline span:nth-child(-n + 2) {
+  color: var(--v);
+}
+.deskgrid {
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  gap: 18px;
+  height: max(605px, calc(100dvh - 260px));
+}
+.desk .chat,
+.desk .editor,
+.rightdesk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.desk .profile {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--l);
+  background: radial-gradient(ellipse at 30% 90%, #36274c, transparent 65%);
+  border-radius: 16px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.desk .profile img {
+  width: 48%;
+  height: clamp(125px, 21vh, 215px);
+  object-fit: cover;
+  mask-image: linear-gradient(90deg, black 72%, transparent);
+}
+.desk .profile b {
+  font-size: clamp(13px, 1.35vw, 22px);
+}
+.desk .profile small {
+  display: block;
+  margin-top: 8px;
+}
+.desk .messages {
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+.df .desk .messages p {
+  background: #1b1b2b;
+  border: 1px solid var(--l);
+  padding: 13px;
+  border-radius: 14px;
+  font-size: 16px;
+}
+.desk .tasks {
+  border-block: 1px solid var(--l);
+  padding: 16px 0;
+  margin: 14px 0;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.desk .tasks svg {
+  color: var(--g);
+}
+.desk .chat form {
+  display: flex;
+  align-items: center;
+  margin: 15px;
+  border-radius: 14px;
+  border: 1px solid var(--l);
+}
+.df .desk .chat form input:not([type="checkbox"]) {
+  background: none;
+  border: none;
+  min-width: 0;
+}
+.desk .chat summary {
+  cursor: pointer;
+  color: var(--v);
+}
+.desk .rightdesk {
+  gap: 18px;
+}
+.desk .editor {
+  flex: 1;
+  padding: 18px;
+  gap: 16px;
+}
+.desk .toolbar {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.desk .stage,
+.df .desk .editor textarea {
+  height: 100%;
+  min-height: 0;
+  max-width: 100%;
+  margin: auto;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.df .desk .editor textarea {
+  font: 15px/1.5 monospace;
+  overflow: auto;
+  resize: none;
+}
+.desk iframe {
+  border: 0;
+}
+.desk .handoff {
+  padding: 16px 24px;
+  gap: 18px;
+}
+.desk .handoff > div {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.desk .handoff .right {
+  border-left: 1px solid var(--l);
+  padding-left: 6%;
+  width: 48%;
+  font-size: 16px;
+  gap: 12px;
+}
+.df .desk a.btn {
+  width: 100%;
+  color: #0d0a11;
+}
+@media (max-width: 1180px) {
+  .deskgrid {
+    grid-template-columns: 36% minmax(0, 1fr);
+  }
+  .desk .handoff {
+    gap: 6px;
+    padding: 10px;
+  }
+  .desk .handoff .photo {
+    width: 52px;
+    height: 52px;
+  }
+  .desk .handoff .right {
+    width: auto;
+    padding: 0;
+    border: 0;
+    font-size: 14px;
+  }
+  .desk .profile img {
+    width: 40%;
+  }
+}
+@media (max-width: 990px) {
+  .deskgrid {
+    grid-template-columns: 100%;
+    height: auto;
+  }
+  .desk .chat {
+    max-height: 510px;
+  }
+  .desk .editor {
+    min-height: 490px;
+  }
+  .desk .timeline {
+    overflow: auto;
+  }
+  .desk .timeline span {
+    font-size: 13px;
+  }
+  .desk .handoff {
+    flex-wrap: wrap;
+  }
+  .desk .handoff .right {
+    flex: 1;
+  }
+  .df.af-shell .desk .toolbar button {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .desk .profile img {
+    width: 135px;
+  }
+  .desk .heading .sub {
+    margin-left: 0;
+  }
+  .desk .handoff > div {
+    font-size: 11px;
+  }
+}
+.venture .stat .val small {
+  display: inline;
+}
+.df.af-shell .venture .map select {
+  width: auto;
+  flex: none;
+}
+.venture .ph h2 {
+  white-space: nowrap;
+}
+.venture .node[data-recent="true"] .photo {
+  box-shadow: 0 0 26px var(--c);
+}
+.venture .node .photo {
+  transition: box-shadow 0.3s ease;
+}
+.venture .node:hover .photo {
+  outline: 2px solid var(--v);
+}
+.venture.landing {
+  height: 100dvh;
+}
+.venture.landing > header,
+.venture .ca {
+  flex-shrink: 0;
+}
+.venture .hero {
+  flex: 1 0 0;
+  min-height: max(590px, calc(100dvh - 360px));
+}
+@media (min-width: 1650px) {
+  .venture .art {
+    height: 100%;
+    width: 62vw;
+  }
+  .venture .intro h1 {
+    font-size: min(5.6vw, 9vh);
+  }
+  .venture .intro {
+    width: 42vw;
+  }
+  .venture .intro p {
+    font-size: 1.4vw;
+    width: 32vw;
+  }
+}
+@media (max-width: 1450px) {
+  .venture .hero {
+    min-height: max(40vw, calc(100dvh - 340px));
+  }
+}
+@media (max-width: 990px) {
+  .venture .hero {
+    flex: 0 0 auto;
+    min-height: 0;
+  }
+}
+@media (max-width: 760px) {
+  .df.af-shell .venture .map select {
+    padding: 5px;
+    width: 74px;
+    font-size: 11px;
+  }
+  .venture .ph h2 {
+    font-size: 14px;
+  }
+  .df.af-shell .board .ph {
+    gap: 5px;
+    padding: 0 8px;
+  }
+  .df.af-shell .board .ph > a {
+    font-size: 12px;
+  }
+  .df.af-shell .desk .toolbar button {
+    margin: 0;
+    padding: 4px;
+  }
+  .df.af-shell .desk .rightdesk {
+    min-width: 0;
+  }
+  .desk .editor {
+    padding: 10px;
+  }
+}
+@media (min-width: 1451px) and (max-width: 1650px) {
+  .venture.landing .flow {
+    min-height: 168px;
+  }
+  .venture.landing .hero {
+    flex: 0 0 max(600px, calc(100dvh - 329px));
+  }
+}
+.df.af-shell .desk .heading button:first-of-type svg {
+  width: 20px;
+  height: 20px;
+}
+.df.af-shell .desk .heading small {
+  font-size: 15px;
+}
+.df.af-shell .desk .heading .sub {
+  font-size: 14px;
+}
+.venture .deskgrid {
+  height: max(605px, calc(100dvh - 285px));
+}
+@media (max-width: 990px) {
+  .venture .deskgrid {
+    height: auto;
+  }
+}

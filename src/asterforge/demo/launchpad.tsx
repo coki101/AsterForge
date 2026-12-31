@@ -4,7 +4,7 @@ import { inspect } from "./screening";
 import { Modal } from "./common";
 
 import { miningLabels } from "#/asterforge/demo/miningLabels";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Props, Coin, Pairs, Tabs, duration, pct } from "./mining";
 import { preset, token, type Config, type Pool } from "./economy-schema";
 import {
@@ -20,7 +20,7 @@ import {
 } from "./pools";
 import { categories, money } from "./data";
 import { deal, ensure, log, settle } from "./engine";
-import { change } from "./store";
+import { change, useSimulation } from "./store";
 const steps = ["Identity", "Tokenomics", "Launch", "Review"];
 const sections = [
   "Overview",
@@ -195,7 +195,6 @@ function Wizard({
         <label>
           Token name
           <input
-            autoFocus
             maxLength={32}
             placeholder="Project name"
             value={c.name}
@@ -492,6 +491,21 @@ export function Launches({ s, a }: Props) {
         new URLSearchParams(loc.search).has("create"),
     ),
     e = s.economy;
+  const received = useRef(false);
+  const { now } = useSimulation();
+  useEffect(() => {
+    if (!initial || !now || received.current) return;
+    received.current = true;
+    void change((state) => {
+      log(
+        state,
+        null,
+        "Brief received",
+        "PROMETHEUS to GENESIS · Token design",
+      );
+      Object.assign(state.events[0], { agent: "PROMETHEUS", role: "Builder" });
+    });
+  }, [initial, now]);
   function select(v: string) {
     if (v === sections[1]) {
       edit(undefined);
@@ -508,7 +522,9 @@ export function Launches({ s, a }: Props) {
     )
       navigate("/app/launchpad?view=testnet", { replace: true, state: null });
   }
+  const requested = new URLSearchParams(loc.search).get("pool");
   const pools = e.pools.filter((p) => {
+    if (requested && tab === sections[0]) return String(p.id) === requested;
     const x = listing(s, p);
     return [
       !p.cancelled && (active(p) || liquid(x) || !p.opened),
@@ -559,6 +575,11 @@ export function Launches({ s, a }: Props) {
         </button>
       </div>
       <Tabs values={sections} value={tab} set={select} />
+      {requested && (
+        <button onClick={() => navigate("/app/launchpad?view=testnet")}>
+          Show all launches
+        </button>
+      )}
       {open && (
         <Modal title={draft ? "Edit draft" : "Create token"} close={close}>
           <Wizard

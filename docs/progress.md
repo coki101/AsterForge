@@ -78,3 +78,11 @@ Se retira el recorrido independiente. La consola usa el motor original, sus agen
 
 ## Herramientas avanzadas en Testnet
 Las áreas públicas cargan los módulos de producción y las operaciones locales en la misma vista. PROMETHEUS usa su recopilador existente con proveedores públicos limitados y anotaciones de sesión. El formulario avanzado de GENESIS entrega planes compatibles al editor local para su revisión. Studio permite edición y ejecución local aislada. El escáner, las carteras virtuales y las alertas de NEXUS reutilizan los comandos y el análisis existentes con estado temporal en memoria separado por visitante, hasta 64 perfiles con cambios y 30 minutos de inactividad. El análisis se actualiza con el terminal visible, sin órdenes reales. Los balances de NEXUS y los lotes locales de GENESIS son independientes. No se crean cuentas ni permisos para el visitante.
+
+## 31 de diciembre · Interfaz de Testnet
+
+Se reutilizan ASTER CORE, el estado local de Testnet, el analizador de tokens y la vista aislada de Studio. La portada y el centro de operaciones muestran datos del motor local. Los retratos de los cinco agentes son recursos originales independientes. El grafo indica relaciones funcionales y resalta actividad registrada. No certifica ejecución de inferencias ni operaciones on-chain.
+
+Desde New project se crea un borrador de pestaña con código editable y exportación ZIP. El editor local parte de la descripción y permite proponer cambios con Qwen en hardware compatible. La entrega a GENESIS precarga nombre y descripción. Los proyectos privados siguen disponibles en The Forge.
+
+Pendientes de validación: inferencia GPU, flujo completo autenticado, perfiles de rendimiento y paridad visual exacta. La actividad local, los borradores y las operaciones virtuales no constituyen datos públicos de mercado. Base de recuperación en GitHub: feced4fd55b4fdeb90ea9e8cea41bc24a156e3ba.

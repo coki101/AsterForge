@@ -56,6 +56,16 @@ export function Badge() {
   );
 }
 export function Portrait({ avatar }: { avatar: string }) {
+  if (["GENESIS", "SENTINEL", "NEXUS", "HELIOS", "PROMETHEUS"].includes(avatar))
+    return (
+      <img
+        className="df-face"
+        alt=""
+        width="480"
+        height="480"
+        src={"/asterforge/agents/" + avatar + ".webp"}
+      />
+    );
   const base = "/asterforge/demo/" + avatar;
   return (
     <img

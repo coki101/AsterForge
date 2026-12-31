@@ -1,3 +1,4 @@
+import { Command } from "../command";
 import { SentinelCard, Security, LaunchTrading } from "./sentinel";
 import { floating } from "./screening";
 import {
@@ -919,9 +920,14 @@ function Section({
       return <Security s={s} />;
     case "settings":
       return <Settings s={s} />;
+    case "projects":
+      return <Command s={s} projects />;
     case "my-agents":
       return (
         <>
+          <Link className="df-primary" to="/app/prometheus">
+            PROMETHEUS · Venture builder
+          </Link>
           {search}
           <div className="df-grid">
             {s.agents
@@ -982,25 +988,30 @@ function Section({
     default:
       return (
         <>
-          <Metrics s={s} />
-          <div className="df-main">
-            <Market s={s} />
-            <Feed s={s} compact />
-          </div>
-          <div className="df-row">
-            <h2>{copyPhase.activeAgents}</h2>
-            <Link to="/app/my-agents">
-              {copyPhase.viewAll}
-              <ArrowUpRight />
-            </Link>
-          </div>
-          <div className="df-grid">
-            {s.agents
-              .filter((a) => a.status !== "Archived")
-              .slice(0, 3)
-              .map(card)}
-            <SentinelCard s={s} />
-          </div>
+          <Command s={s} />
+          <details className="af-more">
+            <summary>Market, balances and agent controls</summary>
+            <Link to="/app/home?view=core">Open ASTER CORE</Link>
+            <Metrics s={s} />
+            <div className="df-main">
+              <Market s={s} />
+              <Feed s={s} compact />
+            </div>
+            <div className="df-row">
+              <h2>{copyPhase.activeAgents}</h2>
+              <Link to="/app/my-agents">
+                {copyPhase.viewAll}
+                <ArrowUpRight />
+              </Link>
+            </div>
+            <div className="df-grid">
+              {s.agents
+                .filter((a) => a.status !== "Archived")
+                .slice(0, 3)
+                .map(card)}
+              <SentinelCard s={s} />
+            </div>
+          </details>
         </>
       );
   }
@@ -1053,12 +1064,14 @@ export function Testnet({
       <main
         ref={main}
         data-motion={s.motion}
-        className={page === "home" ? "df-home" : "df-inner"}
+        className={
+          page === "home" || page === "projects" ? "af-overview" : "df-inner"
+        }
       >
         <header>
           {header}
           <Badge />
-          {local && (
+          {local && page !== "projects" && (
             <div className="df-clock">
               <button
                 onClick={() =>
@@ -1104,7 +1117,7 @@ export function Testnet({
             </div>
           )}
           {tools}
-          {local && (
+          {local && page !== "home" && page !== "projects" && (
             <button className="df-primary" onClick={() => edit(undefined)}>
               <Plus />
               {copyPhase.createAgent}
