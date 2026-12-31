@@ -10,7 +10,11 @@ export async function enqueue(
 ) {
   const input = plan.parse(value),
     request = id.parse(key);
-  if (process.env.WORKER_ENABLED !== "true" || input.steps.some(s => !enabled(s.agent))) fail(503);
+  if (
+    process.env.WORKER_ENABLED !== "true" ||
+    input.steps.some((s) => !enabled(s.agent))
+  )
+    fail(503);
   if (
     input.steps.some((s) => s.action === "inspect" || s.action === "snapshot")
   )
@@ -144,7 +148,11 @@ export async function claim(c: DB) {
   );
   if (!t) return;
   const spec: Plan["steps"][number] = t.spec;
-  if (spec.needsInput || spec.approval || t.attempt >= 3) {
+  if (
+    spec.needsInput ||
+    spec.approval ||
+    (t.attempt >= 3 && !t.response_ready)
+  ) {
     const status = spec.needsInput
       ? "WAITING_FOR_INPUT"
       : spec.approval

@@ -41,7 +41,8 @@ async function ask({ job: j }: typeof state.State) {
   if (j.t.response_ready)
     return {
       result: {
-        output: { text: j.t.partial_text },
+        output: j.t.output ?? { text: j.t.partial_text },
+        provider:j.t.usage?.provider,
         model: j.t.partial_model,
         usage: j.t.usage,
       },
@@ -169,8 +170,8 @@ async function ask({ job: j }: typeof state.State) {
           await tx(db, async (c) => {
             await valid(c, j);
             await c.query(
-              "update tasks set response_ready=true,usage=$2 where id=$1 and lease=$3",
-              [j.t.id, result.usage, j.lease],
+              "update tasks set response_ready=true,usage=$2,output=$4,partial_model=$5 where id=$1 and lease=$3",
+              [j.t.id, {...result.usage,provider:p}, j.lease,result.output,model],
             );
           });
         await db.query("update aster.usage set tokens=$1 where id=$2", [
@@ -305,6 +306,16 @@ async function finish(c: DB, j: Job, result?: Result, failed = false) {
 async function execute() {
   const job = await tx(db, claim);
   if (!job) return;
+  let renewing=false;
+  const heartbeat=setInterval(async()=>{
+    if(renewing)return;
+    renewing=true;
+    try{
+      await db.query("update aster.tasks set due=now()+interval '2 minutes' where id=$1 and lease=$2 and status='RUNNING' and due>now()",[job.t.id,job.lease]);
+    }catch{console.warn("Task lease renewal deferred")}
+    finally{renewing=false}
+  },30000);
+  heartbeat.unref();
   let result: Result | undefined,
     failed = false;
   try {
@@ -314,7 +325,7 @@ async function execute() {
     ).result;
   } catch {
     failed = true;
-  }
+  } finally {clearInterval(heartbeat)}
   try {
     await tx(db, (c) => finish(c, job, result, failed));
   } catch (e) {
@@ -351,17 +362,20 @@ async function deliver() {
  insert into aster.notifications(id,owner,type) select id,owner,type from sent where type in ('agent.completed','agent.failed','agent.waiting_for_approval','transaction.confirmed','transaction.failed','organization.invitation','organization.role','roles.changed','development.finished','security.risk.detected','sentinel.alert.triggered','nexus.alert.triggered','signal.generated','helios.snapshot.closed','helios.allocation.recorded','helios.finalized','helios.retry','helios.claim.observed') on conflict do nothing`);
 }
 if (env.WORKER_MODE === "embedded") {
-  let busy = false,
-    last = 0;
+  let busy = false;
   async function cycle() {
     if (busy) return;
     busy = true;
     try {
       await execute();
-      await deliver();
       env.ASTER_LAST_CYCLE = String(Date.now());
-      if (Date.now() - last >= 60000) {
-        last = Date.now();
+    } catch {console.warn("Task execution deferred")} finally {busy=false}
+  }
+  let maintaining=false;
+  async function upkeep(){
+    if(maintaining)return;
+    maintaining=true;
+    try{
         await maintenance();
         if(enabled("helios")&&env.HELIOS_STAKING_POOL_DEVNET&&env.FEATURE_LAUNCHPOOL!=="false"){
           try{await tx(db,async c=>{
@@ -371,14 +385,13 @@ if (env.WORKER_MODE === "embedded") {
         if (studioReady()) await studio(db);
         if (enabled("nexus")) await monitor(db);
         if (enabled("genesis") && env.FEATURE_LAUNCHPAD!=="false") await (await import("./genesis/chain.ts")).sync(db);
-      }
     } catch (error) {
       console.error(
         "Background cycle failed",
         (error as any).code || (error as Error).name,
       );
     } finally {
-      busy = false;
+      maintaining = false;
     }
   }
   let searching = false;
@@ -395,6 +408,14 @@ if (env.WORKER_MODE === "embedded") {
   }
   setInterval(search, 4500).unref();
   setInterval(cycle, 5000).unref();
+  let delivering=false;
+  setInterval(async()=>{
+    if(delivering)return;
+    delivering=true;
+    try{await deliver()}catch{console.warn("Notification delivery deferred")}finally{delivering=false}
+  },5000).unref();
+  setInterval(upkeep,60000).unref();
+  void upkeep();
   void cycle();
   console.info("ASTER worker started (embedded)");
 } else {

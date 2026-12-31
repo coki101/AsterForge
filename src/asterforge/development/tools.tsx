@@ -98,6 +98,22 @@ export function Coder({
         if (!spec)
           throw Error("Selected model unavailable. Use server generation.");
         const cached = await hasModelInCache(model).catch(() => false);
+        if (!cached) {
+          const capacity = await navigator.storage
+            ?.estimate?.()
+            .catch(() => undefined);
+          const free = (capacity?.quota ?? Infinity) - (capacity?.usage ?? 0);
+          if (free < (size === "7" ? 4 : 0.8) * 1024 ** 3) {
+            if (size === "7") {
+              select("1.5");
+              notify(
+                "Low browser storage. Selected 1.5B. Confirm again to load.",
+              );
+              return;
+            }
+            throw Error("Insufficient browser storage. Use server generation.");
+          }
+        }
         if (stop.current) return;
         notify(
           (cached ? "Loading cached model" : "Preparing model") +
