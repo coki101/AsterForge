@@ -87,6 +87,13 @@ export function Replay({ s, data, run }: any) {
   const [results, show] = useState<any[]>([]),
     feed = data?.feed,
     bars = feed?.bars.filter((x: any) => x.finalized);
+  if (feed?.reference || data?.direct)
+    return (
+      <article>
+        Replay requires stored pool candles. Reference candles are for chart
+        analysis only.
+      </article>
+    );
   if (!bars?.length || feed.seconds < 60 || feed.seconds > 86400)
     return (
       <article>

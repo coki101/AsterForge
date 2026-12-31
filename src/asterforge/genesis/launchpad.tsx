@@ -131,7 +131,17 @@ function Economics({ p, r }: { p: any; r: any }) {
 export default function Launchpad() {
   const { pathname, search } = useLocation(),
     user = useSession();
-  return <Workspace key={pathname + search + user?.id} />;
+  return (
+    <Workspace
+      key={
+        pathname +
+        new URLSearchParams(
+          [...new URLSearchParams(search)].filter(([k]) => k !== "view"),
+        ).toString() +
+        user?.id
+      }
+    />
+  );
 }
 function Workspace() {
   const user = useSession(),
@@ -323,10 +333,10 @@ function Workspace() {
           Financial execution is disabled.
         </p>
         <div className="gx-row">
-          {tab("Create Token", "/create")}
-          {tab("Launch Project", "/create?forge=1")}
+          {tab("Create Token", "?view=testnet&create=1")}
+          {user && tab("Launch Project", "/create?forge=1")}
           {tab("Advanced", "/advanced")}
-          {tab("Explore Launches", "")}
+          {tab("Explore Launches", "?view=tools")}
           {user && tab("My Launches", "/creator")}
           {user && tab("Drafts", "/drafts")}
           {tab("Analytics", "/analytics")}
@@ -578,7 +588,7 @@ function Workspace() {
                   {valid && plan.success ? (
                     <Link
                       className="df-primary"
-                      to="/app/launchpad"
+                      to="/app/launchpad?view=testnet"
                       state={{ plan: plan.data }}
                     >
                       Review in Testnet →

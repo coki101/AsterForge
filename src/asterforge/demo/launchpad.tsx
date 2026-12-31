@@ -1,11 +1,12 @@
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { PiShieldCheck } from "react-icons/pi";
 import { inspect } from "./screening";
-import { suggestion } from "./identities";
+import { Modal } from "./common";
+
 import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { useState } from "react";
 import { type Props, Coin, Pairs, Tabs, duration, pct } from "./mining";
-import { token, type Config, type Pool } from "./economy-schema";
+import { preset, token, type Config, type Pool } from "./economy-schema";
 import {
   issue,
   listing,
@@ -73,9 +74,24 @@ function Wizard({
   a,
   exit,
   draft,
-}: Props & { exit: () => void; draft?: Config }) {
-  const [step, go] = useState(0),
-    [c, set] = useState(() => draft ?? suggestion(s)),
+  stored,
+  initial,
+  review,
+}: Props & {
+  exit: () => void;
+  draft?: Config;
+  stored: boolean;
+  initial?: { name: string; description: string };
+  review: boolean;
+}) {
+  const [step, go] = useState(review ? 3 : stored ? 0 : -1),
+    [c, set] = useState(
+      () =>
+        draft ?? {
+          ...preset("", initial?.name || ""),
+          description: initial?.description || "",
+        },
+    ),
     [mode, select] = useState("Manual"),
     [error, fail] = useState("");
   const write = (key: keyof Config, v: string | number) =>
@@ -150,7 +166,7 @@ function Wizard({
     const ok = await change((xDraft) => {
       const x = xDraft;
       const e = x.economy;
-      if (draft) {
+      if (stored && draft) {
         const index = e.drafts.findIndex((d) => d.symbol === draft.symbol);
         ensure(index >= 0, "Draft changed");
         e.drafts.splice(index, 1);
@@ -170,6 +186,63 @@ function Wizard({
     });
     if (ok) exit();
   }
+  if (step === -1)
+    return (
+      <div className="af-quick">
+        <p>
+          Choose a name and ticker. You can review the allocation before launch.
+        </p>
+        <label>
+          Token name
+          <input
+            autoFocus
+            maxLength={32}
+            placeholder="Project name"
+            value={c.name}
+            onChange={(e) => write("name", e.target.value)}
+          />
+        </label>
+        <label>
+          Ticker
+          <input
+            maxLength={8}
+            placeholder="TOKEN"
+            value={c.symbol}
+            onChange={(e) =>
+              write(
+                "symbol",
+                e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""),
+              )
+            }
+          />
+        </label>
+        {c.symbol && !/^[A-Z]/.test(c.symbol) && (
+          <small>Start your ticker with a letter.</small>
+        )}
+        <label>
+          Description · optional
+          <input
+            maxLength={160}
+            value={c.description}
+            onChange={(e) => write("description", e.target.value)}
+          />
+        </label>
+        <small>
+          Testnet · {fmt(c.supply)} tokens · 10% HELIOS ·{" "}
+          {money(c.liquidity * 100)} virtual liquidity
+        </small>
+        <div className="df-eco-flex">
+          <button onClick={() => go(0)}>Customize</button>
+          <button
+            className="df-eco-cta"
+            disabled={!c.name.trim() || !/^[A-Z][A-Z0-9]{0,7}$/.test(c.symbol)}
+            onClick={() => go(3)}
+          >
+            Review token →
+          </button>
+        </div>
+      </div>
+    );
   return (
     <div className="df-eco-wizard">
       <section className="df-panel df-eco-box">
@@ -357,6 +430,9 @@ function Wizard({
         {error && <p role="alert">{error}</p>}
         <div className="df-eco-flex">
           <button onClick={exit}>{miningLabels.cancel}</button>
+          {step === 3 && !stored && !review && (
+            <button onClick={() => go(-1)}>Edit name or ticker</button>
+          )}
           <button onClick={() => save(true)}>{miningLabels.saveDraft}</button>
           {step > 0 && (
             <button onClick={() => go(step - 1)}>{miningLabels.back}</button>
@@ -400,15 +476,37 @@ function Wizard({
   );
 }
 export function Launches({ s, a }: Props) {
-  const plan = token.safeParse(useLocation().state?.plan);
-  const [tab, set] = useState(plan.success ? sections[1] : sections[0]),
-    [draft, edit] = useState<Config | undefined>(() =>
-      plan.success ? plan.data : undefined,
+  const loc = useLocation(),
+    navigate = useNavigate();
+  const plan = token.safeParse(loc.state?.plan);
+  const initial =
+    typeof loc.state?.brief?.name === "string" &&
+    typeof loc.state.brief.description === "string"
+      ? loc.state.brief
+      : undefined;
+  const [tab, set] = useState(sections[0]),
+    [draft, edit] = useState<Config>(),
+    [open, show] = useState(
+      !!initial ||
+        plan.success ||
+        new URLSearchParams(loc.search).has("create"),
     ),
     e = s.economy;
   function select(v: string) {
+    if (v === sections[1]) {
+      edit(undefined);
+      show(true);
+    } else set(v);
+  }
+  function close() {
+    show(false);
     edit(undefined);
-    set(v);
+    if (
+      initial ||
+      plan.success ||
+      new URLSearchParams(loc.search).has("create")
+    )
+      navigate("/app/launchpad?view=testnet", { replace: true, state: null });
   }
   const pools = e.pools.filter((p) => {
     const x = listing(s, p);
@@ -461,9 +559,20 @@ export function Launches({ s, a }: Props) {
         </button>
       </div>
       <Tabs values={sections} value={tab} set={select} />
-      {tab === sections[1] ? (
-        <Wizard s={s} a={a} draft={draft} exit={() => select("Overview")} />
-      ) : tab === "Drafts" ? (
+      {open && (
+        <Modal title={draft ? "Edit draft" : "Create token"} close={close}>
+          <Wizard
+            s={s}
+            a={a}
+            stored={!!draft}
+            initial={initial}
+            review={plan.success}
+            draft={draft ?? plan.data}
+            exit={close}
+          />
+        </Modal>
+      )}
+      {tab === "Drafts" ? (
         <section className="df-panel df-eco-box">
           {!e.drafts.length && miningLabels.noSavedDrafts}
           {e.drafts.map((c) => (
@@ -471,7 +580,7 @@ export function Launches({ s, a }: Props) {
               key={c.symbol}
               onClick={() => {
                 edit(c);
-                set("Create Token");
+                show(true);
               }}
             >
               {miningLabels.edit}
@@ -511,7 +620,10 @@ export function Launches({ s, a }: Props) {
                   <strong>{status}</strong>
                 </div>
                 {liquid(x) && (
-                  <Link data-verdict={inspect(s, p).verdict} to="/app/security">
+                  <Link
+                    data-verdict={inspect(s, p).verdict}
+                    to="/app/security?view=testnet"
+                  >
                     <PiShieldCheck />
                     <strong>
                       {s.desk.enabled

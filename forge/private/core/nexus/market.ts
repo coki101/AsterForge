@@ -84,6 +84,43 @@ export function discover(mode: string, query = "") {
       : [];
   });
 }
+// A spot reference can inform the display but must never become pool trades or replay data.
+async function solReference(sec: number) {
+  if (![60, 300, 900, 3600, 14400, 86400].includes(sec)) return null;
+  const raw = await external(
+    "https://api.kraken.com/0/public/OHLC?pair=SOLUSD&interval=" + sec / 60,
+    {},
+    20000,
+  );
+  const values = raw.result?.SOLUSD;
+  if (!Array.isArray(values)) return null;
+  const now = Date.now() / 1000;
+  const bars = values.slice(-240).map((v: any[]) => ({
+    time: +v[0],
+    open: +v[1],
+    high: +v[2],
+    low: +v[3],
+    close: +v[4],
+    volume: +v[6],
+    finalized: +v[0] + sec <= now,
+  }));
+  if (
+    bars.length < 22 ||
+    bars.at(-1)?.time !== Math.floor(now / sec) * sec ||
+    !bars.every(
+      (b: any, i: number) =>
+        Number.isInteger(b.time) &&
+        (!i || b.time - bars[i - 1].time === sec) &&
+        [b.open, b.high, b.low, b.close, b.volume].every(Number.isFinite) &&
+        b.low > 0 &&
+        b.volume >= 0 &&
+        b.low <= Math.min(b.open, b.close) &&
+        b.high >= Math.max(b.open, b.close),
+    )
+  )
+    return null;
+  return bars;
+}
 export async function publicTrading(
   path: string,
   q: URLSearchParams,
@@ -102,15 +139,45 @@ export async function publicTrading(
       await import("./flow.ts")
     ).inspect(db, m, q.get("frame") || "1m");
     const a = await (await import("./risk.ts")).latest(db, m.mint);
+    const strategy = cfg.strategy.parse({ name: q.get("strategy") || "ALPHA" });
+    const signal = cfg.decision(strategy, m, x, a);
+    const { policy } = await import("../sentinel/risk.ts");
+    const { technical, readSetup } = await import("./technical.ts");
+    const bars =
+      key === SOL &&
+      (!x.ta || ["DELAYED", "UNAVAILABLE"].includes(x.feed.status))
+        ? await solReference(x.feed.seconds).catch(() => null)
+        : null;
+    const view = bars
+      ? {
+          ...x,
+          ta: technical(bars),
+          feed: {
+            ...x.feed,
+            pool: null,
+            bars,
+            gaps: [],
+            status: "PARTIAL",
+            source: "Kraken · SOL/USD",
+            reference: true,
+          },
+        }
+      : x;
+    const referencePrice = bars?.at(-1)?.close;
+    const reading = readSetup(
+      strategy,
+      referencePrice ? { ...m, priceUsd: referencePrice } : m,
+      view,
+      a,
+      Date.now(),
+      policy.minLiquidity,
+    );
     return {
-      ...x,
+      ...view,
       market: m,
-      signal: cfg.decision(
-        cfg.strategy.parse({ name: q.get("strategy") || "ALPHA" }),
-        m,
-        x,
-        a,
-      ),
+      signal,
+      reading,
+      minLiquidity: policy.minLiquidity,
     };
   }
   if (["analysis", "order-flow", "accumulation"].includes(part))

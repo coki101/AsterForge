@@ -1,5 +1,10 @@
+import { fetchSeries } from "../demo/sol";
+import { WSOL } from "../sentinel/fifo";
 import { flow, ingest, aggregate } from "./sample";
-import { technical } from "../../../forge/private/core/nexus/technical";
+import {
+  readSetup,
+  technical,
+} from "../../../forge/private/core/nexus/technical";
 // Display only. Never post browser observations to the trading API.
 export async function supplement(x: any) {
   const m = x.market,
@@ -71,9 +76,42 @@ export async function supplement(x: any) {
     x.ta = technical(f.bars);
     x.direct = true;
   }
+  if (
+    m.mint === WSOL &&
+    (!x.ta || ["UNAVAILABLE", "DELAYED"].includes(f.status)) &&
+    ["1m", "5m", "1h", "4h", "1d"].includes(f.frame)
+  ) {
+    const ref = await fetchSeries(f.frame === "1d" ? "1D" : f.frame).catch(
+      () => null,
+    );
+    if (ref) {
+      f.bars = ref.bars.map((b) => ({
+        ...b,
+        finalized: b.time + sec <= Date.now() / 1000,
+      }));
+      f.source = ref.source + " · SOL/USDC";
+      f.reference = true;
+      f.pool = null;
+      f.gaps = [];
+      f.status = "PARTIAL";
+      x.ta = technical(f.bars);
+      x.direct = true;
+    }
+  }
   if (trades.length) {
     x.flow = flow(trades, 420, x.ta);
     x.direct = true;
+  }
+  if (x.direct && x.signal) {
+    const ref = x.feed.reference ? x.feed.bars.at(-1)?.close : null;
+    x.reading = readSetup(
+      x.signal.strategy,
+      ref ? { ...m, priceUsd: ref } : m,
+      x,
+      x.signal.assessment,
+      Date.now(),
+      x.minLiquidity,
+    );
   }
   return x;
 }

@@ -297,7 +297,9 @@ export function Portfolio({ s, a }: { s: State; a?: Agent }) {
           </div>
         ))}
       {!e.pools.some((p) => p.claimed[0]) && (
-        <Link to="/app/mining">{miningLabels.claimTokensInMiningCenter}</Link>
+        <Link to="/app/launchpool?view=testnet">
+          {miningLabels.claimTokensInMiningCenter}
+        </Link>
       )}
     </section>
   );
@@ -471,7 +473,9 @@ export function Mining({ s, a }: Props) {
               {message}
             </small>
           )}
-          <Link to="/app/trading">{miningLabels.rewardPortfolio}</Link>
+          <Link to="/app/trading?view=testnet">
+            {miningLabels.rewardPortfolio}
+          </Link>
         </section>
         <div className="df-eco-stack">
           <Tabs

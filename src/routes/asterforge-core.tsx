@@ -89,8 +89,6 @@ export default function Console() {
   const user = useSession();
   if (!nav.some(([slug]) => slug === page))
     return <Navigate to="/app/home" replace />;
-  if (page === "prometheus" && !user && !location.search && system)
-    return <Navigate to="/app/forge/create" replace />;
   const agent = routes[page];
   const query = new URLSearchParams(location.search);
   const advanced: Record<string, string> = {
@@ -206,7 +204,7 @@ export default function Console() {
           advanced={
             Module ? (
               <Suspense fallback={<p>Loading {agent?.toUpperCase()}…</p>}>
-                <Module key={path} />
+                <Module key={page === "trading" ? page : path} />
                 {user && (
                   <details>
                     <summary>Private agent tools</summary>
@@ -228,16 +226,12 @@ export default function Console() {
           <header>
             {header}
             {tools}
-            {page === "prometheus" && (
-              <Link className="af-tool-link" to="/app/forge/create">
-                Testnet · Build My Idea
-              </Link>
-            )}
             <span>ASTER CORE</span>
             {system?.configured && <WalletButton />}
           </header>
           {page !== "admin" &&
             page !== "studio" &&
+            page !== "prometheus" &&
             page !== "forge" &&
             (!agent || !system?.features[agent]) &&
             page !== "settings" &&
@@ -280,7 +274,21 @@ export default function Console() {
               <Mining summary />
             </Suspense>
           )}
-          {page === "admin" ? (
+          {page === "prometheus" ? (
+            <Suspense fallback={<p>Loading PROMETHEUS…</p>}>
+              <Forge
+                assistant
+                enabled={!!system?.features.prometheus}
+                configured={!!system?.configured}
+              />
+              {user && (
+                <details>
+                  <summary>Private AI chat and history</summary>
+                  <CorePanel page={page} initialAgent="prometheus" motion />
+                </details>
+              )}
+            </Suspense>
+          ) : page === "admin" ? (
             <Suspense fallback={<p>Loading administration…</p>}>
               <Administration />
             </Suspense>

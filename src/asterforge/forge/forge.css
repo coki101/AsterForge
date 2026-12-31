@@ -151,3 +151,19 @@
     background: white !important;
   }
 }
+
+.df .forge .af-idea {
+ width:min(100%,760px); margin:clamp(10px,6vh,70px) auto 0;
+ padding:clamp(22px,4vw,48px); border-radius:24px;
+ background:radial-gradient(ellipse at top right,#39286166,transparent 58%),#141422;
+ box-shadow:0 16px 70px #0002;
+}
+.df .af-kicker {display:flex;align-items:center;gap:10px;color:#c7b1ff;font-size:13px;letter-spacing:.06em;margin-bottom:24px}
+.df .af-kicker svg{font-size:23px}
+.df .forge .af-idea h2 {font-size:clamp(25px,3vw,36px);letter-spacing:-.035em}
+.df .forge .af-idea form {display:grid;gap:16px;margin-block:24px}
+.df .forge .af-idea .fg-row {gap:12px;margin:12px 0}
+.df .forge .af-idea .fg-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr))}
+.df .forge .af-idea :is(.af-primary,button.primary) {display:inline-flex;align-items:center;gap:12px;padding:12px 20px;background:#b9a2ff;color:#181229;border-radius:12px;font-weight:650;text-decoration:none}
+.df .forge .af-idea small {color:#aca5c4}
+.df .forge .af-idea textarea {padding:16px;line-height:1.6}

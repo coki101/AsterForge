@@ -118,7 +118,11 @@ export function SentinelCard({
     s.desk.enabled && !s.paused ? rows.length + " markets" : ui.paused;
   if (mini)
     return (
-      <Link className="df-mini" data-role="Security" to="/app/security">
+      <Link
+        className="df-mini"
+        data-role="Security"
+        to="/app/security?view=testnet"
+      >
         <Portrait avatar={ui.name} />
         <span>
           <b>{ui.name}</b>
@@ -137,7 +141,7 @@ export function SentinelCard({
       <Portrait avatar={ui.name} />
       <div>
         <div className="df-row">
-          <Link to="/app/security">{ui.name}</Link>
+          <Link to="/app/security?view=testnet">{ui.name}</Link>
           <button
             aria-label={s.desk.enabled ? ui.pause : ui.resume}
             onClick={toggle}
@@ -145,7 +149,7 @@ export function SentinelCard({
             {s.desk.enabled ? <PiPause /> : <PiPlay />}
           </button>
         </div>
-        <Link className="df-manage" to="/app/security">
+        <Link className="df-manage" to="/app/security?view=testnet">
           {ui.role}
           <PiShieldCheck />
         </Link>
@@ -220,7 +224,7 @@ export function Security({ s }: { s: State }) {
             </select>
           </label>
           <p>{ui.rules}</p>
-          <Link to="/app/trading">{ui.trading} →</Link>
+          <Link to="/app/trading?view=testnet">{ui.trading} →</Link>
         </div>
       </section>
       <div className="df-eco-projects">
@@ -317,7 +321,7 @@ export function LaunchTrading({ s, a }: { s: State; a: Agent }) {
               d.positions.reduce((n, h) => n + proceeds(s, h) - h.cost, 0),
             )}
           </strong>
-          <Link to="/app/security">
+          <Link to="/app/security?view=testnet">
             <PiShieldCheck />
             {ui.manage}
           </Link>

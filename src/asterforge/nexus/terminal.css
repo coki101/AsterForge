@@ -115,3 +115,9 @@
     grid-template-columns: 1fr;
   }
 }
+.nx .nx-reading {padding:16px;margin:16px 0;border-radius:12px;background:#a383ff12;border-left:3px solid #af95ff}
+.nx .nx-reading p {margin:0;color:#d0cce3}
+.nx .nx-reading h2 {font-size:21px}
+.nx .nx-policy {padding:12px 0;border-block:1px solid #ffffff17}
+.nx .nx-policy small {margin-top:5px}
+.nx .nxrow .tab {font-size:12px;letter-spacing:.03em}

@@ -43,9 +43,11 @@ function Modes() {
   );
 }
 export default function Forge({
+  assistant = false,
   enabled,
   configured,
 }: {
+  assistant?: boolean;
   enabled: boolean;
   configured: boolean;
 }) {
@@ -54,6 +56,19 @@ export default function Forge({
     [q] = useSearchParams(),
     project = q.get("project");
   const mode = Object.hasOwn(modes, path) ? (path as Mode) : null;
+  if (assistant)
+    return (
+      <div className="forge af-assistant">
+        <PublicBrief mode="create" assistant />
+      </div>
+    );
+  if (!user && !project && mode === "create")
+    return (
+      <div className="forge af-assistant">
+        <Link to={base}>← THE FORGE</Link>
+        <PublicBrief mode="create" />
+      </div>
+    );
   return (
     <div className="forge">
       <div className="fg-intro">
@@ -64,9 +79,11 @@ export default function Forge({
           your community with PROMETHEUS.
         </p>
       </div>
-      {!project && <Modes />}
+      {!project && !mode && <Modes />}
       {!user && !project ? (
-        <PublicBrief mode={mode || "create"} />
+        mode ? (
+          <PublicBrief mode={mode} />
+        ) : null
       ) : !enabled || !configured ? (
         <p role="status">Waiting for the incubator service…</p>
       ) : !user ? (
@@ -125,8 +142,40 @@ function briefInput(
   );
 }
 
-function PublicBrief({ mode }: { mode: Mode }) {
-  const [fields, set] = useState<Fields>({});
+function PublicBrief({
+  mode,
+  assistant = false,
+}: {
+  mode: Mode;
+  assistant?: boolean;
+}) {
+  const [fields, set] = useState<Fields>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem("af-idea") || "{}") || {};
+    } catch {
+      return {};
+    }
+  });
+  const [step, advance] = useState(0);
+  const [unsaved, warn] = useState(false);
+  const [desk, openDesk] = useState(mode !== "create");
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("af-idea", JSON.stringify(fields));
+      warn(false);
+    } catch {
+      warn(true);
+    }
+  }, [fields]);
+  const idea = fields.idea?.trim() || "";
+  const name =
+    fields.name?.trim() || idea.split(/\s+/).slice(0, 3).join(" ").slice(0, 32);
+  const next = () => {
+    if (idea) {
+      if (!fields.name?.trim()) change({ name });
+      advance(1);
+    }
+  };
   const [sources, update] = useState<any[]>([]);
   const [busy, wait] = useState(false);
   const [message, tell] = useState("");
@@ -143,7 +192,8 @@ function PublicBrief({ mode }: { mode: Mode }) {
     }
     if (action === "start") {
       change(body.fields);
-      document.getElementById("public-brief")?.scrollIntoView();
+      openDesk(false);
+      advance(1);
       return true;
     }
     if (busy) return false;
@@ -218,41 +268,105 @@ function PublicBrief({ mode }: { mode: Mode }) {
     (patch) => set((old) => ({ ...old, ...patch })),
     () => {},
   );
+  if (desk)
+    return (
+      <>
+        <nav>
+          <button onClick={() => openDesk(false)}>← My idea</button>
+          <Link to={base}>All tools</Link>
+        </nav>
+        {research}
+      </>
+    );
   return (
-    <>
-      {mode !== "create" && research}
-      <section id="public-brief">
-        <h3>Testnet · Structured brief · {score.coverage}% complete</h3>
-        <p>
-          {score.decision} · {score.support} demand signals · {score.against}{" "}
-          counterexamples · {score.confidence}. Keep this page open. Sign in for
-          cloud projects and AI chat.
-        </p>
-        <div className="fg-grid">
-          {Object.entries(brief).map(([key, label]) => input(key, label))}
-          {input("advantage", "Competitive advantage")}
-        </div>
-        {fields.idea?.trim() && fields.name?.trim() ? (
-          <Link
-            to="/app/launchpad/advanced"
-            state={{
-              brief: {
-                name: fields.name.trim().slice(0, 32),
-                description: fields.idea.trim().slice(0, 160),
-              },
+    <section className="af-idea" id="public-brief">
+      <div className="af-kicker">
+        <PiLightbulb />
+        {assistant
+          ? "PROMETHEUS · Venture builder"
+          : "THE FORGE · Build my idea"}
+      </div>
+      {!step ? (
+        <>
+          <h2>What would you like to build?</h2>
+          <p>Start with one sentence. You can add the details later.</p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              next();
             }}
           >
-            Continue to GENESIS · Review Testnet token →
-          </Link>
-        ) : (
-          <p>Enter an idea and working name to prepare a Testnet launch.</p>
-        )}
-        <Link to="/app/studio">Open Development Studio →</Link>
-      </section>
-      {mode === "create" && research}
-    </>
+            <textarea
+              aria-label="Your idea"
+              rows={4}
+              maxLength={2500}
+              value={fields.idea || ""}
+              placeholder="A tool that alerts Solana traders when liquidity changes…"
+              onChange={(e) => change({ idea: e.target.value })}
+            />
+            <div className="fg-row">
+              <button type="submit" className="primary" disabled={!idea}>
+                Continue <PiArrowUpRight />
+              </button>
+              <button type="button" onClick={() => openDesk(true)}>
+                Research first
+              </button>
+            </div>
+          </form>
+        </>
+      ) : (
+        <>
+          <h2>Shape your idea</h2>
+          <p>{idea}</p>
+          <button onClick={() => advance(0)}>Edit idea</button>
+          <label>
+            Project name
+            <input
+              maxLength={32}
+              value={fields.name ?? name}
+              onChange={(e) => change({ name: e.target.value })}
+            />
+          </label>
+          <details>
+            <summary>Optional project details</summary>
+            <div className="fg-grid">
+              {Object.entries(brief)
+                .filter(([k]) => !["name", "idea"].includes(k))
+                .map(([k, label]) => input(k, label))}
+              {input("advantage", "Competitive advantage")}
+            </div>
+          </details>
+          {sources.length > 0 && (
+            <p>
+              {score.decision} · {score.support} demand signals ·{" "}
+              {score.against} counterexamples
+            </p>
+          )}
+          <div className="fg-row">
+            <Link
+              className="af-primary"
+              to="/app/launchpad?view=testnet"
+              state={{
+                brief: {
+                  name: name.slice(0, 32),
+                  description: idea.slice(0, 160),
+                },
+              }}
+            >
+              Create token <PiArrowUpRight />
+            </Link>
+            <button onClick={() => openDesk(true)}>Research idea</button>
+            <Link to="/app/studio">Open Studio</Link>
+          </div>
+        </>
+      )}
+      <small>
+        {unsaved ? "In memory only" : "Saved in this tab"} · Testnet
+      </small>
+    </section>
   );
 }
+
 function Start({ mode }: { mode: Mode }) {
   const go = useNavigate(),
     [idea, set] = useState(""),

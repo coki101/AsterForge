@@ -880,7 +880,10 @@ function Section({
             list.map((a) => a.name),
             agent.name,
             (v) =>
-              setParams({ agent: String(list.find((x) => x.name === v)!.id) }),
+              setParams({
+                view: "testnet",
+                agent: String(list.find((x) => x.name === v)!.id),
+              }),
           )}
           <span>
             {agent.task} ·{" "}
@@ -1013,12 +1016,34 @@ export function Testnet({
   tools: ReactNode;
   advanced?: ReactNode;
 }) {
-  const anchor = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLElement>(null);
   const location = useLocation();
-  const focusLocal = !!location.state?.plan || location.hash === "#testnet";
+  const params = new URLSearchParams(location.search);
+  const local =
+    !advanced ||
+    !!location.state?.plan ||
+    !!location.state?.brief ||
+    location.hash === "#testnet" ||
+    params.get("view") === "testnet" ||
+    params.has("agent") ||
+    (page === "launchpad" &&
+      location.pathname.replace(/\/$/, "") === "/app/launchpad" &&
+      !params.has("view") &&
+      !params.has("q"));
+  const labels: Record<string, string[]> = {
+    launchpad: ["Launch explorer", "Testnet launches"],
+    trading: ["Markets", "Agent trading"],
+    mining: ["Launchpool", "Virtual staking"],
+    security: ["Token scanner", "Launch checks"],
+  };
+  function switchView(toLocal: boolean) {
+    const q = new URLSearchParams(location.search);
+    q.delete("agent");
+    q.set("view", toLocal ? "testnet" : "tools");
+    return location.pathname + "?" + q;
+  }
   useEffect(() => {
-    if (focusLocal) anchor.current?.scrollIntoView?.();
-    else if (!location.hash) anchor.current?.closest("main")?.scrollTo?.(0, 0);
+    main.current?.scrollTo?.(0, 0);
   }, [location.key]);
   const { s, notice } = useSimulation();
   const [editing, edit] = useState<Agent | null | undefined>(null);
@@ -1026,92 +1051,103 @@ export function Testnet({
   return (
     <>
       <main
+        ref={main}
         data-motion={s.motion}
         className={page === "home" ? "df-home" : "df-inner"}
       >
         <header>
           {header}
           <Badge />
-          <div className="df-clock">
-            <button
-              onClick={() =>
-                change((xDraft) => {
-                  const x = xDraft;
-                  x.paused = !x.paused;
-                  log(
-                    x,
-                    null,
-                    x.paused ? "Paused" : "Resumed",
-                    "Testnet clock",
-                  );
-                })
-              }
-            >
-              {s.paused ? copyPhase.resumeAll : copyPhase.pauseAll}
-            </button>
-            <select
-              aria-label={copyPhase.simulationSpeed}
-              value={s.speed}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                if (v === 1 || v === 2 || v === 5 || v === 10)
-                  void change((xDraft) => {
+          {local && (
+            <div className="df-clock">
+              <button
+                onClick={() =>
+                  change((xDraft) => {
                     const x = xDraft;
-                    x.speed = v;
-                  });
-              }}
-            >
-              {[1, 2, 5, 10].map((v) => (
-                <option value={v} key={v}>
-                  {v}×
-                </option>
-              ))}
-            </select>
-            <button
-              title={copyPhase.resetDemo}
-              aria-label={copyPhase.resetDemo}
-              onClick={() => recover()}
-            >
-              {copyPhase.resetIcon}
-            </button>
-          </div>
-
-          {advanced && (
-            <button
-              className="af-tool-link"
-              onClick={() => anchor.current?.scrollIntoView()}
-            >
-              {
-                {
-                  launchpad: "Buy / sell lots",
-                  trading: "Virtual positions",
-                  mining: "Virtual staking",
-                  security: "Launch checks",
-                }[page]
-              }
-            </button>
+                    x.paused = !x.paused;
+                    log(
+                      x,
+                      null,
+                      x.paused ? "Paused" : "Resumed",
+                      "Testnet clock",
+                    );
+                  })
+                }
+              >
+                {s.paused ? copyPhase.resumeAll : copyPhase.pauseAll}
+              </button>
+              <select
+                aria-label={copyPhase.simulationSpeed}
+                value={s.speed}
+                onChange={(e) => {
+                  const v = Number(e.target.value);
+                  if (v === 1 || v === 2 || v === 5 || v === 10)
+                    void change((xDraft) => {
+                      const x = xDraft;
+                      x.speed = v;
+                    });
+                }}
+              >
+                {[1, 2, 5, 10].map((v) => (
+                  <option value={v} key={v}>
+                    {v}×
+                  </option>
+                ))}
+              </select>
+              <button
+                title={copyPhase.resetDemo}
+                aria-label={copyPhase.resetDemo}
+                onClick={() => recover()}
+              >
+                {copyPhase.resetIcon}
+              </button>
+            </div>
           )}
           {tools}
-          <button className="df-primary" onClick={() => edit(undefined)}>
-            <Plus />
-            {copyPhase.createAgent}
-          </button>
+          {local && (
+            <button className="df-primary" onClick={() => edit(undefined)}>
+              <Plus />
+              {copyPhase.createAgent}
+            </button>
+          )}
         </header>
         {advanced && (
-          <div
-            className="df-inner"
-            style={focusLocal ? { order: 2 } : undefined}
-          >
+          <nav className="af-views" aria-label="Workspace">
+            {[false, true].map((value) => (
+              <Link
+                key={String(value)}
+                aria-current={local === value ? "page" : undefined}
+                to={switchView(value)}
+              >
+                {labels[page][Number(value)]}
+              </Link>
+            ))}
+            {page === "launchpad" && (
+              <Link className="af-advanced" to="/app/launchpad/advanced">
+                Advanced editor ↗
+              </Link>
+            )}
+          </nav>
+        )}
+        {advanced && (
+          <div className="df-inner af-workspace" hidden={local}>
             {advanced}
           </div>
         )}
-        {advanced && (
-          <div className="df-row" ref={anchor}>
-            <h2>{names[paths.indexOf(page)] || "SENTINEL"} · Testnet</h2>
-            <small>Virtual funds · Stored in this browser</small>
-          </div>
+        {local && (
+          <Section
+            key={
+              location.state?.plan ||
+              location.state?.brief ||
+              params.has("create")
+                ? location.key
+                : page
+            }
+            s={s}
+            page={page}
+            edit={edit}
+          />
         )}
-        <Section key={location.state?.plan ? location.key : page} s={s} page={page} edit={edit} />
       </main>
       {notice && (
         <div className="df-notice" role="status">
