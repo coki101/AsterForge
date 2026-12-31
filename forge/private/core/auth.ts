@@ -18,15 +18,17 @@ export async function challenge(c: DB, origin: string, input: unknown) {
     key = randomUUID();
   const expires = new Date(Date.now() + 300000);
   const issuedAt = new Date().toISOString();
+  const statement = "Sign in to AsterForge. No transaction or transfer.";
+  const chainId = "solana:testnet";
   const message = [
     new URL(origin).host + " wants you to sign in with your Solana account:",
     wallet,
     "",
-    "Sign in to AsterForge. No transaction or transfer.",
+    statement,
     "",
     "URI: " + origin,
     "Version: 1",
-    "Chain ID: solana:mainnet",
+    "Chain ID: " + chainId,
     "Nonce: " + nonce,
     "Issued At: " + issuedAt,
     "Expiration Time: " + expires.toISOString(),
@@ -44,10 +46,10 @@ export async function challenge(c: DB, origin: string, input: unknown) {
     input: {
       domain: new URL(origin).host,
       address: wallet,
-      statement: message[3],
+      statement,
       uri: origin,
       version: "1",
-      chainId: "solana:mainnet",
+      chainId,
       nonce,
       issuedAt,
       expirationTime: expires.toISOString(),

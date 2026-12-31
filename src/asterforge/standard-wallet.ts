@@ -38,7 +38,11 @@ export function standardProvider(wallet: Wallet, preferred = "") {
     "standard:disconnect"?: { disconnect(): Promise<void> };
   };
   const pick = (accounts: readonly Account[]) =>
-    accounts.filter((a) => a.chains.some((c) => c.startsWith("solana:")));
+    accounts.find(
+      (a) =>
+        (!preferred || a.address === preferred) &&
+        a.chains.some((c) => c.startsWith("solana:")),
+    );
   const account = () => pick(wallet.accounts);
   const stops = new Map<string, () => void>();
   return {
