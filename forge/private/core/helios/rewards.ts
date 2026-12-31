@@ -167,7 +167,8 @@ export async function close(c: DB, id: string) {
     last = rows.findIndex((x) => +x.observed >= end);
   if (first < 0 || last <= first) fail(409, "24h coverage required");
   const span = rows.slice(first, last + 1),
-    weights = weighted(span, start, end);
+    withdrawals=(await c.query(`select data from helios_log where kind='finalized' and data->>'action'='withdraw' and data->>'network'='devnet' and data->>'pool'=$1 and (data->>'slot')::bigint between $2 and $3 and data ? 'receipt'`,[pool,span[0].slot,span.at(-1).slot])).rows.map(r=>r.data),
+    weights = weighted(span, start, end, withdrawals);
   const plan = allocation(weights, rec.amount);
   const m = manifest(
     plan.allocations,
@@ -360,7 +361,7 @@ export async function inspect(c: DB, u: any, id: string, mode: string) {
     !balance.owner.equals(distribution) ||
     !balance.mint.equals(mint) ||
     balance.isFrozen ||
-    balance.delegate ||
+    balance.delegate || balance.closeAuthority || h.readBigUInt64LE(146)>BigInt(e.total) ||
     balance.amount + h.readBigUInt64LE(146) < BigInt(e.total)
   )
     fail(409);
@@ -375,7 +376,7 @@ export async function inspect(c: DB, u: any, id: string, mode: string) {
           : (BigInt(x.raw) *
               BigInt(Math.max(0, Math.min(now, m.end) - m.start))) /
             BigInt(m.end - m.start);
-  if (paid > vested) fail(409);
+  if (paid > h.readBigUInt64LE(146) || paid > vested) fail(409);
   const result = {
     launch: id,
     network: "devnet",

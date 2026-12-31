@@ -56,7 +56,7 @@ export async function catalogue(c: DB, path: string, q: URLSearchParams) {
       status: x.root
         ? "SNAPSHOT_CLOSED"
         : x.signature
-          ? "RECEIPT_RECORDED"
+          ? x.reserve==="FUNDED"?"RECEIPT_RECORDED":"RESERVE_MISMATCH"
           : "AWAITING_FUNDING",
     };
   });

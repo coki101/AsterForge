@@ -273,7 +273,11 @@ export async function operation(
       !a.fixed
     )
       fail(409, "Receiver or fixed supply mismatch");
-    const account = await getAccount(ctx.c, ata, "finalized");
+    const [account, token] = await Promise.all([
+      getAccount(ctx.c, ata, "finalized"),getMint(ctx.c,mint,"finalized")
+    ]);
+    if(!token.isInitialized||token.mintAuthority||token.freezeAuthority||token.decimals!==p.decimals||String(token.supply)!==expected.total)
+      fail(409,"Finalized mint no longer matches launch");
     if (
       !account.owner.equals(auth) ||
       !account.mint.equals(mint) ||
@@ -300,16 +304,20 @@ export async function operation(
       (x) =>
         x.accountIndex === idx && x.mint === a.mint && x.owner === a.receiver,
     );
-    if (!post) fail(409);
+    const prior=before.find(x=>x.accountIndex===idx);
+    if (!post || post.uiTokenAmount.decimals!==p.decimals ||
+        (prior && (prior.mint!==a.mint||prior.owner!==a.receiver||prior.uiTokenAmount.decimals!==p.decimals)))
+      fail(409,"Inconsistent vault identity or decimals");
     const delta =
       BigInt(post.uiTokenAmount.amount) -
       BigInt(
-        before.find((x) => x.accountIndex === idx)?.uiTokenAmount.amount || "0",
+        prior?.uiTokenAmount.amount || "0",
       );
     if (delta <= 0n || t.transaction.message.instructions.length !== 1)
       fail(409, "Isolated withdrawal balance required");
+    if(account.amount<delta)fail(409,"Vault amount below verified withdrawal");
     if(op==="recheck"){
-      if(account.amount<delta||delta!==BigInt(expected.allocations.helios))fail(409,"Balance mismatch")
+      if(delta!==BigInt(expected.allocations.helios))fail(409,"Balance mismatch")
       return {delta:String(delta),slot:t.slot,blockTime:t.blockTime,vault:String(ata),mint:a.mint}
     }
     if (
@@ -374,6 +382,7 @@ export async function operation(
     fail(409, "Creator, supply or quote mismatch");
   const mint = await getMint(ctx.c, key(a.mint), "finalized");
   if (
+    mint.decimals!==p.decimals ||
     mint.mintAuthority ||
     mint.freezeAuthority ||
     String(mint.supply) !== expected.total

@@ -146,7 +146,13 @@ export async function capture(c: DB) {
     [pool, slot, observed, positions],
   );
 }
-export function weighted(rows: any[], start: number, end: number) {
+type Withdrawal={receipt:string;wallet:string;slot:number;blockTime:number};
+export function weighted(rows: any[], start: number, end: number, withdrawals:Withdrawal[] = []) {
+  const closures=new Map<string,Withdrawal[]>();
+  for(const x of withdrawals) {
+    const group=closures.get(x.receipt)??[];
+    group.push(x);closures.set(x.receipt,group)
+  }
   if (
     rows.length < 2 ||
     +rows[0].observed > start ||
@@ -162,8 +168,12 @@ export function weighted(rows: any[], start: number, end: number) {
     if (dt > 180 || dt <= 0) fail(409, "Unreliable observation interval");
     for (const [id, v] of Object.entries<any>(a.positions)) {
       const next = b.positions[id];
-      if (
-        !next ||
+      let until=+b.observed;
+      if(!next){
+        const matches=closures.get(id)?.filter(x=>x.wallet===v.wallet&&x.slot>+a.slot&&x.slot<=+b.slot&&Number.isSafeInteger(x.blockTime)&&x.blockTime>=+a.observed&&x.blockTime<=+b.observed);
+        if(matches?.length!==1)fail(409,"Missing or ambiguous finalized withdrawal");
+        until=matches[0].blockTime;
+      }else if (
         v.wallet !== next.wallet ||
         v.since !== next.since ||
         v.weight !== next.weight ||
@@ -172,7 +182,7 @@ export function weighted(rows: any[], start: number, end: number) {
         fail(409, "Position changed without exact timing");
       const duration = Math.max(
         0,
-        Math.min(end, +b.observed) - Math.max(start, +a.observed, v.since),
+        Math.min(end, until) - Math.max(start, +a.observed, v.since),
       );
       if (duration)
         weights.set(
@@ -265,7 +275,13 @@ export async function staking(
       prepared.pool !== pool
     )
       fail(409, "Finalized transaction mismatch");
+    if(prepared.action==="withdraw"){
+      const index=t.transaction.message.accountKeys.findIndex(k=>String(k)===prepared.receipt);
+      if(index<0||!t.blockTime||!(t.meta.preBalances[index]>0)||t.meta.postBalances[index]!==0)
+        fail(409,"Receipt closure not confirmed");
+    }
     const data = {
+      receipt:prepared.receipt, wallet:u.wallet, blockTime:t.blockTime,
       id: ref,
       signature: sig,
       slot: t.slot,
