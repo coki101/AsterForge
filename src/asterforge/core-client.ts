@@ -28,6 +28,7 @@ function publish(user: User | null) {
   current = user;
   listeners.forEach((fn) => fn());
 }
+export const hasSession = () => current !== null;
 export function useSession() {
   return useSyncExternalStore(
     (fn) => {
@@ -56,7 +57,7 @@ export async function api<T>(
       ...(key ? { "Idempotency-Key": key } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(path.startsWith("security/") ? 95000 : 20000),
+    signal: AbortSignal.timeout(path.startsWith("security/") || path==="trading/testnet" ? 95000 : 20000),
   });
   if (version !== epoch) throw Error("Session changed");
   if (response.status === 401) {

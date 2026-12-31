@@ -251,7 +251,7 @@ function Panel({ summary }: { summary: boolean }) {
             (detail && !all.some((x: any) => x.id === page))) && (
             <section>
               No matching public launches.{" "}
-              <Link to="/app/launchpad?view=core">Explore GENESIS</Link>
+              <Link to="/app/launchpad">Explore GENESIS</Link>
             </section>
           )}
         </>

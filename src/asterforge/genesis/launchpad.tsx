@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { api, useSession } from "../core-client";
 import "./styles.css";
+import { preset, token } from "../demo/economy-schema";
 const root = "/app/launchpad",
   initial = {
     name: "",
@@ -15,7 +16,8 @@ const root = "/app/launchpad",
     decimals: 6,
     team: 5,
     migration: 20,
-    rewardDays: 30, rewardCliff: 0,
+    rewardDays: 30,
+    rewardCliff: 0,
     periods: 10,
     cliff: 90,
     target: 100,
@@ -141,7 +143,18 @@ function Workspace() {
   const edit = ["create", "advanced"].includes(page),
     mine = ["drafts", "creator", "my"].includes(page),
     single = publicPath || page.length === 36;
-  const [p, set] = useState<any>(initial),
+  const [p, set] = useState<any>(() => {
+      const brief = loc.state?.brief;
+      return edit &&
+        typeof brief?.name === "string" &&
+        typeof brief.description === "string"
+        ? {
+            ...initial,
+            name: brief.name.slice(0, 32),
+            description: brief.description.slice(0, 160),
+          }
+        : initial;
+    }),
     [r, result] = useState<any>(),
     [row, load] = useState<any>(),
     [list, show] = useState<any[]>([]),
@@ -198,6 +211,8 @@ function Workspace() {
           assign(
             await request("drafts/" + encodeURIComponent(query.get("id")!)),
           );
+      } else if (mine && !user) {
+        return;
       } else if (single) {
         const x = await request(
           loc.pathname.startsWith("/token/")
@@ -280,9 +295,24 @@ function Workspace() {
       reload(refresh + 1);
     };
   const tab = (label: string, path: string) => (
-    <Link to={root + (path || "?view=core")}>{label}</Link>
+    <Link to={root + path}>{label}</Link>
   );
   const valid = r && !r.error;
+  const plan = token.safeParse({
+    ...preset(p.symbol, p.name),
+    description: (p.description || "").slice(0, 160),
+    supply: Number(p.supply),
+    team: p.team,
+    lp: p.migration,
+    treasury: 0,
+    public: 90 - p.team - p.migration,
+    vesting: p.cliff * 86400,
+    duration: Math.max(10, p.rewardDays * 86400),
+    cliff: p.rewardCliff * 86400,
+    buy: p.fee / 100,
+    sell: p.fee / 100,
+  });
+
   return (
     <div className="gx">
       <section className="df-panel">
@@ -297,8 +327,8 @@ function Workspace() {
           {tab("Launch Project", "/create?forge=1")}
           {tab("Advanced", "/advanced")}
           {tab("Explore Launches", "")}
-          {tab("My Launches", "/creator")}
-          {tab("Drafts", "/drafts")}
+          {user && tab("My Launches", "/creator")}
+          {user && tab("Drafts", "/drafts")}
           {tab("Analytics", "/analytics")}
           {user?.roles.some((x) =>
             ["Moderator", "Administrator"].includes(x),
@@ -311,7 +341,12 @@ function Workspace() {
           <PoolReader act={act} />
         </details>
       )}
-      {!user && <p>Sign in with Phantom to save drafts or participate.</p>}
+      {!user && (
+        <p>
+          Use Advanced to design a Testnet launch. Phantom is required for
+          private cloud drafts and public publishing.
+        </p>
+      )}
       <div role="status">{busy ? "Connecting…" : notice}</div>
       {edit ? (
         <>
@@ -382,10 +417,12 @@ function Workspace() {
                           </option>
                         ))}
                       </select>
-                      <Link to="/app/settings?view=core">Upload files in Settings</Link>
+                      <Link to="/app/settings?view=core">
+                        Upload files in Settings
+                      </Link>
                     </label>
                   )}
-                  {field("sector","Project sector · public")}
+                  {field("sector", "Project sector · public")}
                   {field("website", "Website")}
                   {field("community", "Community URL")}
                   {field(
@@ -442,9 +479,21 @@ function Workspace() {
                   {field("migration", "Migration %", "number")}
                   {field("team", "Team %", "number")}
                   {field("cliff", "Cliff in days", "number")}
-                  {field("rewardDays","HELIOS · Final unlock day (0 for immediate)", "number")}
-                  {field("rewardCliff","HELIOS · First unlock day (0 for linear)", "number")}
-                  <p>Days from the reserve receipt. Equal positive days release everything at the cliff. Otherwise the linear share accumulates during the wait.</p>
+                  {field(
+                    "rewardDays",
+                    "HELIOS · Final unlock day (0 for immediate)",
+                    "number",
+                  )}
+                  {field(
+                    "rewardCliff",
+                    "HELIOS · First unlock day (0 for linear)",
+                    "number",
+                  )}
+                  <p>
+                    Days from the reserve receipt. Equal positive days release
+                    everything at the cliff. Otherwise the linear share
+                    accumulates during the wait.
+                  </p>
                   {field("periods", "30-day vesting periods", "number")}
                   <p>
                     HELIOS is fixed at 1,000 bps. The rest goes to the curve.
@@ -520,6 +569,27 @@ function Workspace() {
                     {p.name} · {p.symbol}
                   </h3>
                   <p>{p.description}</p>
+                  <p>
+                    Testnet carries over the name, ticker, first 160 description
+                    characters, supply, allocation, cliff, reward period and
+                    whole-percent fees. Review local pricing, limits and timing
+                    separately. No funds move.
+                  </p>
+                  {valid && plan.success ? (
+                    <Link
+                      className="df-primary"
+                      to="/app/launchpad"
+                      state={{ plan: plan.data }}
+                    >
+                      Review in Testnet →
+                    </Link>
+                  ) : (
+                    <p>
+                      Testnet requires a name, 1–8 character ticker starting
+                      with a letter, 10,000–1B tokens in multiples of 100,
+                      whole-percent fees and schedules up to 365 days.
+                    </p>
+                  )}
                   <p>
                     Publishing shares all launch fields and your wallet. It does
                     not issue a token.

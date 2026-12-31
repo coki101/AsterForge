@@ -400,18 +400,10 @@ function Wizard({
   );
 }
 export function Launches({ s, a }: Props) {
-  const brief = useLocation().state?.brief;
-  const fromForge =
-    typeof brief?.name === "string" && typeof brief?.description === "string";
-  const [tab, set] = useState(fromForge ? sections[1] : sections[0]),
+  const plan = token.safeParse(useLocation().state?.plan);
+  const [tab, set] = useState(plan.success ? sections[1] : sections[0]),
     [draft, edit] = useState<Config | undefined>(() =>
-      fromForge
-        ? {
-            ...suggestion(s),
-            name: brief.name.slice(0, 32),
-            description: brief.description.slice(0, 160),
-          }
-        : undefined,
+      plan.success ? plan.data : undefined,
     ),
     e = s.economy;
   function select(v: string) {

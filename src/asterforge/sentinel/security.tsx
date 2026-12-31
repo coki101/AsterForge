@@ -71,7 +71,10 @@ export default function Security() {
     [error, err] = useState(""),
     [status, info] = useState(""),
     [refresh, reload] = useState(0);
-  const tab = decodeURIComponent(loc.hash.slice(1)) || "Overview";
+  const tab =
+    loc.hash === "#testnet"
+      ? "Overview"
+      : decodeURIComponent(loc.hash.slice(1)) || "Overview";
   const wallet = ["wallet", "developer"].includes(mode);
   useEffect(() => {
     let live = true;
@@ -184,7 +187,7 @@ export default function Security() {
         </form>
         <div className="snrow">
           <Link to={path + identity.ca}>Analyze AFORGE</Link>
-          <Link to={base+"?view=core"}>Scanner</Link>
+          <Link to={base}>Scanner</Link>
           <Link to={base + "/compare"}>Compare Tokens</Link>
           <Link to={base + "/monitor"}>Monitor</Link>
           <Link to={base + "/verification"}>Project Verification</Link>

@@ -97,9 +97,9 @@ export function Replay({ s, data, run }: any) {
     <article>
       <h2>Historical replay</h2>
       <small>
-        Pool {feed.pool} · {bars.length} closed bars · choose 55–500. Uses saved
-        risk and costs. Fill at subsequent open. Historical risk checks can
-        leave no eligible observations.
+        Pool {feed.pool} · {bars.length} closed bars · choose 55–500. Uses{" "}
+        {s.guest ? "Testnet" : "saved"} risk and costs. Fill at subsequent open.
+        Historical risk checks can leave no eligible observations.
       </small>
       <form
         key={feed.frame + feed.pool}

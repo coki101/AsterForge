@@ -28,18 +28,112 @@ const post = (path: string, b: any) =>
 export default function Workbench() {
   const user = useSession(),
     project = useParams()["*"] || "";
-  if (!user)
-    return (
-      <div className="forge">
-        <section>
-          <h2>Development Studio</h2>
-          <p>Connect Phantom and sign in to access your private workspaces.</p>
-          <Link to="/app/forge">Back to THE FORGE</Link>
-        </section>
-      </div>
-    );
+  if (!user) return <LocalStudio />;
   return (
     <Workspace key={user.id + project} project={project} owner={user.id} />
+  );
+}
+function LocalStudio() {
+  const [files, setFiles] = useState<Files>({
+    "index.html":
+      '<link rel="stylesheet" href="style.css"><main id="app"></main><script src="app.js"></script>',
+    "app.js": "",
+    "style.css": "",
+  });
+  const [name, select] = useState("app.js"),
+    [goal, write] = useState(""),
+    [html, preview] = useState(""),
+    [proposal, stage] = useState<Files>(),
+    [notice, tell] = useState("");
+  const file = proposal && Object.keys(proposal)[0];
+  return (
+    <div className="forge dev">
+      <section>
+        <h2>Development Studio · Testnet</h2>
+        <p>
+          Files stay in this tab. Export a ZIP before leaving. Sign in for cloud
+          workspaces, repository access and deployments.
+        </p>
+        <div className="devbar">
+          {Object.keys(files).map((k) => (
+            <button key={k} aria-pressed={name === k} onClick={() => select(k)}>
+              {k}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              const path = prompt("New file name")?.trim();
+              if (!path) return;
+              if (
+                !/^[a-zA-Z0-9_-]+[.][a-zA-Z0-9]+$/.test(path) ||
+                Object.hasOwn(files, path)
+              )
+                return tell("Choose a unique filename with an extension.");
+              setFiles({ ...files, [path]: "" });
+              select(path);
+              tell("");
+            }}
+          >
+            New file
+          </button>
+          <button onClick={() => preview(web(files))}>Preview HTML</button>
+          <button
+            onClick={() => {
+              try {
+                protect(files);
+                download(files);
+                tell("");
+              } catch (e: any) {
+                tell(e.message);
+              }
+            }}
+          >
+            Export ZIP
+          </button>
+        </div>
+        <textarea
+          aria-label="Source code"
+          rows={12}
+          spellCheck={false}
+          value={files[name]}
+          onChange={(e) => setFiles({ ...files, [name]: e.target.value })}
+        />
+        <p role="status">{notice}</p>
+        {html && (
+          <>
+            <button onClick={() => preview("")}>Close preview</button>
+            <div style={{ height: 350 }}>
+              <Frame html={html} />
+            </div>
+          </>
+        )}
+        <label>
+          Describe the change for {name}
+          <textarea value={goal} onChange={(e) => write(e.target.value)} />
+        </label>
+        <Coder files={files} target={name} goal={goal} stage={stage} />
+        {file && proposal && (
+          <>
+            <h3>Proposed change · {file}</h3>
+            <pre>{proposal[file]}</pre>
+            <button
+              onClick={() => {
+                setFiles({ ...files, ...proposal });
+                select(file);
+                stage(undefined);
+              }}
+            >
+              Apply
+            </button>
+            <button onClick={() => stage(undefined)}>Discard</button>
+          </>
+        )}
+        <Linux files={files} name={name} stage={stage} />
+        {name.endsWith(".js") && (
+          <Studio key={name} remote={false} source={files[name]} local />
+        )}
+      </section>
+    </div>
   );
 }
 function Workspace({ project, owner }: { project: string; owner: string }) {

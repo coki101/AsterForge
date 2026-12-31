@@ -228,6 +228,11 @@ export function api(db: Pool | null, site: string) {
                   ? 1100000
                   : 65536,
             );
+      if(method==="POST" && path==="forge/research/public") {
+        if(!features().prometheus)fail(503);
+        limit("public-research",18);
+        return send(await (await import("./prometheus/research.ts")).publicResearch(b));
+      }
       if (/^security\/(analyze|tokens|assessment|reports|compare|recent|trending|wallets|developers|policies)(\/|$)/.test(path)) {
         if (env.FEATURE_SENTINEL!=="true" || env.FEATURE_SENTINEL_PUBLIC_ANALYSIS==="false") fail(503);
         if (!["GET","POST"].includes(method)) fail(400);
@@ -235,6 +240,11 @@ export function api(db: Pool | null, site: string) {
         const result=await (await import("./sentinel/api.ts")).security(db,path,q,b,method,res);
         if (!res.headersSent) return send(result);
         return;
+      }
+      if(method==="POST" && path==="trading/testnet" && features().nexus){
+        limit("testnet-commands",150);
+        if(String((b as any)?.path).startsWith("backtests"))limit("public-replay",6);
+        return send(await (await import("./nexus/scanner.ts")).testnetTrading(db,b));
       }
       if(method==="GET"&&path==="trading/handoff"&&features().nexus)return send(await (await import("./nexus/handoff.ts")).handoff(db,Object.fromEntries(q)))
       if(method==="GET"&&path==="trading/battles"&&features().nexus)return send(await (await import("./nexus/battle.ts")).leaderboard(db,q))

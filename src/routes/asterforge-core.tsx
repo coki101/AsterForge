@@ -105,27 +105,30 @@ export default function Console() {
     settings: "Account settings",
   };
   const path = location.pathname.replace(/\/$/, "");
-  const testnet =
-    Object.hasOwn(advanced, page) &&
-    (path === "/app" || path === "/app/" + page) &&
-    !location.hash &&
-    [...query.keys()].every(
-      (k) =>
-        ["agent", "fbclid", "gclid", "ref"].includes(k) || k.startsWith("utm_"),
-    );
-  const core = query.get("view") === "core" || section === "launchpool";
+  const core = query.get("view") === "core";
   const routeFor = (key: string) =>
-    "/app/" + (key === "mining" && core ? "launchpool" : key);
+    "/app/" + (key === "mining" ? "launchpool" : key);
+  const modules: Record<
+    string,
+    typeof Mining | typeof Launchpad | typeof Terminal | typeof Security
+  > = {
+    launchpad: Launchpad,
+    trading: Terminal,
+    mining: Mining,
+    security: Security,
+  };
+  const Module = Object.hasOwn(modules, page) ? modules[page] : null;
+  const testnet =
+    !core &&
+    Object.hasOwn(advanced, page) &&
+    (path === "/app" ||
+      path === "/app/" + page ||
+      section === "launchpool" ||
+      (!!Module && path.startsWith("/app/" + page + "/")));
   const tools = advanced[page] && (
     <Link
       className="af-tool-link"
-      to={
-        page === "mining"
-          ? testnet
-            ? "/app/launchpool"
-            : "/app/mining"
-          : routeFor(page) + (testnet ? "?view=core" : "")
-      }
+      to={routeFor(page) + (testnet ? "?view=core" : "")}
     >
       {testnet ? advanced[page] : "Testnet"}
     </Link>
@@ -200,9 +203,22 @@ export default function Console() {
           key={page}
           page={page}
           header={header}
+          advanced={
+            Module ? (
+              <Suspense fallback={<p>Loading {agent?.toUpperCase()}…</p>}>
+                <Module key={path} />
+                {user && (
+                  <details>
+                    <summary>Private agent tools</summary>
+                    <CorePanel page={page} initialAgent={agent} motion={true} />
+                  </details>
+                )}
+              </Suspense>
+            ) : null
+          }
           tools={
             <>
-              {tools}
+              {!Module && tools}
               {system?.configured && <WalletButton />}
             </>
           }

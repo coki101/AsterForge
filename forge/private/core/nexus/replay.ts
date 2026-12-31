@@ -22,10 +22,15 @@ const input = z.object({
   strict: z.boolean().default(true),
   delay: z.number().int().min(1).max(10).default(1),
 });
-export async function replay(c: DB, owner: string, b: any) {
+export async function replay(c: DB, owner: string | null, b: any) {
   if (process.env.FEATURE_BACKTESTING === "false") fail(403);
   const params = input.parse(b),
     { mint, pool, seconds, from, to, config, risk: r, strict, delay } = params;
+  if (
+    !owner &&
+    (to <= from || to - from > seconds * 600 || to > Date.now() / 1000)
+  )
+    fail(400, "Select a contiguous historical window");
   if (
     !["MOMENTUM", "SWING", "SHIELD"].includes(config.name) ||
     (config.name === "SWING" && seconds < 3600) ||
@@ -182,9 +187,10 @@ export async function replay(c: DB, owner: string, b: any) {
     open: p,
     trades,
   };
-  await emit(c, owner, "nexus.backtest.completed", {
-    mint,
-    count: trades.length,
-  });
+  if (owner)
+    await emit(c, owner, "nexus.backtest.completed", {
+      mint,
+      count: trades.length,
+    });
   return result;
 }

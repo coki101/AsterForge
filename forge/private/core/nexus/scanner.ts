@@ -53,7 +53,6 @@ export async function privateTrading(
   method: string,
   b: any,
 ) {
-  const [, kind, action] = path.split("/");
   if (process.env.FEATURE_MULTI_TOKEN_SCANNER === "false") fail(403);
   await c.query(
     "insert into nexus_profiles(owner,state) values($1,$2) on conflict do nothing",
@@ -74,13 +73,40 @@ export async function privateTrading(
     "select state from nexus_profiles where owner=$1 for update",
     [owner],
   );
+  return applyCommand(c, owner, path, method, b, s);
+}
+type Guest = { state: any; events: any[]; at: number; busy: boolean };
+function remember(guest: Guest, kind: string, data: any) {
+  guest.events.unshift({
+    id: crypto.randomUUID(),
+    created: new Date().toISOString(),
+    kind,
+    mint: data.mint,
+    data: structuredClone(data),
+  });
+  guest.events.length = Math.min(guest.events.length, 40);
+}
+async function applyCommand(
+  c: DB,
+  owner: string | null,
+  path: string,
+  method: string,
+  b: any,
+  s: any,
+  guest?: Guest,
+) {
+  const [, kind, action] = path.split("/");
+  const record = async (kind: string, data: any) => {
+    if (guest) remember(guest, kind, data);
+    else if (owner) await log(c, owner, kind, data);
+  };
   s.strategy ??= strategy.parse({});
   s.version ??= 1;
   if (kind === "strategies" && method === "POST") {
     s.strategy = strategy.parse(b);
     s.version++;
-    await log(c, owner, kind, { version: s.version, ...s.strategy });
-    await save(c, owner, s);
+    await record(kind, { version: s.version, ...s.strategy });
+    if (owner) await save(c, owner, s);
     return s;
   }
   if (kind === "signals" && method !== "GET") fail();
@@ -120,12 +146,12 @@ export async function privateTrading(
         s.alerts = s.alerts.filter((x: any) => x.id !== b.id);
       else fail();
     }
-    await save(c, owner, s);
+    if (owner) await save(c, owner, s);
     return s.alerts;
   }
   if (kind === "backtests" && method === "POST") {
     const result = await (await import("./replay.ts")).replay(c, owner, b);
-    await log(c, owner, kind, result);
+    await record(kind, result);
     return result;
   }
   if (kind === "paper" && method === "POST") {
@@ -159,13 +185,13 @@ export async function privateTrading(
           .max(1)
           .parse(b.fraction ?? 1),
       );
-      await log(c, owner, "paper", order);
-      await save(c, owner, s);
-      await emit(c, owner, "nexus.paper.order.created", order);
+      await record("paper", order);
+      if (owner) await save(c, owner, s);
+      if (owner) await emit(c, owner, "nexus.paper.order.created", order);
       return order;
     } else fail();
-    await save(c, owner, s);
-    await log(c, owner, "paper", {
+    if (owner) await save(c, owner, s);
+    await record("paper", {
       action,
       at: Date.now(),
       capital: s.limits.capital,
@@ -181,11 +207,16 @@ export async function privateTrading(
         fail(400, "Reset account to change capital");
       s.limits = r;
     } else fail();
-    await save(c, owner, s);
-    await log(c, owner, kind, { limits: s.limits, halted: s.halted });
+    if (owner) await save(c, owner, s);
+    await record(kind, { limits: s.limits, halted: s.halted });
     return s;
   }
   if (method === "GET") {
+    if (
+      guest &&
+      (kind === "signals" || action === "history" || action === "versions")
+    )
+      return guest.events.filter((x) => x.kind === kind);
     if (kind === "signals" || action === "history" || action === "versions")
       return (
         await c.query(
@@ -225,7 +256,9 @@ export async function privateTrading(
       .array(address)
       .max(25)
       .parse(b.watch || []);
-    s.auto = b.auto ?? process.env.NEXUS_AUTO_ROTATION !== "false";
+    s.auto =
+      z.boolean().optional().parse(b.auto) ??
+      process.env.NEXUS_AUTO_ROTATION !== "false";
     s.enabled = true;
     s.rows = {};
     s.updated = null;
@@ -239,18 +272,19 @@ export async function privateTrading(
   else if (action === "pause" || action === "stop") s.enabled = false;
   else if (action === "resume" && s.active.length) s.enabled = true;
   else fail();
-  await save(c, owner, s);
-  await log(c, owner, kind, { action, active: s.active, rotation: s.rotation });
-  await emit(c, owner, "nexus.scanner." + action, { active: s.active });
+  if (owner) await save(c, owner, s);
+  await record(kind, { action, active: s.active, rotation: s.rotation });
+  if (owner)
+    await emit(c, owner, "nexus.scanner." + action, { active: s.active });
   return s;
 }
 const paperEnabled = () =>
   process.env.FEATURE_PAPER_TRADING !== "false" &&
   process.env.NEXUS_PAPER_TRADING_ENABLED !== "false";
-async function scan(db: Pool, { owner, state: s, revision }: any) {
+async function observe(db: Pool, s: any, guest = false) {
   s.strategy ??= strategy.parse({});
   s.version ??= 1;
-  let refresh = true;
+  let refresh = !guest;
   const orders: any[] = [],
     hits: any[] = [];
   const markets = await pairs(s.active).catch(() => []);
@@ -405,6 +439,10 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
   )[0];
   if (s.auto && weakest && s.queue.length)
     rotate(s, weakest, s.rows[weakest].reason);
+  return { hits, orders, now };
+}
+async function scan(db: Pool, { owner, state: s, revision }: any) {
+  const { hits, orders, now } = await observe(db, s);
   await tx(db, async (c) => {
     const result = await c.query(
       "update nexus_profiles set state=$2,revision=revision+1,due=now()+interval '25 seconds' where owner=$1 and revision=$3",
@@ -440,4 +478,108 @@ export async function scanDue(db: Pool) {
     "with job as (select owner from aster.nexus_profiles where due<=now() order by due limit 2 for update skip locked) update aster.nexus_profiles set due=now()+interval '3 minutes',revision=revision+1 where owner in(select owner from job) returning *",
   );
   for (const job of jobs.rows) await scan(db, job);
+}
+
+// No account or wallet is created. Only the public market reader and the
+// existing virtual trading commands run. Inactive test portfolios expire.
+const visitors = new Map<string, Guest>();
+const lifetime = 30 * 60 * 1000;
+const cleanup = setInterval(() => {
+  for (const [id, g] of visitors)
+    if (!g.busy && Date.now() - g.at > lifetime) visitors.delete(id);
+}, 60000);
+cleanup.unref();
+let pending = 0;
+export async function testnetTrading(db: Pool, input: unknown) {
+  if (process.env.FEATURE_MULTI_TOKEN_SCANNER === "false") fail(403);
+  const { id, path, body } = z
+    .object({
+      id: z.string().uuid(),
+      path: z
+        .string()
+        .regex(
+          /^(scanner|strategies|risk|paper|alerts|signals|backtests)(\/[a-z-]+)?$/,
+        ),
+      body: z.record(z.string(), z.unknown()).optional(),
+    })
+    .parse(input);
+  let current = visitors.get(id);
+  if (!current || Date.now() - current.at > lifetime) {
+    if (body && visitors.size >= 64) fail(429, "Testnet is busy. Please retry later.");
+    current = {
+      at: Date.now(),
+      busy: false,
+      events: [],
+      state: {
+        guest: true,
+        active: [],
+        pins: [],
+        queue: [],
+        rows: {},
+        enabled: false,
+        windowSeconds,
+      },
+    };
+    if(body) visitors.set(id, current);
+  }
+  if (current.busy) fail(409, "Wait for the current update to finish");
+  current.busy = true;
+  const g: Guest = {
+    ...current,
+    state: structuredClone(current.state),
+    events: current.events.slice(),
+  };
+  try {
+    const s = g.state;
+    const value = await tx(db, (c) =>
+      applyCommand(
+        c,
+        null,
+        "trading/" + path,
+        body ? "POST" : "GET",
+        body ?? {},
+        s,
+        g,
+      ),
+    );
+    if (
+      path === "scanner" &&
+      !body &&
+      s.enabled &&
+      s.active.length &&
+      Date.now() - (s.updated || 0) > 25000 &&
+      pending < 2
+    ) {
+      pending++;
+      try {
+        const { hits, orders } = await observe(db, s, true);
+        for (const hit of hits) remember(g, "alerts", hit);
+        for (const order of orders) remember(g, "paper", order);
+        for (const row of Object.values<any>(s.rows))
+          if (row.changed) remember(g, "signals", row.signal);
+      } finally {
+        pending--;
+      }
+    }
+    current.state = s;
+    current.events = g.events;
+    current.at = Date.now();
+    return path === "scanner" && !body
+      ? {
+          ...s,
+          status: !s.enabled
+            ? "PAUSED"
+            : !s.updated
+              ? "LOADING"
+              : Date.now() - s.updated > 120000
+                ? "STALE"
+                : s.status,
+        }
+      : value;
+  } catch(error) {
+    if (!current.events.length && !current.state.strategy) visitors.delete(id);
+    throw error;
+  } finally {
+    current.busy = false;
+  }
 }

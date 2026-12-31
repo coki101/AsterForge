@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router";
 import { api } from "./core-client";
-export function Studio({ remote, source }: { remote: boolean; source?:string }) {
+export function Studio({
+  remote,
+  source,
+  local = false,
+}: {
+  remote: boolean;
+  source?: string;
+  local?: boolean;
+}) {
   const [params] = useSearchParams();
-  const project = params.get("project");
+  const project = local ? null : params.get("project");
   const [handoffs, list] = useState<any[]>([]),
     [error, tell] = useState("");
   useEffect(() => {
@@ -23,9 +31,12 @@ export function Studio({ remote, source }: { remote: boolean; source?:string }) 
     };
   }, [project]);
   const ref = useRef<Worker | null>(null);
-  const [code, edit] = useState(source||""),
+  const [code, edit] = useState(source || ""),
     [output, show] = useState(""),
     [busy, wait] = useState(false);
+  useEffect(() => {
+    if (local) edit(source || "");
+  }, [local, source]);
   const timer = useRef<number>(0);
   function stop() {
     window.clearTimeout(timer.current);
@@ -61,7 +72,7 @@ export function Studio({ remote, source }: { remote: boolean; source?:string }) 
     }
   }
   return (
-    <details open={!!project||source!==undefined}>
+    <details open={!!project || source !== undefined}>
       <summary>Development Studio · JavaScript</summary>
       {project && (
         <section>

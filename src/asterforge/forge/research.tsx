@@ -188,9 +188,11 @@ export default function Research({ data, act, f, change, ask, busy }: any) {
     [choices, select] = useState<string[]>(
       /^https:\/\/github\.com\//i.test(f.idea?.trim() || "")
         ? ["repository"]
-        : data.draft.mode === "improve" && /^https:/.test(f.idea)
+        : !data.guest && data.draft.mode === "improve" && /^https:/.test(f.idea)
           ? ["article"]
-          : ["github", "hn", "papers"],
+          : data.guest && data.draft.mode === "open-source"
+            ? ["github"]
+            : ["github", "hn", "papers"],
     );
   const [filters, filter] = useState<Fields>({}),
     [target, chooseTarget] = useState(""),
@@ -257,31 +259,42 @@ export default function Research({ data, act, f, change, ask, busy }: any) {
           placeholder="Keywords or one GitHub repository per line"
         />
         <div className="fg-row">
-          {Object.entries(labels).map(([k, v]) => (
-            <button
-              key={k}
-              disabled={
-                (k === "producthunt" || k === "reddit") && !data.optional[k]
-              }
-              aria-pressed={choices.includes(k)}
-              onClick={() => select(toggle(choices, k))}
-            >
-              {v}
-            </button>
-          ))}
+          {Object.entries(labels)
+            .filter(
+              ([k]) =>
+                !data.guest ||
+                !["article", "rss", "reddit", "producthunt"].includes(k),
+            )
+            .map(([k, v]) => (
+              <button
+                key={k}
+                disabled={
+                  (k === "producthunt" || k === "reddit") && !data.optional[k]
+                }
+                aria-pressed={choices.includes(k)}
+                onClick={() => select(toggle(choices, k))}
+              >
+                {v}
+              </button>
+            ))}
         </div>
         <p>
           GitHub accepts keywords. Inspect repositories accepts owner/name pairs
           or GitHub links. Reddit and Product Hunt require operator credentials.
         </p>
-        <label className="fg-row">
-          <input
-            type="checkbox"
-            checked={refresh}
-            onChange={(e) => force(e.target.checked)}
-          />{" "}
-          Refresh cached results
-        </label>
+        {!data.guest && (
+          <>
+            {" "}
+            <label className="fg-row">
+              <input
+                type="checkbox"
+                checked={refresh}
+                onChange={(e) => force(e.target.checked)}
+              />{" "}
+              Refresh cached results
+            </label>
+          </>
+        )}{" "}
         <button
           className="primary"
           disabled={busy || !query.trim()}
@@ -345,32 +358,37 @@ export default function Research({ data, act, f, change, ask, busy }: any) {
             <button>Add reference</button>
           </form>
         </details>
-        <details
-          open={data.searches.some((s: any) =>
-            ["running", "queued"].includes(s.status),
-          )}
-        >
-          <summary>Research queue ({data.searches.length})</summary>
-          {data.searches.map((s: any) => (
-            <p key={s.id}>
-              {s.provider} · {s.query} · {s.status} {s.error}{" "}
-              {s.status !== "completed" && (
-                <button
-                  onClick={() =>
-                    act("control", {
-                      id: s.id,
-                      cancel: ["running", "queued"].includes(s.status),
-                    })
-                  }
-                >
-                  {["running", "queued"].includes(s.status)
-                    ? "Cancel"
-                    : "Resume"}
-                </button>
+        {!data.guest && (
+          <>
+            {" "}
+            <details
+              open={data.searches.some((s: any) =>
+                ["running", "queued"].includes(s.status),
               )}
-            </p>
-          ))}
-        </details>
+            >
+              <summary>Research queue ({data.searches.length})</summary>
+              {data.searches.map((s: any) => (
+                <p key={s.id}>
+                  {s.provider} · {s.query} · {s.status} {s.error}{" "}
+                  {s.status !== "completed" && (
+                    <button
+                      onClick={() =>
+                        act("control", {
+                          id: s.id,
+                          cancel: ["running", "queued"].includes(s.status),
+                        })
+                      }
+                    >
+                      {["running", "queued"].includes(s.status)
+                        ? "Cancel"
+                        : "Resume"}
+                    </button>
+                  )}
+                </p>
+              ))}
+            </details>
+          </>
+        )}{" "}
       </section>
       <section>
         <h3>
@@ -411,38 +429,48 @@ export default function Research({ data, act, f, change, ask, busy }: any) {
             star counts. Reuse requires a manual license assessment.
           </small>
         </details>
-        <button disabled={!saved.length} onClick={() => ask("opportunity")}>
-          Analyze saved evidence
-        </button>
-        <button disabled={!saved.length} onClick={() => ask("integration")}>
-          Generate integration proposal
-        </button>
-        <p>
-          Generated drafts appear in Documents. A source must be saved before it
-          is included.
-        </p>
+        {!data.guest && (
+          <>
+            {" "}
+            <button disabled={!saved.length} onClick={() => ask("opportunity")}>
+              Analyze saved evidence
+            </button>
+            <button disabled={!saved.length} onClick={() => ask("integration")}>
+              Generate integration proposal
+            </button>
+            <p>
+              Generated drafts appear in Documents. A source must be saved
+              before it is included.
+            </p>
+          </>
+        )}{" "}
         {selected.length > 0 && (
           <div className="fg-table">
-            <label>
-              Add selected sources to another workspace
-              <select
-                value={target}
-                onChange={(e) => chooseTarget(e.target.value)}
-              >
-                <option value="">Select a project</option>
-                {data.destinations.map((p: any) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              disabled={busy || !target || ids.length > 20}
-              onClick={() => act("copy", { target, ids })}
-            >
-              Add to project · up to 20
-            </button>
+            {!data.guest && (
+              <>
+                {" "}
+                <label>
+                  Add selected sources to another workspace
+                  <select
+                    value={target}
+                    onChange={(e) => chooseTarget(e.target.value)}
+                  >
+                    <option value="">Select a project</option>
+                    {data.destinations.map((p: any) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  disabled={busy || !target || ids.length > 20}
+                  onClick={() => act("copy", { target, ids })}
+                >
+                  Add to project · up to 20
+                </button>
+              </>
+            )}{" "}
             <table>
               <thead>
                 <tr>

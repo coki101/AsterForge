@@ -352,6 +352,16 @@ export async function saveSource(
   query: string,
   item: any,
 ) {
+  const normalized = normalizeEvidence(p, query, item);
+  if (!normalized) return;
+  const { url, evidence } = normalized;
+  await c.query(
+    `insert into forge_sources(project,url,evidence) values($1,$2,$3)
+ on conflict(project,url) do update set previous=forge_sources.evidence,evidence=excluded.evidence,retrieved=now()`,
+    [project, url.href, evidence],
+  );
+}
+function normalizeEvidence(p: string, query: string, item: any) {
   let url: URL;
   try {
     url = new URL(item.url);
@@ -396,11 +406,58 @@ export async function saveSource(
     supportingClaims: [item.title],
     query,
   };
-  await c.query(
-    `insert into forge_sources(project,url,evidence) values($1,$2,$3)
- on conflict(project,url) do update set previous=forge_sources.evidence,evidence=excluded.evidence,retrieved=now()`,
-    [project, url.href, evidence],
-  );
+  return { url, evidence };
+}
+
+// Public queries are transient. Only fixed public providers are allowed.
+export async function publicResearch(input: unknown) {
+  const { provider, query } = z
+    .object({
+      provider: z.enum([
+        "github",
+        "repository",
+        "hn",
+        "models",
+        "papers",
+        "openalex",
+        "arxiv",
+        "manual",
+      ]),
+      query: z.string().trim().min(1).max(500),
+    })
+    .parse(input);
+  const items =
+    provider === "manual"
+      ? [
+          (() => {
+            const v = z
+              .object({
+                title: z.string().trim().min(1).max(120),
+                url: z.string().url().max(1000),
+                text: z.string().max(2500),
+                date: z.string().max(10),
+              })
+              .parse(input);
+            return source(v.title, v.url, v.date, v.text);
+          })(),
+        ]
+      : await collect(provider, query);
+  return items.slice(0, 10).flatMap((item: any) => {
+    const row = normalizeEvidence(provider, query, item);
+    if (!row) return [];
+    return [
+      {
+        id: createHash("sha256")
+          .update(row.url.href)
+          .digest("hex")
+          .slice(0, 16),
+        url: row.url.href,
+        retrieved: row.evidence.retrievedAt,
+        evidence: row.evidence,
+        annotation: {},
+      },
+    ];
+  });
 }
 export async function researchTick(db: Pool) {
   if (!enabled("prometheus")) return;

@@ -65,8 +65,8 @@ export default function Forge({
         </p>
       </div>
       {!project && <Modes />}
-      {!user && !project && (!mode || mode === "create") ? (
-        <PublicBrief />
+      {!user && !project ? (
+        <PublicBrief mode={mode || "create"} />
       ) : !enabled || !configured ? (
         <p role="status">Waiting for the incubator service…</p>
       ) : !user ? (
@@ -125,41 +125,132 @@ function briefInput(
   );
 }
 
-function PublicBrief() {
+function PublicBrief({ mode }: { mode: Mode }) {
   const [fields, set] = useState<Fields>({});
-  const score = assessment(fields, []);
+  const [sources, update] = useState<any[]>([]);
+  const [busy, wait] = useState(false);
+  const [message, tell] = useState("");
+  const score = assessment(fields, sources);
+  const change = (patch: Fields) => set((old) => ({ ...old, ...patch }));
+  async function act(action: string, body: any) {
+    if (action === "source") {
+      update((old) =>
+        old.map((s) =>
+          s.id === body.id ? { ...s, annotation: body.annotation } : s,
+        ),
+      );
+      return true;
+    }
+    if (action === "start") {
+      change(body.fields);
+      document.getElementById("public-brief")?.scrollIntoView();
+      return true;
+    }
+    if (busy) return false;
+    const queries =
+      action === "reference"
+        ? [{ ...body, provider: "manual", query: body.title }]
+        : body.requests;
+    if (!queries?.length || queries.length > 5) {
+      tell("Choose up to five searches per request.");
+      return false;
+    }
+    wait(true);
+    tell("Researching…");
+    try {
+      const results = await Promise.allSettled(
+        queries.map((q: any) => api<any[]>("forge/research/public", "POST", q)),
+      );
+      const incoming = results.flatMap((r: any) =>
+        r.status === "fulfilled" ? r.value : [],
+      );
+      const failed = queries
+        .filter((_: any, i: number) => results[i].status === "rejected")
+        .map((q: any) => q.provider);
+      update((old) => {
+        const rows = new Map(old.map((s) => [s.id, s]));
+        for (const row of incoming) {
+          const prior = rows.get(row.id);
+          rows.set(
+            row.id,
+            prior
+              ? {
+                  ...row,
+                  annotation: prior.annotation,
+                  previous: prior.evidence,
+                }
+              : row,
+          );
+        }
+        return [...rows.values()];
+      });
+      tell(
+        incoming.length +
+          " results" +
+          (failed.length ? " · Unavailable: " + failed.join(", ") : ""),
+      );
+      return !!incoming.length;
+    } finally {
+      wait(false);
+    }
+  }
+  const research = (
+    <>
+      <p role="status">{message}</p>
+      <Research
+        key={mode}
+        data={{
+          draft: { mode },
+          sources,
+          searches: [],
+          optional: { article: [] },
+          guest: true,
+        }}
+        act={act}
+        f={fields}
+        change={change}
+        busy={busy}
+      />
+    </>
+  );
   const input = briefInput(
     fields,
     (patch) => set((old) => ({ ...old, ...patch })),
     () => {},
   );
   return (
-    <section>
-      <h3>Testnet · Structured brief · {score.coverage}% complete</h3>
-      <p>
-        Local assessment · {score.decision}. Sign in for private projects,
-        research and AI chat.
-      </p>
-      <div className="fg-grid">
-        {Object.entries(brief).map(([key, label]) => input(key, label))}
-        {input("advantage", "Competitive advantage")}
-      </div>
-      {fields.idea?.trim() && fields.name?.trim() ? (
-        <Link
-          to="/app/launchpad"
-          state={{
-            brief: {
-              name: fields.name.trim().slice(0, 32),
-              description: fields.idea.trim().slice(0, 160),
-            },
-          }}
-        >
-          Continue to GENESIS · Review Testnet token →
-        </Link>
-      ) : (
-        <p>Enter an idea and working name to prepare a Testnet launch.</p>
-      )}
-    </section>
+    <>
+      {mode !== "create" && research}
+      <section id="public-brief">
+        <h3>Testnet · Structured brief · {score.coverage}% complete</h3>
+        <p>
+          {score.decision} · {score.support} demand signals · {score.against}{" "}
+          counterexamples · {score.confidence}. Keep this page open. Sign in for
+          cloud projects and AI chat.
+        </p>
+        <div className="fg-grid">
+          {Object.entries(brief).map(([key, label]) => input(key, label))}
+          {input("advantage", "Competitive advantage")}
+        </div>
+        {fields.idea?.trim() && fields.name?.trim() ? (
+          <Link
+            to="/app/launchpad/advanced"
+            state={{
+              brief: {
+                name: fields.name.trim().slice(0, 32),
+                description: fields.idea.trim().slice(0, 160),
+              },
+            }}
+          >
+            Continue to GENESIS · Review Testnet token →
+          </Link>
+        ) : (
+          <p>Enter an idea and working name to prepare a Testnet launch.</p>
+        )}
+        <Link to="/app/studio">Open Development Studio →</Link>
+      </section>
+      {mode === "create" && research}
+    </>
   );
 }
 function Start({ mode }: { mode: Mode }) {

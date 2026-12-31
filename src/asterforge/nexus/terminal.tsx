@@ -3,7 +3,7 @@ import { Battle, Replay } from "./research";
 import Portfolio from "./portfolio";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { api, useSession, subscribe } from "../core-client";
+import { api, useSession, subscribe, hasSession } from "../core-client";
 import { USDC, WSOL as SOL } from "../sentinel/fifo";
 import Chart from "./chart";
 import "./terminal.css";
@@ -42,8 +42,27 @@ export function Details({ label, value }: any) {
     </details>
   );
 }
-export const get = (p: string, b?: any) =>
-  api<any>("trading/" + p, b ? "POST" : "GET", b);
+let visitor = "";
+export const get = (p: string, b?: any) => {
+  if (
+    !hasSession() &&
+    /^(scanner|strategies|risk|paper|alerts|signals|backtests)(\/|$)/.test(p)
+  ) {
+    if (!visitor) {
+      visitor = crypto.randomUUID();
+      try {
+        visitor = sessionStorage.getItem("af-nexus-session") || visitor;
+        sessionStorage.setItem("af-nexus-session", visitor);
+      } catch {}
+    }
+    return api<any>("trading/testnet", "POST", {
+      id: visitor,
+      path: p,
+      body: b,
+    });
+  }
+  return api<any>("trading/" + p, b ? "POST" : "GET", b);
+};
 const split = (v: string) =>
   v
     .trim()
@@ -90,6 +109,7 @@ export default function Terminal() {
   const post = (path: string, b = {}) =>
     run(async () => {
       await get(path, b);
+      if (path === "strategies") choose((b as any).name);
       await load();
       reload();
     });
@@ -100,12 +120,14 @@ export default function Terminal() {
     edit("");
     pin("");
     track("");
-    if (!user) return;
-    let active = true;
-    const sync = () =>
-      get("scanner").then((s) => {
-        if (active) update(s);
-      });
+
+    let active = true, polling=false;
+    const sync = async () => {
+      if(polling)return;
+      polling=true;
+      try{const result=await get("scanner");if(active)update(result);}
+      finally{polling=false;}
+    };
     void run(async () => {
       const s = await get("scanner");
       if (!active) return;
@@ -115,12 +137,17 @@ export default function Terminal() {
       track((s.watch || []).join(" "));
       choose(s.strategy.name);
     });
-    const stop = subscribe(user.id, (e) => {
-      if (e.type === "nexus.scanner.updated") void run(sync);
-    });
-    const timer = setInterval(() => {
-      if (!document.hidden) void run(sync);
-    }, 45000);
+    const stop = user
+      ? subscribe(user.id, (e) => {
+          if (e.type === "nexus.scanner.updated") void run(sync);
+        })
+      : () => {};
+    const timer = setInterval(
+      () => {
+        if (!document.hidden) void run(sync);
+      },
+      user ? 45000 : 30000,
+    );
     return () => {
       active = false;
       stop();
@@ -262,7 +289,10 @@ export default function Terminal() {
       )}
       {!user && (
         <small>
-          Sign in with Phantom to save scans, configure risk and request quotes.
+          Testnet · Scanner and paper portfolio use live observations while this
+          terminal is open. Separate from launch lots. Temporary server data
+          expires after 30 minutes of inactivity or a restart. Sign in for saved
+          profiles and Jupiter quotes.
         </small>
       )}
       {tab === "discover" && (
@@ -403,7 +433,9 @@ export default function Terminal() {
       )}
       {tab === "strategies" && state && (
         <article>
-          <h3>Private rules · version {state.version}</h3>
+          <h3>
+            {user ? "Private" : "Testnet"} rules · version {state.version}
+          </h3>
           {["strategy", "limits"].map((k) => (
             <form
               key={k + state.version}
@@ -634,33 +666,42 @@ export default function Terminal() {
             <Link to={"/report/solana/" + mint}>Risk report ↗</Link>
           </div>
           <Details label="Decision evidence" value={signal} />
-          <h3>Jupiter</h3>
-          <form
-            key={mint}
-            onSubmit={(e) => {
-              e.preventDefault();
-              const fields = Object.fromEntries(new FormData(e.currentTarget));
-              price(null);
-              void run(async () => price(await get("quotes", fields)));
-            }}
-          >
-            <input name="input" defaultValue={mint} />
-            <input name="output" defaultValue={mint === USDC ? SOL : USDC} />
-            <label>
-              Raw input units
-              <input name="amount" required pattern="[1-9][0-9]*" />
-            </label>
-            <button>Quote</button>
-          </form>
-          {quote && Date.parse(quote.expires) <= now ? (
-            <small>Quote expired</small>
-          ) : (
-            quote && <pre>{JSON.stringify(quote, null, 2)}</pre>
-          )}
-          <a href="https://jup.ag/" rel="noreferrer" target="_blank">
-            Open Jupiter ↗
-          </a>
           {user && (
+            <>
+              <h3>Jupiter</h3>
+              <form
+                key={mint}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const fields = Object.fromEntries(
+                    new FormData(e.currentTarget),
+                  );
+                  price(null);
+                  void run(async () => price(await get("quotes", fields)));
+                }}
+              >
+                <input name="input" defaultValue={mint} />
+                <input
+                  name="output"
+                  defaultValue={mint === USDC ? SOL : USDC}
+                />
+                <label>
+                  Raw input units
+                  <input name="amount" required pattern="[1-9][0-9]*" />
+                </label>
+                <button>Quote</button>
+              </form>
+              {quote && Date.parse(quote.expires) <= now ? (
+                <small>Quote expired</small>
+              ) : (
+                quote && <pre>{JSON.stringify(quote, null, 2)}</pre>
+              )}
+              <a href="https://jup.ag/" rel="noreferrer" target="_blank">
+                Open Jupiter ↗
+              </a>
+            </>
+          )}
+          {state && (
             <>
               <div className="nxrow">
                 {["signals", "scanner/history", "strategies/versions"].map(

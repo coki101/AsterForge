@@ -16,8 +16,8 @@ import { Launches } from "./launchpad";
 import { active, fmt, findPool, reserve } from "./pools";
 import { modes } from "./economy-schema";
 import { copyPhase } from "#/asterforge/demo/copyPhase";
-import { useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useState, useRef, useEffect, type ReactNode } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { Cpu, Rocket, Wallet, Plus, ArrowUpRight, Boxes } from "../icons";
 import { Badge, Modal, Portrait, Spark } from "./common";
 import {
@@ -1006,11 +1006,20 @@ export function Testnet({
   page,
   header,
   tools,
+  advanced,
 }: {
   page: string;
   header: ReactNode;
   tools: ReactNode;
+  advanced?: ReactNode;
 }) {
+  const anchor = useRef<HTMLDivElement>(null);
+  const location = useLocation();
+  const focusLocal = !!location.state?.plan || location.hash === "#testnet";
+  useEffect(() => {
+    if (focusLocal) anchor.current?.scrollIntoView?.();
+    else if (!location.hash) anchor.current?.closest("main")?.scrollTo?.(0, 0);
+  }, [location.key]);
   const { s, notice } = useSimulation();
   const [editing, edit] = useState<Agent | null | undefined>(null);
   const [saved, setSaved] = useState(false);
@@ -1067,13 +1076,42 @@ export function Testnet({
             </button>
           </div>
 
+          {advanced && (
+            <button
+              className="af-tool-link"
+              onClick={() => anchor.current?.scrollIntoView()}
+            >
+              {
+                {
+                  launchpad: "Buy / sell lots",
+                  trading: "Virtual positions",
+                  mining: "Virtual staking",
+                  security: "Launch checks",
+                }[page]
+              }
+            </button>
+          )}
           {tools}
           <button className="df-primary" onClick={() => edit(undefined)}>
             <Plus />
             {copyPhase.createAgent}
           </button>
         </header>
-        <Section s={s} page={page} edit={edit} />
+        {advanced && (
+          <div
+            className="df-inner"
+            style={focusLocal ? { order: 2 } : undefined}
+          >
+            {advanced}
+          </div>
+        )}
+        {advanced && (
+          <div className="df-row" ref={anchor}>
+            <h2>{names[paths.indexOf(page)] || "SENTINEL"} · Testnet</h2>
+            <small>Virtual funds · Stored in this browser</small>
+          </div>
+        )}
+        <Section key={location.state?.plan ? location.key : page} s={s} page={page} edit={edit} />
       </main>
       {notice && (
         <div className="df-notice" role="status">

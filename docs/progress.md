@@ -75,3 +75,6 @@ Código hasta f3801d8 en main. Migraciones 020–022 registradas. Ver [matriz po
 
 ## Testnet pública integrada
 Se retira el recorrido independiente. La consola usa el motor original, sus agentes, reglas, historial y saldos locales en las rutas habituales. El visitante puede revisar el brief de THE FORGE y pasar su nombre y descripción a GENESIS. Las compras y ventas de lotes son virtuales, sin firma ni envío a Solana. La actividad local avanza con Testnet visible. Las herramientas de cuenta y de mercado siguen disponibles desde la cabecera y enlaces profundos.
+
+## Herramientas avanzadas en Testnet
+Las áreas públicas cargan los módulos de producción y las operaciones locales en la misma vista. PROMETHEUS usa su recopilador existente con proveedores públicos limitados y anotaciones de sesión. El formulario avanzado de GENESIS entrega planes compatibles al editor local para su revisión. Studio permite edición y ejecución local aislada. El escáner, las carteras virtuales y las alertas de NEXUS reutilizan los comandos y el análisis existentes con estado temporal en memoria separado por visitante, hasta 64 perfiles con cambios y 30 minutos de inactividad. El análisis se actualiza con el terminal visible, sin órdenes reales. Los balances de NEXUS y los lotes locales de GENESIS son independientes. No se crean cuentas ni permisos para el visitante.
