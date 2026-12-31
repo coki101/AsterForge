@@ -73,3 +73,5 @@ NEXUS reutiliza [Lightweight Charts 5.0.9](https://github.com/tradingview/lightw
 ## GENESIS 6/7
 
 Se reutilizan Meteora DBC, DAMM v2, Solana, SENTINEL y NEXUS. Ver genesis.md y helios-handoff.md.
+
+HELIOS usa los formatos de https://github.com/solana-foundation/rewards (393731e57220a8a4afec8e6275bbef4ebb9ffaaa, MIT, licencia adjunta), @noble/hashes (MIT) y la interfaz pública de https://github.com/Squads-Protocol/v4 (8c41b259aea113d2160f2581498262e32c440dba, AGPL-3.0, sin incorporar su código). Ver staking.md y reward-vault.md.

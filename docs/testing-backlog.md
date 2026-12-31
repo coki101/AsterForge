@@ -22,3 +22,5 @@ Actualización 4.5. Superados en entorno desechable los casos de reglas, autenti
 ## GENESIS 6/7
 
 Validar en Devnet firma Phantom, idempotencia, expiración, comisión neta, vesting, migración, autoridad, comprobación del ATA y rechazo de recibos repetidos antes de activar la distribución.
+
+HELIOS · Validar saltos de slot, cambios entre capturas, residuos, idempotencia concurrente, vesting parcial, revocación, expiración, aislamiento entre usuarios, lotes y recuperación. Ver stage-two-handoff.md.

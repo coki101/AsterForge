@@ -37,3 +37,5 @@ En forge/private, db:generate desde la raíz con un nombre crea el siguiente arc
 ## GENESIS 6/7
 
 018-genesis.sql aplicada en Neon. genesis_launches separa draft, published y chain. genesis_log, genesis_social, genesis_comments y genesis_receipts conservan historial, comunidad y evidencia.
+
+019-helios.sql en Neon. helios_snapshots por pool y slot, helios_epochs por lanzamiento y recibo, helios_log por tipo y referencia, helios_preferences por usuario. El rol web solo inserta y consulta evidencias. Puede actualizar preferencias.

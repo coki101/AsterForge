@@ -1,0 +1,2 @@
+# Modelo provisional de Devnet
+Objetivo GENESIS del 10 % exacto en unidades mínimas. Ninguna asignación si difiere la entrada neta. El peso de cada recibo es effectiveStake multiplicado por los segundos observados en las 24 horas anteriores al recibo de reserva. Sumar por wallet, dividir proporcionalmente con enteros y repartir residuos por restos mayores con desempate por dirección. Sin peso no hay reparto. El cálculo manual es hipotético. No promete precio, rendimiento ni liquidez.

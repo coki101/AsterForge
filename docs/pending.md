@@ -36,3 +36,6 @@ GeckoTerminal puede limitar el tráfico desde Render. Las marcas de DEX Screener
 ## GENESIS 6/7
 
 Faltan autoridad y vault de HELIOS, validación completa de Devnet, publicación inmutable, prueba de bloqueo LP y seguimiento integral de migraciones. Sin ejecución Mainnet.
+
+## HELIOS 7/7
+Adaptadores de Squads y Rewards incorporados. Pendientes las cuentas, custodia, indexación y activación Devnet. [Lista consolidada](stage-two-handoff.md).

@@ -1,0 +1,2 @@
+# Reclamaciones
+POST rewards/reconcile consulta distribución, revocación, vault, prueba y saldo reclamado en Devnet. El portfolio muestra la última lectura guardada. Vesting lineal provisional de 30 días desde el recibo, recuperación propuesta un año después del fin. POST rewards/{id}/claim/prepare y rewards/claim-all/prepare devuelven mensajes sin firmar, hasta cuatro lanzamientos distintos por solicitud con errores independientes. Sin emisión automática ni registro de pago por haber preparado instrucciones.

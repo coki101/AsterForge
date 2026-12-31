@@ -1,0 +1,2 @@
+# Conexiones
+HOME agrega proyectos, workspaces, vigilancia, lanzamientos, actividad NEXUS, notificaciones y asignaciones por sesión. PROMETHEUS y Studio aportan proyecto y producto a GENESIS. El catálogo muestra la reserva pública y separa redes. Smart aplica el filtro de riesgos de NEXUS sobre SENTINEL y exige graduación. No usa informes Mainnet para acreditar Devnet. Queda incorporar evaluación de producto, calidad del mercado y valoración de cobros en NEXUS.

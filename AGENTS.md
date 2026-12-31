@@ -67,3 +67,6 @@ Mantener la terminal diferida y la política SENTINEL central. Separar precios o
 ## GENESIS 6/7
 
 Conservar la separación entre publicación, emisión verificada y recibo de reserva. No activar firmas o recompensas desde el navegador.
+
+## HELIOS
+Mantener separadas observaciones, propuestas y pagos finalizados. Consultar docs/helios.md y docs/stage-two-handoff.md antes de modificar custodia.

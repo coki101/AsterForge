@@ -1,0 +1,2 @@
+# Cierre técnico parcial
+Recuperación previa a HELIOS en 0c1d290157aa342d1aa5bb9c5372ba5b53ebccfd. La migración 019 es aditiva. Ante incidencia, desactivar FEATURE_LAUNCHPOOL y conservar el histórico. El commit 358111c9d2f62fc8a6fe279ad8a5c6137cf7b062 incluye la corrección del SDK y el bloqueo de custodia. Compilación, cálculo entero y disponibilidad básica comprobados. Sin validación integral ni habilitación financiera. Ver [entrega](stage-two-handoff.md).
