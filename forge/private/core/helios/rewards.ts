@@ -163,8 +163,9 @@ export async function close(c: DB, id: string) {
       [pool, start - 180, end + 180],
     )
   ).rows;
-  const first = rows.findLastIndex((x) => +x.observed <= start),
-    last = rows.findIndex((x) => +x.observed >= end);
+  let first=rows.length-1;
+  while(first>=0 && +rows[first].observed>start)first--;
+  const last = rows.findIndex((x) => +x.observed >= end);
   if (first < 0 || last <= first) fail(409, "24h coverage required");
   const span = rows.slice(first, last + 1),
     withdrawals=(await c.query(`select data from helios_log where kind='finalized' and data->>'action'='withdraw' and data->>'network'='devnet' and data->>'pool'=$1 and (data->>'slot')::bigint between $2 and $3 and data ? 'receipt'`,[pool,span[0].slot,span.at(-1).slot])).rows.map(r=>r.data),

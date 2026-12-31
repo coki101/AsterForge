@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { address } from "../auth.ts";
 import { fail, emit, type DB } from "../db.ts";
-import { technical } from "./technical.ts";
+import { replayIndicators } from "./incremental.ts";
 import { match, strategy } from "./decision.ts";
 import { blocked, limits } from "./risk.ts";
 const input = z.object({
@@ -73,6 +73,8 @@ export async function replay(c: DB, owner: string, b: any) {
     daily = 0,
     day = "";
   const trades: any[] = [];
+  let add = replayIndicators();
+  const indicators = [add(bars[0])];
   const cost = (r.feeBps + r.slippageBps) / 10000;
   for (let i = 1; i < bars.length; i++) {
     const bar = bars[i],
@@ -85,7 +87,9 @@ export async function replay(c: DB, owner: string, b: any) {
     if (bar.time - bars[i - 1].time !== seconds) {
       gaps++;
       start = i;
+      add = replayIndicators();
     }
+    indicators.push(add(bar));
     const a = reports.find(
       (x) => Date.parse(x.evaluatedAt) <= at && Date.parse(x.expiresAt) > at,
     );
@@ -94,8 +98,18 @@ export async function replay(c: DB, owner: string, b: any) {
       invested++;
       const open = p.open,
         move = 100 * (bar.open / open - 1);
+      p.high = Math.max(p.high, bar.open);
+      if (r.trailingPct > 0)
+        p.stop = Math.max(p.stop, p.high * (1 - r.trailingPct / 100));
+      const floor = r.size / (p.qty * (1 - cost));
       if (
-        move <= -r.stop ||
+        r.breakEvenTriggerPct > 0 &&
+        p.high >= open * (1 + r.breakEvenTriggerPct / 100) &&
+        bar.open >= floor
+      )
+        p.stop = Math.max(p.stop, floor);
+      if (
+        bar.open <= p.stop ||
         move >= r.target ||
         bar.time - p.time >= r.duration * 60
       ) {
@@ -121,11 +135,13 @@ export async function replay(c: DB, owner: string, b: any) {
       (!strict || !blocked(a, mint, at))
     ) {
       const end = i - delay + 1;
-      const t = technical(bars.slice(start, end));
+      const t = indicators[end - 1];
       if (match(config, t, null, { liquidityUsd: a?.liquidityUsd }, a, at)) {
         p = {
           time: bar.time,
           open: bar.open,
+          high: bar.open,
+          stop: bar.open * (1 - r.stop / 100),
           qty: (r.size * (1 - cost)) / bar.open,
           report: a?.reportId ?? null,
           signalBar: bars[end - 1].time,
@@ -144,7 +160,7 @@ export async function replay(c: DB, owner: string, b: any) {
   const result = {
     mint,
     params,
-    version: 1,
+    version: 2,
     method:
       "Historical replay · next available scheduled open, exits at opens · fixed costs, no depth model",
     bars: bars.length,

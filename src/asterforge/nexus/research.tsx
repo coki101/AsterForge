@@ -177,10 +177,83 @@ export function Replay({ s, data, run }: any) {
               Gaps: r.gaps,
             }}
           />
+          {r.trades.length > 0 && (
+            <Playback
+              key={JSON.stringify([r.params, r.first, r.last, r.net])}
+              trades={r.trades}
+            />
+          )}
           <Details label="Parameters & trades" value={r} />
           <Export data={r} />
         </div>
       ))}
     </article>
+  );
+}
+
+function Playback({ trades }: { trades: any[] }) {
+  const [step, advance] = useState(0),
+    [speed, rate] = useState(1),
+    [playing, play] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    if (step >= trades.length) {
+      play(false);
+      return;
+    }
+    const timer = setTimeout(
+      () => advance((x) => Math.min(x + 1, trades.length)),
+      1200 / speed,
+    );
+    return () => clearTimeout(timer);
+  }, [playing, step, speed, trades]);
+  const last = trades[step - 1];
+  return (
+    <details
+      onToggle={(e) => {
+        if (!e.currentTarget.open) play(false);
+      }}
+    >
+      <summary>
+        Replay closed trades · {step}/{trades.length}
+      </summary>
+      <button
+        onClick={() => {
+          if (step === trades.length) advance(0);
+          play(!playing);
+        }}
+      >
+        {playing ? "Pause" : step && step < trades.length ? "Resume" : "Play"}
+      </button>
+      <input
+        aria-label="Closed trade"
+        type="range"
+        min="0"
+        max={trades.length}
+        value={step}
+        onChange={(e) => {
+          play(false);
+          advance(+e.target.value);
+        }}
+      />
+      <select
+        aria-label="Playback speed"
+        value={speed}
+        onChange={(e) => rate(+e.target.value)}
+      >
+        {[0.5, 1, 2, 4].map((v) => (
+          <option key={v} value={v}>
+            {v}×
+          </option>
+        ))}
+      </select>
+      {last && (
+        <p>
+          {new Date(last.exitTime * 1000).toISOString()} · {fmt(last.open)} →{" "}
+          {fmt(last.exit)} · Cumulative P&amp;L{" "}
+          {fmt(trades.slice(0, step).reduce((n, t) => n + t.net, 0))} USD
+        </p>
+      )}
+    </details>
   );
 }
