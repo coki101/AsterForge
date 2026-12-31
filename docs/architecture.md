@@ -26,3 +26,7 @@ NEXUS añade la ruta diferida /app/trading/* al shell independiente. core/nexus 
 El módulo privado core/genesis se carga bajo demanda. La interfaz reside en src/asterforge/genesis. Ver genesis.md.
 
 HELIOS en forge/private/core/helios comparte worker, sesiones, eventos y PostgreSQL. Flujo completo en [ecosistema](ecosystem-integration.md).
+
+## Consolidación 8/8
+
+El panel diferido de administración reutiliza la sesión y el rol del servidor. La cola, la entrega de eventos y el mantenimiento se ejecutan con protecciones independientes contra solapamiento local.

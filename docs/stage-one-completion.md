@@ -1,2 +1,33 @@
-# Cierre técnico parcial
-Recuperación previa a HELIOS en 0c1d290157aa342d1aa5bb9c5372ba5b53ebccfd. La migración 019 es aditiva. Ante incidencia, desactivar FEATURE_LAUNCHPOOL y conservar el histórico. El commit 358111c9d2f62fc8a6fe279ad8a5c6137cf7b062 incluye la corrección del SDK y el bloqueo de custodia. Compilación, cálculo entero y disponibilidad básica comprobados. Sin validación integral ni habilitación financiera. Ver [entrega](stage-two-handoff.md).
+# AsterForge · cierre técnico parcial del 31 de diciembre
+
+Base de recuperación `91516623acec095f97918e6ef2d766360bd6d2b9`. Código de referencia `f3801d88719a2b2574af8bf206dc55fe3b85e660`. Verificar siempre el SHA de Render con /api/v1/system. El estado de una integración configurada no acredita ejecución. Coste adicional contratado de 0 €. La etapa sigue abierta.
+
+| Componente | Situación previa | Integrado y evidencia | Falta |
+|---|---|---|---|
+| Roles y organizaciones | Roles limitados, sin equipos | organizations.ts y account-panel.tsx. Equipos con permiso de edición de título, transferencia a miembro aceptado tras desvincular proyectos | Primer administrador y permisos de contenido por recurso |
+| Identidad y dispositivos | Phantom y sesiones | standard-wallet.ts, demo/wallet.tsx y auth.ts. Selección de cuenta, SIWS Testnet, cierre de sesión al cambiar de cuenta, dispositivos en Settings | Cambios de red por extensión y comprobación móvil |
+| Archivos y privacidad | Subida, enlaces y borrado | storage.ts y resources.ts. Carpetas virtuales, revisiones con ID propio, papelera, exportación de perfil e índices, solicitud cancelable | Vista previa avanzada, limpieza de huérfanos y gestión completa de solicitudes |
+| Administración | Métricas agregadas | /app/admin y core/admin.ts. Operador de lectura, administrador con pausa, cancelación y reanudación. Sin secretos ni activación financiera | Gestión de límites, privilegios AFORGE y flags por interfaz |
+| IA y continuidad | Texto parcial y cola con vencimiento | worker.ts, local.ts, providers.ts, runs.ts. Instrucciones por agente, guardado de salida y proveedor, renovación de reserva cada 30 segundos, mantenimiento separado | Reanudación exacta de herramientas y archivos parciales, modelos especializados por tarea, cuotas por organización y gestión de fallos terminales |
+| Investigación y Forge | Crossref y fuentes de producto | prometheus/research.ts y forge/research.tsx. arXiv y OpenAlex opcionales, normalización DOI y reintento de cuota | Evidencias por afirmación, contradicciones, traspaso completo y revisión humana de demanda |
+| Studio y GitHub | Pi, QuickJS, v86, WebLLM y PKCE existentes | development/tools.tsx comprueba capacidad estimada antes de cargar Qwen sin caché. Se conserva el registro por manifiesto y exportación | Autorización, índice semántico y compilación aislada de backends arbitrarios |
+| SENTINEL | Paginación RPC en pestaña | sentinel/evidence.tsx exige solapamiento al refrescar, conserva cursor ante registros ausentes | Archivo persistente completo, más protocolos LP, atribución y vigilancia durante suspensión |
+| NEXUS | Memoria volátil, stop fijo | prices.ts, sample.ts, risk.ts, paper.ts. Caché reciente por mint y pool, valoración marcada, stop móvil y umbral de equilibrio opcionales. incremental.ts y replay.ts procesan indicadores de replay por barra y reinician en huecos. Reproducción de operaciones cerradas con pausa | WebSocket continuo, intervalos ausentes, indicadores en cada tick, latencia y profundidad histórica |
+| Portfolio | FIFO con datos limitados | Las posiciones virtuales exigen marcas recientes para admitir nuevas entradas. El historial de firmas alimenta FIFO | Coste histórico de transferencias y valoración verificable de cobros por red |
+| GENESIS | Cálculo entero del 10 % y recibo | genesis/chain.ts vuelve a leer mint, decimales, autoridades y saldo finalizado del vault. Distingue discrepancias | Compatibilidad real de remanente DBC, migración, bloqueo LP y metadatos inmutables |
+| HELIOS | Capturas sin bajas intermedias | helios/staking.ts y rewards.ts admiten una única baja conciliada dentro del intervalo. Se exigen mensaje, wallet, cierre y hora finalizados. Se rechazan periodos ambiguos y saldos incoherentes | Historial de operaciones externas y de posiciones que nacen y desaparecen entre capturas. Revisión de vesting, lotes, estrategias Smart y Sector, clasificación histórica |
+| Aprovisionamiento | Configuración manual | /app/admin, POST /api/v1/admin/helios/setup. Calcula direcciones con semilla, comprueba programa, estima rentas y verifica cuentas finalizadas. Solo prepara si la autoridad Squads es válida y la opción está habilitada | Creación y gobernanza de multisig, autorización desde Phantom, distribución y reclamación Devnet completas |
+
+## Dependencias externas y activación
+
+- El esquema aster no tenía administradores al revisarlo. El propietario debe identificar su wallet pública registrada y autorizar el primer rol. La posesión de tokens nunca lo concede.
+- GitHub App sin registro en Neon. El titular coki101 puede completar el manifiesto en /app/studio/register y limitar la instalación a repositorios seleccionados. OAuth usa credenciales cifradas. No se piden secretos en el chat.
+- Qwen 1.5B y 7B necesitan WebGPU real y autorización para descargar pesos. SmolLM2 local permite continuar en CPU con contexto limitado. v86 ofrece Linux en navegador y QuickJS admite manejadores acotados. El servidor de ejecución persistente requiere un entorno aislado autorizado. No se ejecutan comandos de usuario en el servicio principal.
+- El worker embebido depende del proceso web gratuito. pg-boss permite un proceso externo autorizado. Sin acceso a cPanel no se ha verificado la cuota del plan Stellar Plus. No se usa tráfico para evitar suspensión.
+- OpenAlex agotó la cuota compartida en la consulta del entorno de desarrollo. Reintentar tras el reinicio de cuota o utilizar Crossref y arXiv. Reddit y Product Hunt requieren autorización. Jupiter funciona en modo sin clave sujeto a disponibilidad. Para ampliar el histórico hace falta cobertura RPC adicional.
+- HELIOS necesita miembros independientes, multisig, vault, configuración de programas, mint y pool Devnet y SOL de faucet. Repetir inspección con el mismo pagador y parámetros tras finalizar. La verificación se registra en helios_log y no cambia la configuración ni activa custodia. No se ha firmado ni financiado nada.
+- No se ha contratado infraestructura. Más capacidad de RPC, cómputo, almacenamiento o comisiones futuras requeriría evaluar costes por separado. Sin nuevos paquetes ni cambios de licencia. Se conservan los SDK y lockfiles existentes.
+
+## Evidencia y límites
+
+Compilación SPA y comprobación TypeScript del conjunto modificado. Comprobaciones puntuales de mensaje y cuenta, autorización, rutas de carpeta, ponderación, residuos, stop móvil, equivalencia de indicadores de replay y deduplicación. Sin validación integral. Las rutas privadas requieren sesión. La configuración de un agente no acredita disponibilidad de sus proveedores.

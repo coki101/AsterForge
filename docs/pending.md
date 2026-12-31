@@ -1,3 +1,7 @@
+# Seguimiento del cierre técnico
+
+La [matriz del bloque 8](stage-one-completion.md) actualiza las limitaciones de las entregas previas.
+
 # Pendientes externos y límites
 
 - Validar el inicio de sesión con extensión física. Aprovisionar el primer Administrator fuera del navegador.
@@ -30,7 +34,7 @@ Linux v86 es local. Conserva imágenes verificadas si el navegador permite cach�
 - Se corrigieron reglas y se habilitó seguimiento retrospectivo. Faltan observaciones comparables para calibración y pruebas extensas de equipos, proveedores y concurrencia.
 
 ## NEXUS 5/7
-GeckoTerminal puede limitar el tráfico desde Render. Las marcas de DEX Screener y el histórico guardado siguen separados. Falta cobertura continua por WebSocket, recuperación completa de operaciones perdidas, clasificación económica de wallets, indicadores incrementales por cada tick y filtros avanzados. Las órdenes virtuales usan una aproximación de impacto. Faltan trailing stop, break-even, latencia real y límites sobre patrimonio marcado. El replay acotado no tiene pausa ni reanudación. WHALE en la competición necesita una cohorte pública verificable. Quedan la validación con Phantom y las campañas históricas. No hay transacciones de inversión reales ni garantías de ejecución permanente.
+GeckoTerminal puede limitar el tráfico desde Render. Las marcas de DEX Screener y el histórico guardado siguen separados. Falta cobertura continua por WebSocket, recuperación completa de operaciones perdidas, clasificación económica de wallets, indicadores incrementales por cada tick y filtros avanzados. Las órdenes virtuales usan una aproximación de impacto. Se añadieron stop móvil, umbral de equilibrio, límites sobre patrimonio marcado y reproducción de operaciones cerradas. Falta modelar latencia real y pausar el cálculo histórico en servidor. WHALE en la competición necesita una cohorte pública verificable. Quedan la validación con Phantom y las campañas históricas. No hay transacciones de inversión reales ni garantías de ejecución permanente.
 
 
 ## GENESIS 6/7

@@ -11,3 +11,7 @@
 | Mainnet | Revisión independiente de programas, actualización, permisos, límites, firmas, reconciliación y recuperación antes de autorización expresa | Comisiones y rentas variables por transacción y tamaño de cuenta. Estimar con getFeeForMessage y getMinimumBalanceForRentExemption. Sin presupuesto aprobado |
 
 No se prevé desplegar un programa propio si el recorrido DBC → Squads → Rewards funciona. Si falla, mantener bloqueado y revisar el adaptador o un programa específico antes de comprometer fondos. Detalle por módulo en pending.md.
+
+## Consolidación 8/8
+
+Consultar primero [el estado actualizado](stage-one-completion.md). Validar el replay incremental y las bajas conciliadas. Siguen pendientes las operaciones externas sin evidencia y la gobernanza de custodia.

@@ -68,3 +68,7 @@ Migración aplicada en Neon. API, capturas, manifiestos y Mining Center conectad
 Corregida la dependencia duplicada de buffer-layout. Ver [cierre parcial](stage-one-completion.md) y [siguiente etapa](stage-two-handoff.md).
 
 Ampliación final de GENESIS y HELIOS. Calendarios configurables, cálculo de desbloqueo, comisiones y selección de reclamaciones por lotes. Se conserva la lectura del historial de preferencias previo.
+
+## Consolidación 8/8
+
+Código hasta f3801d8 en main. Migraciones 020–022 registradas. Ver [matriz por archivo](stage-one-completion.md). Continuar con la autorización Devnet de helios/setup.ts, controles de multisig y flujo de posiciones externas. No activar pagos.

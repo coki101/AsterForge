@@ -70,3 +70,7 @@ Conservar la separación entre publicación, emisión verificada y recibo de res
 
 ## HELIOS
 Mantener separadas observaciones, propuestas y pagos finalizados. Consultar docs/helios.md y docs/stage-two-handoff.md antes de modificar custodia.
+
+## Consolidación 8/8
+
+Mantener las migraciones 020–022. Consultar docs/stage-one-completion.md. Conservar SIWS Testnet, la separación por mint, pool y red y el bloqueo de custodia. No elevar privilegios a partir de tenencias.

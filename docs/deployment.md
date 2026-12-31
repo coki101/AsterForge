@@ -34,3 +34,7 @@ Para NEXUS se requiere la migración 017 con permisos del rol web. El servicio a
 Recuperación c5eafefdcf606b3444425531a53cc5bd9ee527be. Conservar 018 al revertir. FEATURE_LAUNCHPAD controla la API. GENESIS_ENABLE_DEVNET_PREPARATION apagado.
 
 HELIOS requiere FEATURE_HELIOS y permite apagar FEATURE_LAUNCHPOOL. Variables de red en .env.example. Mantener GENESIS_ENABLE_DEVNET_PREPARATION, HELIOS_ENABLE_DEVNET_PREPARATION y HELIOS_DEVNET_CUSTODY_VERIFIED en false. Sin pool ni mint no hay capturas. Render gratuito puede suspender el proceso.
+
+## Consolidación 8/8
+
+Conservar las migraciones hasta 022 al revertir. Verificar los 19 registros desde 004 y el SHA de /api/v1/system. La referencia previa es 91516623acec095f97918e6ef2d766360bd6d2b9. Mantener desactivadas ejecución real y custodia.

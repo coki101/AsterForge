@@ -24,3 +24,7 @@ Actualización 4.5. Superados en entorno desechable los casos de reglas, autenti
 Validar en Devnet firma Phantom, idempotencia, expiración, comisión neta, vesting, migración, autoridad, comprobación del ATA y rechazo de recibos repetidos antes de activar la distribución.
 
 HELIOS · Validar saltos de slot, cambios entre capturas, residuos, idempotencia concurrente, vesting parcial, revocación, expiración, aislamiento entre usuarios, lotes y recuperación. Ver stage-two-handoff.md.
+
+## Consolidación 8/8
+
+Verificar aislamiento de equipos, reversión de permisos, cambio de wallet, revisiones privadas, reanudación con dos workers, huecos del proveedor, doble cierre, slots y vesting. Comprobar Qwen, v86 y GitHub con dispositivos y cuentas reales.

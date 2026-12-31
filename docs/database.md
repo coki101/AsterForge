@@ -39,3 +39,7 @@ En forge/private, db:generate desde la raíz con un nombre crea el siguiente arc
 018-genesis.sql aplicada en Neon. genesis_launches separa draft, published y chain. genesis_log, genesis_social, genesis_comments y genesis_receipts conservan historial, comunidad y evidencia.
 
 019-helios.sql en Neon. helios_snapshots por pool y slot, helios_epochs por lanzamiento y recibo, helios_log por tipo y referencia, helios_preferences por usuario. El rol web solo inserta y consulta evidencias. Puede actualizar preferencias.
+
+## Consolidación 8/8
+
+Neon, esquema aster. 020-access.sql amplía roles y crea teams, team_members y team_editors. 021-library.sql incorpora revisiones, carpeta, papelera, account_requests e índices. 022-tape.sql añade caché efímera nexus_tape por mint, pool e ID. El mantenimiento elimina por lotes observaciones de más de una hora o exceso sobre 50 000. No afecta al historial contable.

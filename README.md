@@ -27,3 +27,7 @@ Basado en OpenHands Agent Canvas. Se conservan las licencias y atribuciones del 
 [Incubadora](https://asterforge.onrender.com/app/forge) integrada en ASTER CORE. Inicia sesión con Phantom para trabajar sobre una idea, descubrir oportunidades, mejorar un producto o comparar repositorios públicos. El borrador es privado. La publicación comparte el título y el resumen elegidos. El envío a Studio entrega una especificación versionada.
 
 [HELIOS · Mining Center](docs/helios.md) · [Pendientes de validación](docs/stage-two-handoff.md). Mainnet en lectura para HELIOS.
+
+## Consolidación 8/8
+
+[Estado técnico y dependencias](docs/stage-one-completion.md) · [Administración](https://asterforge.onrender.com/app/admin) para cuentas autorizadas.
