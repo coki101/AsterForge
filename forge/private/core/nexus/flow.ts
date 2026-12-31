@@ -13,7 +13,7 @@ export async function inspect(
 ) {
   const [feed, trades, observations] = await Promise.all([
     candles(db, m, frame),
-    tape(m).catch(() => []),
+    tape(db,m).catch(() => []),
     marks(db, m).catch(() => []),
   ]);
   const ta = technical(feed.bars);

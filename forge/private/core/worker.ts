@@ -338,6 +338,8 @@ async function maintenance() {
     await c.query(
       "delete from challenges where expires<now(); delete from sessions where expires<now()",
     );
+    await c.query("delete from nexus_tape where ctid in(select ctid from nexus_tape order by observed desc offset 50000 limit 5000)");
+    await c.query("delete from nexus_tape where ctid in(select ctid from nexus_tape where observed<now()-interval '1 hour' order by observed limit 5000)");
     for (const r of (
       await c.query(
         "update runs set status='EXPIRED',finished=now() where expires<now() and finished is null returning *",

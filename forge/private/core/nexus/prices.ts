@@ -50,10 +50,31 @@ function source(pool: string, path: string, ms: number) {
     }
   });
 }
-export async function tape(m: any) {
-  const pool = m.poolAddress;
-  const data = await source(pool, "trades", 16000);
-  return ingest(m, data);
+export async function tape(db: Pool, m: any) {
+  const keys = [m.mint, m.poolAddress];
+  return cached("tape:" + keys.join(":"), 16000, async () => {
+    const [data, stored] = await Promise.all([
+      source(m.poolAddress, "trades", 16000),
+      db.query(
+        "select tick from aster.nexus_tape where mint=$1 and pool=$2 and observed>=now()-interval '1 hour' order by observed desc limit 3000",
+        keys,
+      ),
+    ]);
+    const previous = stored.rows.map((x) => x.tick);
+    const known = new Set(previous.map((t) => t.id));
+    const rows = ingest(m, data, previous);
+    const fresh = rows.filter(
+      (t) => !known.has(t.id) && t.time > Date.now() / 1000 - 3600,
+    );
+    if (fresh.length)
+      await db.query(
+        `insert into aster.nexus_tape(mint,pool,trade_id,observed,tick)
+    select $1,$2,t->>'id',to_timestamp((t->>'time')::double precision),t from jsonb_array_elements($3::jsonb) t
+    on conflict do nothing`,
+        [...keys, JSON.stringify(fresh)],
+      );
+    return rows;
+  });
 }
 export async function candles(db: Pool, m: any, frame: string, before = 0) {
   const sec = frames[frame];
@@ -72,8 +93,21 @@ export async function candles(db: Pool, m: any, frame: string, before = 0) {
       let bars: any[] = [],
         stale = false;
       const now = Date.now() / 1000;
-      if (sec < 60) bars = aggregate(await tape(m).catch(() => []), sec);
-      else {
+      if (sec < 60) {
+        const ticks = await tape(db, m).catch(async () => {
+          stale = true;
+          const { rows } = await db.query(
+            "select tick from aster.nexus_tape where mint=$1 and pool=$2 and observed>=now()-interval '1 hour' order by observed desc limit 3000",
+            [mint, pool],
+          );
+          return ingest(
+            m,
+            { data: [] },
+            rows.map((x) => x.tick),
+          );
+        });
+        bars = aggregate(ticks, sec);
+      } else {
         const [unit, n] =
           sec >= 86400
             ? ["day", 1]

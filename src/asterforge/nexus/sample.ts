@@ -1,7 +1,9 @@
 const ticks = new Map<string, any[]>();
-export function ingest(m: any, data: any) {
-  const pool = m.poolAddress;
-  const map = new Map((ticks.get(pool) || []).map((t) => [t.id, t]));
+export function ingest(m: any, data: any, previous?: any[]) {
+  const pool = m.mint + ":" + m.poolAddress;
+  const map = new Map(
+    (previous ?? ticks.get(pool) ?? []).map((t) => [t.id, t]),
+  );
   for (const { id, attributes: a } of data.data) {
     const buy = a.to_token_address === m.mint;
     if (!buy && a.from_token_address !== m.mint) continue;
@@ -9,7 +11,9 @@ export function ingest(m: any, data: any) {
       volume = Number(a.volume_in_usd),
       time = Date.parse(a.block_timestamp) / 1000;
     if (
-      id &&
+      typeof id === "string" &&
+      id.length > 0 &&
+      id.length <= 256 &&
       time > 0 &&
       time <= Date.now() / 1000 &&
       price > 0 &&
@@ -32,6 +36,7 @@ export function ingest(m: any, data: any) {
       (a, b) => a.time - b.time || a.slot - b.slot || a.id.localeCompare(b.id),
     )
     .slice(-3000);
+  if (previous) return rows;
   if (ticks.size >= 40 && !ticks.has(pool))
     ticks.delete(ticks.keys().next().value!);
   ticks.set(pool, rows);
