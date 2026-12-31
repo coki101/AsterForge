@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { PiShieldCheck } from "react-icons/pi";
 import { inspect } from "./screening";
 import { suggestion } from "./identities";
@@ -400,8 +400,19 @@ function Wizard({
   );
 }
 export function Launches({ s, a }: Props) {
-  const [tab, set] = useState(sections[0]),
-    [draft, edit] = useState<Config>(),
+  const brief = useLocation().state?.brief;
+  const fromForge =
+    typeof brief?.name === "string" && typeof brief?.description === "string";
+  const [tab, set] = useState(fromForge ? sections[1] : sections[0]),
+    [draft, edit] = useState<Config | undefined>(() =>
+      fromForge
+        ? {
+            ...suggestion(s),
+            name: brief.name.slice(0, 32),
+            description: brief.description.slice(0, 160),
+          }
+        : undefined,
+    ),
     e = s.economy;
   function select(v: string) {
     edit(undefined);

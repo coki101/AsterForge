@@ -105,10 +105,6 @@ export function api(db: Pool | null, site: string) {
           if (!site) fail(404);
           return send(site);
         }
-        if(path==="simulation"){
-          const {simulate}=await import("./simulation.ts");
-          return send(simulate(Object.fromEntries(q)));
-        }
         if (path === "agents") return send(agents());
         if (path === "system")
           return send({

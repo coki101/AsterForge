@@ -65,7 +65,9 @@ export default function Forge({
         </p>
       </div>
       {!project && <Modes />}
-      {!enabled || !configured ? (
+      {!user && !project && (!mode || mode === "create") ? (
+        <PublicBrief />
+      ) : !enabled || !configured ? (
         <p role="status">Waiting for the incubator service…</p>
       ) : !user ? (
         <section>
@@ -86,6 +88,78 @@ export default function Forge({
         <Start key={mode} mode={mode} />
       )}
     </div>
+  );
+}
+function briefInput(
+  f: Fields,
+  change: (patch: Fields) => void,
+  keep: (key: keyof typeof brief) => void,
+) {
+  return (key: string, label: string, guided = false) => (
+    <label
+      key={key}
+      onFocus={() => {
+        if (guided) keep(key as keyof typeof brief);
+      }}
+    >
+      {label}
+      {key === "sector" ? (
+        <select
+          value={f[key] || ""}
+          onChange={(e) => change({ [key]: e.target.value })}
+        >
+          <option value="">Not decided</option>
+          {sectors.map((s) => (
+            <option key={s}>{s}</option>
+          ))}
+        </select>
+      ) : (
+        <textarea
+          rows={2}
+          maxLength={key === "name" ? 120 : 4000}
+          value={f[key] || ""}
+          onChange={(e) => change({ [key]: e.target.value })}
+        />
+      )}
+    </label>
+  );
+}
+
+function PublicBrief() {
+  const [fields, set] = useState<Fields>({});
+  const score = assessment(fields, []);
+  const input = briefInput(
+    fields,
+    (patch) => set((old) => ({ ...old, ...patch })),
+    () => {},
+  );
+  return (
+    <section>
+      <h3>Testnet · Structured brief · {score.coverage}% complete</h3>
+      <p>
+        Local assessment · {score.decision}. Sign in for private projects,
+        research and AI chat.
+      </p>
+      <div className="fg-grid">
+        {Object.entries(brief).map(([key, label]) => input(key, label))}
+        {input("advantage", "Competitive advantage")}
+      </div>
+      {fields.idea?.trim() && fields.name?.trim() ? (
+        <Link
+          to="/app/launchpad"
+          state={{
+            brief: {
+              name: fields.name.trim().slice(0, 32),
+              description: fields.idea.trim().slice(0, 160),
+            },
+          }}
+        >
+          Continue to GENESIS · Review Testnet token →
+        </Link>
+      ) : (
+        <p>Enter an idea and working name to prepare a Testnet launch.</p>
+      )}
+    </section>
   );
 }
 function Start({ mode }: { mode: Mode }) {
@@ -511,34 +585,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
   const { draft, history, sources, messages, runs } = data;
   const score = assessment(f, sources);
   const aiDraft = messages.find((m: any) => m.role === "assistant");
-  const input = (key: string, label: string, guided = false) => (
-    <label
-      key={key}
-      onFocus={() => {
-        if (guided) keep(key as keyof typeof brief);
-      }}
-    >
-      {label}
-      {key === "sector" ? (
-        <select
-          value={f[key] || ""}
-          onChange={(e) => change({ [key]: e.target.value })}
-        >
-          <option value="">Not decided</option>
-          {sectors.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      ) : (
-        <textarea
-          rows={2}
-          maxLength={key === "name" ? 120 : 4000}
-          value={f[key] || ""}
-          onChange={(e) => change({ [key]: e.target.value })}
-        />
-      )}
-    </label>
-  );
+  const input = briefInput(f, change, keep);
   const ask = (topic: string) => act("ask", { topic });
   const first = editing ?? (score.missing[0] as keyof typeof brief);
   async function attach(file: File) {
@@ -879,7 +926,9 @@ function Work({ project, owner }: { project: string; owner: string }) {
               >
                 Start Building →
               </button>
-              <Link to={"/app/launchpad/create?project=" + project}>Launch with GENESIS →</Link>
+              <Link to={"/app/launchpad/create?project=" + project}>
+                Launch with GENESIS →
+              </Link>
               <Link to={"/app/studio/" + project}>Open workspace</Link>
             </>
           )}

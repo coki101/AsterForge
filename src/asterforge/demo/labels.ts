@@ -19,7 +19,7 @@ export const labels = {
   getWallet: "Get Phantom",
   openPhantom: "Open in Phantom",
   approveWallet: "Approve in Phantom…",
-  localOnly: "Local trades",
+  localOnly: "Virtual funds · local only",
   rpcDown: "Testnet RPC unavailable",
   rpcWait: "Checking Solana Testnet…",
 
@@ -88,7 +88,7 @@ export const labels = {
   pendingLaunch: "Pending launch",
   copyCA: "Copy CA",
   buy: "Buy",
-  launchApp: "Launch App ",
+  launchApp: "Open Testnet ",
   xProfilePending: "X profile pending",
   threeAndroidsWorkingAtTradingAndMiningT:
     "Three androids working at trading and mining terminals",

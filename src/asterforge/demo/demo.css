@@ -1879,3 +1879,14 @@
 .df .sentinel-search .df-primary{font-size:inherit;padding:.7em 1.1em;background:#286bd8;color:white}
 @media(max-width:1050px){.df .sentinel-search label{position:absolute;width:1px;height:1px;overflow:hidden}}
 @media(max-width:880px){.df-site .df-strip .df-row:has(.sentinel-search){display:flex;flex-wrap:wrap;gap:12px}.df .sentinel-search{order:3;flex:1 0 100%;margin:0}.df .sentinel-search input{font-size:16px}}
+
+.df-shell main > header { flex-wrap: wrap; }
+.df-shell header .af-tool-link {
+  color: #c5b4ff;
+  font-weight: 600;
+  padding: .5em .8em;
+  border: 1px solid #a68eff55;
+  border-radius: .65em;
+}
+.df-shell header .af-tool-link:hover { background: #a68eff20; }
+.df-shell:has(main[data-motion="false"]) * { animation: none !important; transition: none !important; }

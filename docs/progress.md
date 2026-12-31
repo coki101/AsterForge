@@ -73,5 +73,5 @@ Ampliación final de GENESIS y HELIOS. Calendarios configurables, cálculo de de
 
 Código hasta f3801d8 en main. Migraciones 020–022 registradas. Ver [matriz por archivo](stage-one-completion.md). Continuar con la autorización Devnet de helios/setup.ts, controles de multisig y flujo de posiciones externas. No activar pagos.
 
-## Recorrido público de agentes
-/app/simulation reproduce cinco etapas con entradas hipotéticas. GET /api/v1/simulation reutiliza la política de riesgo de SENTINEL, la ejecución virtual de NEXUS y la distribución entera de HELIOS. La compra manual usa un saldo separado. El escenario, la reclamación y el proyecto permanecen en la sesión de la página. No crea obligaciones, registros de cartera, solicitudes a modelos generativos ni transacciones.
+## Testnet pública integrada
+Se retira el recorrido independiente. La consola usa el motor original, sus agentes, reglas, historial y saldos locales en las rutas habituales. El visitante puede revisar el brief de THE FORGE y pasar su nombre y descripción a GENESIS. Las compras y ventas de lotes son virtuales, sin firma ni envío a Solana. La actividad local avanza con Testnet visible. Las herramientas de cuenta y de mercado siguen disponibles desde la cabecera y enlaces profundos.

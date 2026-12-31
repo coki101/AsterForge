@@ -1,7 +1,8 @@
-const Mining = lazy(()=>import("../asterforge/helios/mining"));
-const Launchpad = lazy(()=>import("../asterforge/genesis/launchpad"));
-const Terminal = lazy(()=>import("../asterforge/nexus/terminal"));
-const Security = lazy(()=>import("../asterforge/sentinel/security"));
+import { Testnet } from "../asterforge/demo/console";
+const Mining = lazy(() => import("../asterforge/helios/mining"));
+const Launchpad = lazy(() => import("../asterforge/genesis/launchpad"));
+const Terminal = lazy(() => import("../asterforge/nexus/terminal"));
+const Security = lazy(() => import("../asterforge/sentinel/security"));
 import { lazy, Suspense } from "react";
 const Development = lazy(() => import("../asterforge/development/workbench"));
 const Forge = lazy(() => import("../asterforge/forge/forge"));
@@ -29,14 +30,12 @@ import { Brand, Portrait } from "#/asterforge/demo/common";
 import { copyPhase } from "#/asterforge/demo/copyPhase";
 import { WalletButton } from "#/asterforge/demo/wallet";
 import { CorePanel } from "#/asterforge/core-panel";
-import { api,useSession } from "#/asterforge/core-client";
+import { api, useSession } from "#/asterforge/core-client";
 import { ASTERFORGE_CONFIG } from "#/asterforge/public-config";
-const Simulation=lazy(()=>import("../asterforge/simulation"));
-const Administration=lazy(()=>import("../asterforge/admin"));
+const Administration = lazy(() => import("../asterforge/admin"));
 const nav = [
-  ["admin","Administration",PiShieldCheck],
+  ["admin", "Administration", PiShieldCheck],
   ["home", "Overview", LayoutDashboard],
-  ["simulation","Agent Simulation",Activity],
   ["studio", "Development Studio", Cpu],
   ["forge", "THE FORGE", PiHammer],
   ["prometheus", "PROMETHEUS", PiFire],
@@ -61,13 +60,23 @@ const routes: Record<string, string> = {
 type System = { configured: boolean; features: Record<string, boolean> };
 export default function Console() {
   const params = useParams();
-  const location=useLocation(); const section = location.pathname.split("/")[2];
+  const location = useLocation();
+  const section = location.pathname.split("/")[2];
   const page =
-    section==="launchpool"?"mining":section==="launchpad" || /^\/(launch|token)\//.test(location.pathname)?"launchpad":section === "studio"
-      ? "studio"
-      : section === "forge"
-        ? "forge"
-        : section==="trading"?"trading": section==="security" || location.pathname.startsWith("/report/") ? "security" : params.section || "home";
+    section === "launchpool"
+      ? "mining"
+      : section === "launchpad" || /^\/(launch|token)\//.test(location.pathname)
+        ? "launchpad"
+        : section === "studio"
+          ? "studio"
+          : section === "forge"
+            ? "forge"
+            : section === "trading"
+              ? "trading"
+              : section === "security" ||
+                  location.pathname.startsWith("/report/")
+                ? "security"
+                : params.section || "home";
   const [menu, setMenu] = useState(false),
     [fold, setFold] = useState(false);
   const [system, setSystem] = useState<System | null>(),
@@ -77,21 +86,90 @@ export default function Console() {
       .then(setSystem)
       .catch(() => fail(true));
   }, []);
-  const user=useSession();
+  const user = useSession();
   if (!nav.some(([slug]) => slug === page))
     return <Navigate to="/app/home" replace />;
+  if (page === "prometheus" && !user && !location.search && system)
+    return <Navigate to="/app/forge/create" replace />;
   const agent = routes[page];
-  const navItems = nav.filter(([k])=>k!=="admin"||user?.roles.some(r=>r==="Administrator"||r==="Operator")).map(([key, label, Icon]) => (
-    <NavLink
-      key={key}
-      to={"/app/" + (key==="mining"?"launchpool":key)}
-      title={label}
-      onClick={() => setMenu(false)}
+  const query = new URLSearchParams(location.search);
+  const advanced: Record<string, string> = {
+    home: "Workspace",
+    "my-agents": "Private agents",
+    trading: "Market data",
+    mining: "Launchpool",
+    launchpad: "Launch tools",
+    security: "Token lookup",
+    treasury: "Account",
+    activity: "Account history",
+    settings: "Account settings",
+  };
+  const path = location.pathname.replace(/\/$/, "");
+  const testnet =
+    Object.hasOwn(advanced, page) &&
+    (path === "/app" || path === "/app/" + page) &&
+    !location.hash &&
+    [...query.keys()].every(
+      (k) =>
+        ["agent", "fbclid", "gclid", "ref"].includes(k) || k.startsWith("utm_"),
+    );
+  const core = query.get("view") === "core" || section === "launchpool";
+  const routeFor = (key: string) =>
+    "/app/" + (key === "mining" && core ? "launchpool" : key);
+  const tools = advanced[page] && (
+    <Link
+      className="af-tool-link"
+      to={
+        page === "mining"
+          ? testnet
+            ? "/app/launchpool"
+            : "/app/mining"
+          : routeFor(page) + (testnet ? "?view=core" : "")
+      }
     >
-      <Icon />
-      <span>{label}</span>
-    </NavLink>
-  ));
+      {testnet ? advanced[page] : "Testnet"}
+    </Link>
+  );
+  const navItems = nav
+    .filter(
+      ([k]) =>
+        k !== "admin" ||
+        user?.roles.some((r) => r === "Administrator" || r === "Operator"),
+    )
+    .map(([key, label, Icon]) => (
+      <NavLink
+        key={key}
+        to={routeFor(key) + (core && advanced[key] ? "?view=core" : "")}
+        title={label}
+        onClick={() => setMenu(false)}
+      >
+        <Icon />
+        <span>{label}</span>
+      </NavLink>
+    ));
+  const header = (
+    <>
+      <button
+        className="df-menu"
+        aria-label={copyPhase.menu}
+        onClick={() => setMenu(true)}
+      >
+        <Menu />
+      </button>
+      <button
+        className="df-fold"
+        aria-label={copyPhase.toggleSidebar}
+        onClick={() => setFold(!fold)}
+      >
+        <PiSidebar />
+      </button>
+      <h1>
+        {page === "home"
+          ? copyPhase.commandCenter
+          : nav.find((n) => n[0] === page)?.[1]}
+      </h1>
+    </>
+  );
   return (
     <div
       className="df df-shell"
@@ -117,101 +195,153 @@ export default function Console() {
           onClick={() => setMenu(false)}
         />
       )}
-      <main key={page} className={page === "home" ? "df-home" : "df-inner"}>
-        <header>
-          <button
-            className="df-menu"
-            aria-label={copyPhase.menu}
-            onClick={() => setMenu(true)}
-          >
-            <Menu />
-          </button>
-          <button
-            className="df-fold"
-            aria-label={copyPhase.toggleSidebar}
-            onClick={() => setFold(!fold)}
-          >
-            <PiSidebar />
-          </button>
-          <h1>
-            {page === "home"
-              ? copyPhase.commandCenter
-              : nav.find((n) => n[0] === page)?.[1]}
-          </h1>
-
-          {page==="home"?<Link className="df-primary" to="/app/simulation">Watch agents work</Link>:<span>ASTER CORE</span>}
-          {system?.configured && <WalletButton />}
-        </header>
-        {page!=="simulation" && page!=="admin" && page !== "studio" &&
-          page !== "forge" &&
-          (!agent || !system?.features[agent]) &&
-          page !== "settings" &&
-          page !== "activity" && (
-            <section className="df-panel df-info">
-              <h3>{agent ? agent.toUpperCase() : "Agent directory"}</h3>
-              <div className="df-grid">
-                {ASTERFORGE_CONFIG.platform.agents.map((id) => {
-                  const path = Object.keys(routes).find(
-                    (key) => routes[key] === id,
-                  )!;
-                  return (
-                    <Link key={id} className="df-mini" to={"/app/" + path}>
-                      {id === "prometheus" ? (
-                        <PiFire size={42} />
-                      ) : (
-                        <Portrait avatar={id.toUpperCase()} />
-                      )}
-                      <span>
-                        <b>{id.toUpperCase()}</b>
-                        <small>{nav.find((n) => n[0] === path)?.[1]}</small>
-                        <small>
-                          {failed
-                            ? "Unavailable"
-                            : !system
-                              ? "Connecting…"
-                              : system.configured && system.features[id]
-                                ? "Direct tools"
-                                : "Not configured"}
-                        </small>
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
+      {testnet ? (
+        <Testnet
+          key={page}
+          page={page}
+          header={header}
+          tools={
+            <>
+              {tools}
+              {system?.configured && <WalletButton />}
+            </>
+          }
+        />
+      ) : (
+        <main key={page} className="df-inner">
+          <header>
+            {header}
+            {tools}
+            {page === "prometheus" && (
+              <Link className="af-tool-link" to="/app/forge/create">
+                Testnet · Build My Idea
+              </Link>
+            )}
+            <span>ASTER CORE</span>
+            {system?.configured && <WalletButton />}
+          </header>
+          {page !== "admin" &&
+            page !== "studio" &&
+            page !== "forge" &&
+            (!agent || !system?.features[agent]) &&
+            page !== "settings" &&
+            page !== "activity" && (
+              <section className="df-panel df-info">
+                <h3>{agent ? agent.toUpperCase() : "Agent directory"}</h3>
+                <div className="df-grid">
+                  {ASTERFORGE_CONFIG.platform.agents.map((id) => {
+                    const path = Object.keys(routes).find(
+                      (key) => routes[key] === id,
+                    )!;
+                    return (
+                      <Link key={id} className="df-mini" to={"/app/" + path}>
+                        {id === "prometheus" ? (
+                          <PiFire size={42} />
+                        ) : (
+                          <Portrait avatar={id.toUpperCase()} />
+                        )}
+                        <span>
+                          <b>{id.toUpperCase()}</b>
+                          <small>{nav.find((n) => n[0] === path)?.[1]}</small>
+                          <small>
+                            {failed
+                              ? "Unavailable"
+                              : !system
+                                ? "Connecting…"
+                                : system.configured && system.features[id]
+                                  ? "Direct tools"
+                                  : "Not configured"}
+                          </small>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          {page === "home" && system?.features.helios && (
+            <Suspense>
+              <Mining summary />
+            </Suspense>
+          )}
+          {page === "admin" ? (
+            <Suspense fallback={<p>Loading administration…</p>}>
+              <Administration />
+            </Suspense>
+          ) : page === "mining" && system?.features.helios ? (
+            <>
+              <Suspense fallback={<p>Loading HELIOS…</p>}>
+                <Mining />
+              </Suspense>
+              <details>
+                <summary>HELIOS · Private agent tools</summary>
+                <CorePanel page={page} initialAgent={agent} motion={true} />
+              </details>
+            </>
+          ) : page === "launchpad" && system?.features.genesis ? (
+            <>
+              <Suspense fallback={<p>Loading GENESIS…</p>}>
+                <Launchpad />
+              </Suspense>
+              <details>
+                <summary>GENESIS AI · Agent history and DAMM v2 tools</summary>
+                <CorePanel page={page} initialAgent={agent} motion={true} />
+              </details>
+            </>
+          ) : page === "trading" && system?.features.nexus ? (
+            <>
+              <Suspense fallback={<p>Loading markets…</p>}>
+                <Terminal />
+              </Suspense>
+              <details id="nexus-ai">
+                <summary>NEXUS AI · Private agent tools</summary>
+                <CorePanel page={page} initialAgent={agent} motion={true} />
+              </details>
+            </>
+          ) : page === "security" ? (
+            <>
+              <Suspense fallback={<p>Loading SENTINEL…</p>}>
+                <Security />
+              </Suspense>
+              {system?.configured && (
+                <details>
+                  <summary>Private agent tools</summary>
+                  <CorePanel page={page} initialAgent={agent} motion={true} />
+                </details>
+              )}
+            </>
+          ) : page === "studio" ? (
+            <Suspense fallback={<p>Loading Studio…</p>}>
+              <Development />
+            </Suspense>
+          ) : page === "forge" ? (
+            <Suspense fallback={<p>Loading THE FORGE…</p>}>
+              <Forge
+                enabled={!!system?.features.prometheus}
+                configured={!!system?.configured}
+              />
+            </Suspense>
+          ) : system?.configured ? (
+            <CorePanel
+              key={page}
+              page={page}
+              initialAgent={agent}
+              motion={true}
+            />
+          ) : (
+            <section role="status" className="df-panel df-info">
+              <h3>Private workspace</h3>
+              <p>
+                {failed
+                  ? "ASTER CORE is unavailable."
+                  : system
+                    ? "Sign-in and saved activity require server configuration."
+                    : "Connecting to ASTER CORE…"}
+              </p>
             </section>
           )}
-        {page==="home"&&system?.features.helios&&<Suspense><Mining summary/></Suspense>}
-        {page==="simulation"?<Suspense fallback={<p>Loading agents…</p>}><Simulation/></Suspense>:page==="admin"?<Suspense fallback={<p>Loading administration…</p>}><Administration/></Suspense>:page==="mining"&&system?.features.helios?<><Suspense fallback={<p>Loading HELIOS…</p>}><Mining/></Suspense><details><summary>HELIOS · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></>:page==="launchpad" && system?.features.genesis ? <><Suspense fallback={<p>Loading GENESIS…</p>}><Launchpad/></Suspense><details><summary>GENESIS AI · Agent history and DAMM v2 tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details id="nexus-ai"><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
-          <Suspense fallback={<p>Loading Studio…</p>}>
-            <Development />
-          </Suspense>
-        ) : page === "forge" ? (
-          <Suspense fallback={<p>Loading THE FORGE…</p>}>
-            <Forge
-              enabled={!!system?.features.prometheus}
-              configured={!!system?.configured}
-            />
-          </Suspense>
-        ) : system?.configured ? (
-          <CorePanel
-            key={page}
-            page={page}
-            initialAgent={agent}
-            motion={true}
-          />
-        ) : (
-          <section role="status" className="df-panel df-info">
-            <h3>Private workspace</h3>
-            <p>
-              {failed
-                ? "ASTER CORE is unavailable."
-                : system
-                  ? "Sign-in and saved activity require server configuration."
-                  : "Connecting to ASTER CORE…"}
-            </p>
-          </section>
-        )}
-      </main>
+        </main>
+      )}
     </div>
   );
 }

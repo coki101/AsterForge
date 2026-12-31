@@ -280,7 +280,7 @@ function Workspace() {
       reload(refresh + 1);
     };
   const tab = (label: string, path: string) => (
-    <Link to={root + path}>{label}</Link>
+    <Link to={root + (path || "?view=core")}>{label}</Link>
   );
   const valid = r && !r.error;
   return (
@@ -382,7 +382,7 @@ function Workspace() {
                           </option>
                         ))}
                       </select>
-                      <Link to="/app/settings">Upload files in Settings</Link>
+                      <Link to="/app/settings?view=core">Upload files in Settings</Link>
                     </label>
                   )}
                   {field("sector","Project sector · public")}

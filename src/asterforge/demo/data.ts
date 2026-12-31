@@ -52,7 +52,7 @@ export const categories = [
   "Energy",
 ];
 export const details = [
-  "NEXUS prioritizes launches that pass screening. Set your trading limits and review each simulated entry, exit and result.",
+  "NEXUS prioritizes launches that pass screening. Set your trading limits and review each virtual entry, exit and result.",
   "HELIOS distributes new tokens to stakers over time. Choose your pools and track the virtual rewards available to claim.",
   "GENESIS turns your launch plan into a token. Set the supply, liquidity and fees, then review how tokens are allocated before launch.",
 ];

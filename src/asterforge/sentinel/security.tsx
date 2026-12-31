@@ -184,7 +184,7 @@ export default function Security() {
         </form>
         <div className="snrow">
           <Link to={path + identity.ca}>Analyze AFORGE</Link>
-          <Link to={base}>Scanner</Link>
+          <Link to={base+"?view=core"}>Scanner</Link>
           <Link to={base + "/compare"}>Compare Tokens</Link>
           <Link to={base + "/monitor"}>Monitor</Link>
           <Link to={base + "/verification"}>Project Verification</Link>

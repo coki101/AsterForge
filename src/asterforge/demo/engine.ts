@@ -41,7 +41,7 @@ export const profiles = [
 ];
 export function ensure(
   condition: unknown,
-  message = "Invalid simulation state",
+  message = "Invalid Testnet state",
 ): asserts condition {
   if (!condition) throw Error(message);
 }

@@ -19,10 +19,10 @@ const topics = {
   Platform: "PROMETHEUS turns an idea into a project brief. Four specialists cover token design, security, markets and reward allocation. Check availability in ASTER CORE.",
   Agents: "Select a specialist to explore its scope. Open PROMETHEUS in the command center to plan a project.",
   "How Mining Works": "HELIOS models how a launch allocation would be shared among eligible stakers. No deposits, payouts or real rewards are enabled.",
-  "Quick Start": "Open the command center to check configured services. Private workspaces require a signed Phantom message. Never share a seed phrase.",
+  "Quick Start": "Open Launchpad, choose an active project and buy a lot with virtual funds. Follow the agents in Activity. Progress stays in this browser.",
 };
 const details = [
-  "Compare liquidity, volume and market signals with NEXUS. Automated execution is disabled.",
+  "Compare liquidity, volume and market signals with NEXUS. Follow its virtual positions and adjust its strategy on Testnet.",
   topics["How Mining Works"],
   "Plan supply, fees, liquidity and token allocation with GENESIS. Mainnet launches are disabled.",
   "Inspect token authorities, balances and concentration with SENTINEL. Indicators cannot guarantee safety.",
@@ -70,11 +70,11 @@ function Token() {
           target="_blank"
           rel="noreferrer"
         >
-          {labels.buy}
+          {labels.buy} · Mainnet
         </a>
       ) : (
         <button className="df-primary" disabled>
-          {labels.buy}
+          {labels.buy} · Mainnet
         </button>
       )}
     </div>
@@ -139,16 +139,18 @@ export default function Landing() {
           />
         </div>
         <div className="df-copy">
-          <strong>SOLANA · ASTER CORE</strong>
+          <strong>SOLANA TESTNET · ASTER CORE</strong>
           <h1>
             One project.
             <br />
             <span>Five AI agents.</span>
           </h1>
-          <p>Plan a Solana launch, examine token risks and explore market data from one workspace.</p>
+          <p>Watch the agents work. Launch a token, trade with virtual funds and claim rewards on Testnet. Free, no wallet required.</p>
           <div>
-            <Link to="/app/simulation" className="df-primary">Watch agents work <ArrowUpRight/></Link>
-            <Link to="/app/home" className="df-outline">{labels.launchApp}</Link>
+            {openApp}
+            <button className="df-outline" onClick={() => setPanel("Agents")}>
+              {labels.exploreAgents}
+            </button>
           </div>
         </div>
       </section>
@@ -157,7 +159,7 @@ export default function Landing() {
         <div className="df-row">
           <h2>{activityTitle}</h2>
           <SentinelSearch/>
-          <Link to="/app/forge">THE FORGE ↗</Link>
+          <Link to="/app/forge">PROMETHEUS · THE FORGE ↗</Link>
         </div>
         <div className="df-grid">
           {featured.map((a) => (

@@ -89,6 +89,10 @@ async function refresh() {
 function commit(action?: Action, onlyRead = false, replacement?: State) {
   return new Promise<void>((resolve, reject) => {
     if (memory) {
+      if (!replacement && !action && snapshot.s.paused) {
+        resolve();
+        return;
+      }
       try {
         publish({ s: replacement ?? update(snapshot.s, action) });
         resolve();

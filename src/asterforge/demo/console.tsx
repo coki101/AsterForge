@@ -1,19 +1,14 @@
-import { CorePanel } from "../core-panel";
-import { PiFire } from "react-icons/pi";
 import { SentinelCard, Security, LaunchTrading } from "./sentinel";
 import { floating } from "./screening";
 import {
   PiShieldCheck,
   PiPause,
   PiPlay,
-  PiSidebar,
   PiChartLineUp,
   PiChartLineDown,
-  PiChartLine,
   PiPencilSimple,
   PiUsersThree,
 } from "react-icons/pi";
-import { WalletButton } from "#/asterforge/demo/wallet";
 import { fresh } from "./sol";
 import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { Mining, Portfolio, rewardValue, Coin } from "./mining";
@@ -22,22 +17,9 @@ import { active, fmt, findPool, reserve } from "./pools";
 import { modes } from "./economy-schema";
 import { copyPhase } from "#/asterforge/demo/copyPhase";
 import { useState, type ReactNode } from "react";
-import { Link, NavLink, useLocation, useSearchParams } from "react-router";
-import {
-  Bot,
-  LayoutDashboard,
-  Cpu,
-  Rocket,
-  Wallet,
-  Activity,
-  Settings2,
-  Home,
-  Menu,
-  Plus,
-  ArrowUpRight,
-  Boxes,
-} from "../icons";
-import { Badge, Brand, Modal, Portrait, Spark } from "./common";
+import { Link, useSearchParams } from "react-router";
+import { Cpu, Rocket, Wallet, Plus, ArrowUpRight, Boxes } from "../icons";
+import { Badge, Modal, Portrait, Spark } from "./common";
 import {
   project,
   money,
@@ -68,18 +50,6 @@ import {
 } from "./engine";
 import { indicators } from "./market";
 import { Market } from "./chart";
-const nav = [
-  ["home", "Overview", LayoutDashboard],
-  ["prometheus", "PROMETHEUS", PiFire],
-  ["my-agents", "My Agents", Bot],
-  ["trading", "Trading Terminal", PiChartLine],
-  ["mining", "Mining Center", Cpu],
-  ["launchpad", "Launchpad", Rocket],
-  ["security", "Security Center", PiShieldCheck],
-  ["treasury", "Treasury", Wallet],
-  ["activity", "Activity", Activity],
-  ["settings", "Settings", Settings2],
-] as const;
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="df-panel df-info">
@@ -778,10 +748,10 @@ async function recover(data?: File) {
   try {
     if (data) ensure(data.size < 5000000, "File exceeds 5 MB");
     const raw = data ? JSON.parse(await data.text()) : warmStart();
-    if (window.confirm("Replace all local simulation progress?"))
+    if (window.confirm("Replace all local Testnet progress?"))
       await replaceState(raw);
   } catch {
-    window.alert("Could not load simulation. Your previous data is unchanged.");
+    window.alert("Could not load Testnet. Your previous data is unchanged.");
   }
 }
 function Settings({ s }: { s: State }) {
@@ -824,7 +794,7 @@ function Settings({ s }: { s: State }) {
       <button onClick={() => recover()}>
         {copyPhase.resetSimulationRestoreDefaultAgents}
       </button>
-      <Link to="/app/configuration">
+      <Link to="/app/settings?view=core">
         {copyPhase.workspaceConfiguration}
         <ArrowUpRight />
       </Link>
@@ -942,8 +912,6 @@ function Section({
       <p>{copyPhase.createAnAgentToStartThisWorkspace}</p>
     );
   switch (page) {
-    case "prometheus":
-      return <CorePanel motion={s.motion} />;
     case "security":
       return <Security s={s} />;
     case "settings":
@@ -1034,133 +1002,80 @@ function Section({
       );
   }
 }
-export function Demo() {
+export function Testnet({
+  page,
+  header,
+  tools,
+}: {
+  page: string;
+  header: ReactNode;
+  tools: ReactNode;
+}) {
   const { s, notice } = useSimulation();
-  const segment = useLocation().pathname.split("/").filter(Boolean).at(-1);
-  const page = segment && segment !== "app" ? segment : "home";
   const [editing, edit] = useState<Agent | null | undefined>(null);
-  const [menu, setMenu] = useState(false),
-    [fold, setFold] = useState(false),
-    [saved, setSaved] = useState(false);
-  const motion = s.motion;
-  const navItems = nav.map(([key, label, Icon]) => (
-    <NavLink
-      key={key}
-      to={"/app/" + key}
-      title={label}
-      onClick={() => setMenu(false)}
-    >
-      <Icon />
-      <span>{label}</span>
-    </NavLink>
-  ));
+  const [saved, setSaved] = useState(false);
   return (
-    <div
-      className="df df-shell"
-      data-menu={menu}
-      data-fold={fold}
-      data-motion={motion}
-    >
-      <aside>
-        <Brand />
-        {navItems.slice(0, 8)}
-        <footer>
-          <Link to="/app/workspace" title={copyPhase.workspace}>
-            <Boxes />
-            <span>{copyPhase.workspace}</span>
-          </Link>
-          {navItems[8]}
-          <Link to="/" title={copyPhase.backToHome}>
-            <Home />
-            <span>{copyPhase.backToHome}</span>
-          </Link>
-        </footer>
-      </aside>
-      {menu && (
-        <button
-          className="df-shade"
-          aria-label={copyPhase.closeMenu}
-          onClick={() => setMenu(false)}
-        />
-      )}
-      <main key={page} className={page === "home" ? "df-home" : "df-inner"}>
+    <>
+      <main
+        data-motion={s.motion}
+        className={page === "home" ? "df-home" : "df-inner"}
+      >
         <header>
-          <button
-            className="df-menu"
-            aria-label={copyPhase.menu}
-            onClick={() => setMenu(true)}
-          >
-            <Menu />
-          </button>
-          <button
-            className="df-fold"
-            aria-label={copyPhase.toggleSidebar}
-            onClick={() => setFold(!fold)}
-          >
-            <PiSidebar />
-          </button>
-          <h1>
-            {page === "home"
-              ? copyPhase.commandCenter
-              : nav.find((n) => n[0] === page)?.[1]}
-          </h1>
-          {page === "prometheus" ? <span>ASTER CORE</span> : <Badge />}
-          {page !== "prometheus" && (
-            <div className="df-clock">
-              <button
-                onClick={() =>
-                  change((xDraft) => {
-                    const x = xDraft;
-                    x.paused = !x.paused;
-                    log(
-                      x,
-                      null,
-                      x.paused ? "Paused" : "Resumed",
-                      "Simulation clock",
-                    );
-                  })
-                }
-              >
-                {s.paused ? copyPhase.resumeAll : copyPhase.pauseAll}
-              </button>
-              <select
-                aria-label={copyPhase.simulationSpeed}
-                value={s.speed}
-                onChange={(e) => {
-                  const v = Number(e.target.value);
-                  if (v === 1 || v === 2 || v === 5 || v === 10)
-                    void change((xDraft) => {
-                      const x = xDraft;
-                      x.speed = v;
-                    });
-                }}
-              >
-                {[1, 2, 5, 10].map((v) => (
-                  <option value={v} key={v}>
-                    {v}×
-                  </option>
-                ))}
-              </select>
-              <button
-                title={copyPhase.resetDemo}
-                aria-label={copyPhase.resetDemo}
-                onClick={() => recover()}
-              >
-                {copyPhase.resetIcon}
-              </button>
-            </div>
-          )}
-          <WalletButton />
-          {page !== "prometheus" && (
-            <button className="df-primary" onClick={() => edit(undefined)}>
-              <Plus />
-              {copyPhase.createAgent}
+          {header}
+          <Badge />
+          <div className="df-clock">
+            <button
+              onClick={() =>
+                change((xDraft) => {
+                  const x = xDraft;
+                  x.paused = !x.paused;
+                  log(
+                    x,
+                    null,
+                    x.paused ? "Paused" : "Resumed",
+                    "Testnet clock",
+                  );
+                })
+              }
+            >
+              {s.paused ? copyPhase.resumeAll : copyPhase.pauseAll}
             </button>
-          )}
+            <select
+              aria-label={copyPhase.simulationSpeed}
+              value={s.speed}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                if (v === 1 || v === 2 || v === 5 || v === 10)
+                  void change((xDraft) => {
+                    const x = xDraft;
+                    x.speed = v;
+                  });
+              }}
+            >
+              {[1, 2, 5, 10].map((v) => (
+                <option value={v} key={v}>
+                  {v}×
+                </option>
+              ))}
+            </select>
+            <button
+              title={copyPhase.resetDemo}
+              aria-label={copyPhase.resetDemo}
+              onClick={() => recover()}
+            >
+              {copyPhase.resetIcon}
+            </button>
+          </div>
+
+          {tools}
+          <button className="df-primary" onClick={() => edit(undefined)}>
+            <Plus />
+            {copyPhase.createAgent}
+          </button>
         </header>
         <Section s={s} page={page} edit={edit} />
       </main>
-      {page !== "prometheus" && notice && (
+      {notice && (
         <div className="df-notice" role="status">
           {notice}
         </div>
@@ -1191,13 +1106,6 @@ export function Demo() {
           </Link>
         </Modal>
       )}
-    </div>
-  );
-}
-export function isDemo(path: string) {
-  return (
-    nav.some(([slug]) => path.replace(/\/$/, "") === "/app/" + slug) ||
-    path === "/app" ||
-    path === "/app/"
+    </>
   );
 }

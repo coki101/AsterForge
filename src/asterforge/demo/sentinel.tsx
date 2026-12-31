@@ -24,7 +24,7 @@ const ui = {
   blocked: "Blocked",
   watch: "Watch",
   checks: "Security review",
-  verified: "Simulated screening",
+  verified: "Testnet screening",
   help: "Seven checks on local project data. This score is not a contract audit, identity check or guarantee of safety.",
   threshold: "Minimum score",
   review: "Review now",
