@@ -5,6 +5,8 @@ const labels: Fields = {
   hn: "Hacker News",
   models: "Hugging Face",
   papers: "Crossref",
+  arxiv: "arXiv · preprints",
+  openalex: "OpenAlex",
   rss: "RSS",
   repository: "Inspect repositories",
   article: "Article",

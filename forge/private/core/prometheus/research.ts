@@ -25,6 +25,8 @@ export const providers = z.enum([
   "hn",
   "models",
   "papers",
+  "openalex",
+  "arxiv",
   "rss",
   "article",
   "reddit",
@@ -225,6 +227,43 @@ async function collect(provider: string, q: string) {
           { downloads: h.downloads, likes: h.likes },
         ),
       );
+    case "openalex": {
+      const data = await json(
+        "https://api.openalex.org/works?per_page=6&select=id,doi,title,publication_date,cited_by_count,is_retracted&search=" +
+          term,
+      );
+      return data.results
+        .filter((v: any) => v.is_retracted === false)
+        .map((v: any) =>
+          source(v.title, v.doi || v.id, v.publication_date, "", {
+            publisher: "OpenAlex",
+            record: v.id,
+            citations: v.cited_by_count,
+          }),
+        );
+    }
+    case "arxiv": {
+      const xml = await request(
+        "https://export.arxiv.org/api/query?start=0&max_results=6&search_query=" +
+          encodeURIComponent('all:"' + q.replace(/"/g, " ") + '"'),
+      );
+      const $ = load(xml, { xml: true });
+      if (!$("feed").length || $("entry title").first().text() === "Error")
+        throw Error("Invalid Atom feed");
+      return $("entry")
+        .toArray()
+        .map((entry) => {
+          const field = (k: string) =>
+            $(entry).children(k).first().text().trim();
+          return source(
+            field("title"),
+            field("id").replace(/^http:\/\/arxiv.org\//, "https://arxiv.org/"),
+            field("published"),
+            field("summary"),
+            { publisher: "arXiv · preprint", updated: field("updated") },
+          );
+        });
+    }
     case "papers":
       return (
         await json(
@@ -327,6 +366,11 @@ export async function saveSource(
     url.href.length > 1000
   )
     return;
+  if (url.hostname === "doi.org" || url.hostname === "dx.doi.org") {
+    url.hostname = "doi.org";
+    url.pathname = url.pathname.toLowerCase();
+    url.search = "";
+  }
   url.hash = "";
   for (const k of [...url.searchParams.keys()])
     if (/^utm_|^fbclid$/.test(k)) url.searchParams.delete(k);
@@ -342,7 +386,9 @@ export async function saveSource(
     retrievedAt: new Date().toISOString(),
     relevance: Math.round((100 * hits) / Math.max(1, terms.length)),
     confidence:
-      p === "repository" || p === "github" || p === "papers"
+      p === "repository" ||
+      p === "github" ||
+      ["papers", "arxiv", "openalex"].includes(p)
         ? "Primary metadata"
         : p === "manual"
           ? "User supplied"
@@ -359,7 +405,11 @@ export async function saveSource(
 export async function researchTick(db: Pool) {
   if (!enabled("prometheus")) return;
   const [job] = (
-    await db.query(`with pick as(select id from aster.forge_searches where status in('queued','running') and due<=now() order by due for update skip locked limit 1)
+    await db.query(`with pick as(select id from aster.forge_searches where status in('queued','running') and due<=now()
+ and (provider<>'arxiv' or (pg_try_advisory_xact_lock(834021) and not exists(
+ select from aster.forge_searches a where a.provider='arxiv' and a.attempt>0 and
+ ((a.status='running' and a.due>now()) or a.updated>now()-interval '4 seconds'))))
+ order by due for update skip locked limit 1)
  update aster.forge_searches set lease=gen_random_uuid(),due=now()+interval '90 seconds',attempt=attempt+1,status='running',updated=now() where id in(select id from pick) returning *`)
   ).rows;
   if (!job) return;
@@ -385,7 +435,7 @@ export async function researchTick(db: Pool) {
     const reason = (e as Error).message;
     const code =
       (e as any).status || (/^\d{3}$/.test(reason) ? Number(reason) : 0);
-    const retry = job.attempt < 2 && (!code || code >= 500);
+    const retry = job.attempt < 2 && (!code || code === 429 || code >= 500);
     await db.query(
       "update aster.forge_searches set status=$3,error=$4,updated=now(),due=now()+interval '30 seconds',lease=null where id=$1 and lease=$2",
       [
