@@ -86,3 +86,10 @@ Se reutilizan ASTER CORE, el estado local de Testnet, el analizador de tokens y 
 Desde New project se crea un borrador de pestaña con código editable y exportación ZIP. El editor local parte de la descripción y permite proponer cambios con Qwen en hardware compatible. La entrega a GENESIS precarga nombre y descripción. Los proyectos privados siguen disponibles en The Forge.
 
 Pendientes de validación: inferencia GPU, flujo completo autenticado, perfiles de rendimiento y paridad visual exacta. La actividad local, los borradores y las operaciones virtuales no constituyen datos públicos de mercado. Base de recuperación en GitHub: feced4fd55b4fdeb90ea9e8cea41bc24a156e3ba.
+
+## 31 de diciembre de 2026 · Recorridos de Testnet
+
+- The Forge reúne idea, proyectos y creación de token. Studio sale de la navegación. Los enlaces anteriores a Launchpool y Mining redirigen a Staking.
+- Launchpad abre Testnet launches y Security abre Launch checks. La dirección o URL se envía al informe de SENTINEL.
+- NEXUS distingue actividad virtual de análisis externo de solo lectura. AUTO usa edad del par, ruptura y estructura. La búsqueda manual evalúa hasta tres candidatos líquidos por consulta y conserva los vetos de riesgo y caducidad.
+- HELIOS conserva el motor local y las posiciones existentes. Las cuentas nuevas empiezan sin depósito. El reparto del 10 % por lanzamiento es proporcional al stake elegible mientras funciona Testnet en el navegador. Sin custodia ni operaciones en cadena.

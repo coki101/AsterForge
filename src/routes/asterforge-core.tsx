@@ -1,11 +1,9 @@
 import { ventureText } from "#/asterforge/venture-text";
 import { Testnet } from "../asterforge/demo/console";
-const Mining = lazy(() => import("../asterforge/helios/mining"));
 const Launchpad = lazy(() => import("../asterforge/genesis/launchpad"));
 const Terminal = lazy(() => import("../asterforge/nexus/terminal"));
 const Security = lazy(() => import("../asterforge/sentinel/security"));
 
-const Development = lazy(() => import("../asterforge/development/workbench"));
 const Forge = lazy(() => import("../asterforge/forge/forge"));
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useParams, Navigate } from "react-router";
@@ -29,7 +27,6 @@ import {
   PiFolderSimple,
   PiStack,
   PiBell,
-  PiSquaresFour,
   PiCoins,
 } from "react-icons/pi";
 import { Portrait } from "#/asterforge/demo/common";
@@ -45,7 +42,7 @@ const nav = [
   ["my-agents", "Agents", Bot],
   ["projects", "Projects", PiFolderSimple],
   ["forge", "The Forge", PiStack],
-  ["studio", "Studio", PiSquaresFour],
+
   ["launchpad", "Launchpad", Rocket],
   ["trading", "Trading", PiChartLine],
   ["security", "Security", PiShieldCheck],
@@ -70,20 +67,17 @@ export default function Console() {
   const location = useLocation();
   const section = location.pathname.split("/")[2];
   const page =
-    section === "launchpool"
+    section === "staking"
       ? "mining"
       : section === "launchpad" || /^\/(launch|token)\//.test(location.pathname)
         ? "launchpad"
-        : section === "studio"
-          ? "studio"
-          : section === "forge"
-            ? "forge"
-            : section === "trading"
-              ? "trading"
-              : section === "security" ||
-                  location.pathname.startsWith("/report/")
-                ? "security"
-                : params.section || "home";
+        : section === "forge"
+          ? "forge"
+          : section === "trading"
+            ? "trading"
+            : section === "security" || location.pathname.startsWith("/report/")
+              ? "security"
+              : params.section || "home";
   const [menu, setMenu] = useState(false),
     [fold, setFold] = useState(false);
   const [system, setSystem] = useState<System | null>(),
@@ -94,6 +88,9 @@ export default function Console() {
       .catch(() => fail(true));
   }, []);
   const user = useSession();
+  if (section === "studio") return <Navigate to="/app/forge" replace />;
+  if (section === "mining" || section === "launchpool")
+    return <Navigate to="/app/staking" replace />;
   if (!nav.some(([slug]) => slug === page))
     return <Navigate to="/app/home" replace />;
   const agent = routes[page];
@@ -103,7 +100,7 @@ export default function Console() {
     projects: "Cloud projects",
     "my-agents": "Private agents",
     trading: "Market data",
-    mining: "Launchpool",
+    mining: "Staking",
     launchpad: "Launch tools",
     security: "Token lookup",
     treasury: "Account",
@@ -111,16 +108,18 @@ export default function Console() {
     settings: "Account settings",
   };
   const path = location.pathname.replace(/\/$/, "");
-  const core = query.get("view") === "core";
+  const core =
+    query.get("view") === "core" &&
+    !["mining", "launchpad", "trading", "security"].includes(page);
   const routeFor = (key: string) =>
-    "/app/" + (key === "mining" ? "launchpool" : key);
+    "/app/" + (key === "mining" ? "staking" : key);
   const modules: Record<
     string,
-    typeof Mining | typeof Launchpad | typeof Terminal | typeof Security
+    typeof Launchpad | typeof Terminal | typeof Security
   > = {
     launchpad: Launchpad,
     trading: Terminal,
-    mining: Mining,
+
     security: Security,
   };
   const Module = Object.hasOwn(modules, page) ? modules[page] : null;
@@ -129,9 +128,9 @@ export default function Console() {
     Object.hasOwn(advanced, page) &&
     (path === "/app" ||
       path === "/app/" + page ||
-      section === "launchpool" ||
+      section === "staking" ||
       (!!Module && path.startsWith("/app/" + page + "/")));
-  const tools = page !== "projects" && advanced[page] && (
+  const tools = page !== "mining" && page !== "projects" && advanced[page] && (
     <Link
       className="af-tool-link"
       to={routeFor(page) + (testnet ? "?view=core" : "")}
@@ -252,7 +251,6 @@ export default function Console() {
             {system?.configured && <WalletButton />}
           </header>
           {page !== "admin" &&
-            page !== "studio" &&
             page !== "prometheus" &&
             page !== "forge" &&
             (!agent || !system?.features[agent]) &&
@@ -293,11 +291,6 @@ export default function Console() {
                 </div>
               </section>
             )}
-          {page === "home" && system?.features.helios && (
-            <Suspense>
-              <Mining summary />
-            </Suspense>
-          )}
           {page === "prometheus" ? (
             <Suspense fallback={<p>Loading PROMETHEUS…</p>}>
               <Forge
@@ -316,16 +309,6 @@ export default function Console() {
             <Suspense fallback={<p>Loading administration…</p>}>
               <Administration />
             </Suspense>
-          ) : page === "mining" && system?.features.helios ? (
-            <>
-              <Suspense fallback={<p>Loading HELIOS…</p>}>
-                <Mining />
-              </Suspense>
-              <details>
-                <summary>{ventureText.heliosPrivateAgentTools}</summary>
-                <CorePanel page={page} initialAgent={agent} motion={true} />
-              </details>
-            </>
           ) : page === "launchpad" && system?.features.genesis ? (
             <>
               <Suspense fallback={<p>Loading GENESIS…</p>}>
@@ -360,10 +343,6 @@ export default function Console() {
                 </details>
               )}
             </>
-          ) : page === "studio" ? (
-            <Suspense fallback={<p>Loading Studio…</p>}>
-              <Development />
-            </Suspense>
           ) : page === "forge" ? (
             <Suspense fallback={<p>Loading THE FORGE…</p>}>
               <Forge

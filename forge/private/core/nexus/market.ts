@@ -135,11 +135,24 @@ export async function publicTrading(
   const { pair, ...m } = await marketOne(key || SOL);
   if (part === "decision") {
     const cfg = await import("./decision.ts");
-    const x = await (
-      await import("./flow.ts")
-    ).inspect(db, m, q.get("frame") || "1m");
+    const auto = q.get("strategy") === "AUTO";
+    const age = Date.now() - Number(m.createdAt);
+    const young = !!m.createdAt && age >= 0 && age < 86400000;
+    const established = !!m.createdAt && age >= 7 * 86400000;
+    const frame = auto ? (established ? "1h" : "5m") : q.get("frame") || "1m";
+    const x = await (await import("./flow.ts")).inspect(db, m, frame);
     const a = await (await import("./risk.ts")).latest(db, m.mint);
-    const strategy = cfg.strategy.parse({ name: q.get("strategy") || "ALPHA" });
+    const strategy = cfg.strategy.parse({
+      name: auto
+        ? young
+          ? "GENESIS"
+          : x.ta?.breakout
+            ? "MOMENTUM"
+            : established && x.ta?.low === "HL" && x.ta?.high === "HH"
+              ? "SWING"
+              : "SHIELD"
+        : q.get("strategy") || "ALPHA",
+    });
     const signal = cfg.decision(strategy, m, x, a);
     const { policy } = await import("../sentinel/risk.ts");
     const { technical, readSetup } = await import("./technical.ts");

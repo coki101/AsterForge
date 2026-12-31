@@ -19,13 +19,7 @@ export const team = [
     "var(--nexus)",
     "Trading",
   ],
-  [
-    "HELIOS",
-    "Staking rewards",
-    "launchpool?view=testnet",
-    "var(--helios)",
-    "Mining",
-  ],
+  ["HELIOS", "Staking rewards", "staking", "var(--helios)", "Mining"],
 ] as const;
 export function Face({ id, size = 55 }: { id: number; size?: number }) {
   const [name, , , color] = team[id];

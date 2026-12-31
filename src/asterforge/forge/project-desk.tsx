@@ -155,7 +155,7 @@ export function ProjectDesk({
                 {ventureText.textProjectBrief}
               </span>
               <button onClick={research}>{ventureText.researchIdea}</button>
-              <Link to="/app/studio">{ventureText.openStudio}</Link>
+
               <Link to="/app/forge">{ventureText.theForge}</Link>
             </div>
             <Coder

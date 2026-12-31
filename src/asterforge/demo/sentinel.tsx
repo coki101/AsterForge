@@ -1,3 +1,4 @@
+import { AgentInput } from "./signals";
 import { useState } from "react";
 import { Link } from "react-router";
 import {
@@ -24,7 +25,7 @@ const ui = {
   blocked: "Blocked",
   watch: "Watch",
   checks: "Security review",
-  verified: "Testnet screening",
+  verified: "Launch checks",
   help: "Seven checks on local project data. This score is not a contract audit, identity check or guarantee of safety.",
   threshold: "Minimum score",
   review: "Review now",
@@ -44,7 +45,7 @@ const ui = {
   on: "On",
   off: "Off",
   manage: "Security Center",
-  trading: "Trading Terminal",
+  trading: "NEXUS signals",
   limits:
     "Up to 65% of the trading budget is reserved for new launches. SOL, BTC or ETH can use up to 35%. One entry per project, three open launch positions maximum.",
   limitsOff: "No new launch positions. Existing exits remain active.",
@@ -192,6 +193,7 @@ export function Security({ s }: { s: State }) {
           {ui.review}
         </button>
       </div>
+      <AgentInput />
       <div className="df-eco-stats">
         {[ui.all, ui.approved, ui.watch, ui.blocked].map((v) => (
           <button key={v} aria-pressed={filter === v} onClick={() => set(v)}>

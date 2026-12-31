@@ -46,6 +46,7 @@ it("accrues by second without retroactive rewards, freezes empty pools, releases
       cliff: 20,
       supply: 10000,
     });
+  stake(s, 10000);
   distribute(s, p, [0, 0]);
   expect(p.elapsed).toBe(0);
   for (let i = 0; i < 5; i++) distribute(s, p, [0, 100]);
@@ -69,6 +70,7 @@ it("executes authorized reward sales only after presale graduation", () => {
       type: "Presale",
       duration: 10,
     });
+  stake(s, 10000);
   for (let i = 0; i < 10; i++) distribute(s, p, [1]);
   claim(s, p);
   expect(sellRewards(s, p)).toBe(false);
@@ -130,3 +132,28 @@ for (const size of [100, 300, 1000])
     },
     20000,
   );
+
+it("starts uncommitted and lets HELIOS distribute only while staked", () => {
+  const s = warmStart(now),
+    u = s.economy.people[0];
+  expect(u.stake).toBe(0);
+  const startBalance = u.balance;
+  const p = issue(s, s.agents[2], {
+    ...preset("STAKE"),
+    frequency: 1,
+    duration: 120,
+  });
+  stake(s, 2000);
+  for (let i = 0; i < 5; i++) tick(s);
+  const earned = available(s, p);
+  expect(earned).toBeGreaterThan(0);
+  stake(s, -2000);
+  for (let i = 0; i < 5; i++) tick(s);
+  expect(available(s, p)).toBe(earned);
+  expect(u.balance).toBe(startBalance);
+  claim(s, p);
+  expect(available(s, p)).toBe(0);
+  expect(p.claimed[0]).toBe(earned);
+  expect(() => claim(s, p)).toThrow();
+  validatePools(s);
+});

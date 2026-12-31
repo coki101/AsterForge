@@ -61,7 +61,7 @@ export function community(count = 180): Economy {
       balance = i
         ? Math.floor((2000 + random(seed) * 14000) * (profile === 4 ? 6 : 1))
         : 50000;
-    const stake = i ? Math.floor(balance * random(seed) * 0.9) : 10000;
+    const stake = i ? Math.floor(balance * random(seed) * 0.9) : 0;
     return {
       name: i
         ? pick(
@@ -316,7 +316,7 @@ export function distribute(s: State, pDraft: Pool, w: number[]) {
     s,
     miner(s) ?? null,
     (active(p) ? "Distributed " : "Completed ") + c.symbol,
-    units(released) + " to " + count + " miners",
+    units(released) + " to " + count + " stakers",
   );
 }
 export function sellRewards(sDraft: State, pDraft: Pool, i = 0, all = false) {
@@ -413,7 +413,7 @@ export function runPools(s: State) {
     const eligible = [...w.values()].filter((row) => row[0]).length;
     m.task = e.people[0].stake
       ? eligible
-        ? "Mining " + eligible + " pools"
+        ? "Distributing · " + eligible + " launches"
         : "Waiting for pools"
       : "Ready to stake";
     if (s.time >= e.next) {

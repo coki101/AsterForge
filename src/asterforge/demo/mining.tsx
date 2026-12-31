@@ -1,3 +1,4 @@
+import { ventureText as copy } from "../venture-text";
 import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { useState } from "react";
 import {
@@ -20,16 +21,13 @@ import {
   claim,
   fmt,
   units,
-  listing,
   findPool,
   reserve,
   stake,
   pending,
-  styles,
   sum,
   valuation,
   sellRewards,
-  score,
   miner,
 } from "./pools";
 import { project, money } from "./data";
@@ -94,104 +92,6 @@ export function Pairs({ rows }: { rows: (string | number)[][] }) {
 }
 export const rewardValue = (s: State) =>
   sum(s.economy.pools.map((p) => valuation(s, p, pending(p))));
-function Board({ s, map }: { s: State; map: Map<number, number[]> }) {
-  const [sort, set] = useState("Top Miners"),
-    [query, search] = useState(""),
-    [page, move] = useState(0),
-    e = s.economy;
-  const rows = e.people
-    .map((u, i) => ({
-      u,
-      i,
-      earned: sum(e.pools.map((p) => valuation(s, p, p.earned[i]))),
-      pools: [...map.values()].filter((w) => w[i]).length,
-    }))
-    .sort((a, b) =>
-      sort === "Top Earners"
-        ? b.earned - a.earned
-        : sort === "Recent Stakers"
-          ? b.u.changed - a.u.changed
-          : b.u.stake - a.u.stake,
-    );
-  const total = sum(rows.map((r) => r.u.stake)),
-    rank = rows.findIndex((r) => !r.i) + 1,
-    filtered = rows.filter(
-      (r) =>
-        r.u.name.toLowerCase().includes(query.toLowerCase()) &&
-        (sort !== "My Position" || !r.i),
-    );
-  return (
-    <section className="df-panel df-eco-box">
-      <h3>
-        {miningLabels.minersLeaderboard}
-        {rank}
-        {miningLabels.you}
-      </h3>
-      <Tabs
-        values={["Top Miners", "Recent Stakers", "Top Earners", "My Position"]}
-        value={sort}
-        set={(v) => {
-          set(v);
-          move(0);
-          search("");
-        }}
-      />
-      <input
-        type="search"
-        placeholder={miningLabels.searchSimulatedMiners}
-        value={query}
-        onChange={(ev) => {
-          search(ev.target.value);
-          move(0);
-        }}
-      />
-      <div className="df-eco-table">
-        {filtered.slice(page * 8, page * 8 + 8).map((r) => (
-          <div key={r.i}>
-            <b>#{rows.indexOf(r) + 1}</b>
-            <span className={"df-eco-avatar df-eco-hue" + (r.i % 6)}>
-              {r.u.name[0]}
-            </span>
-            <span>
-              {r.u.name}
-              <small>
-                {styles[r.u.profile]} ·{" "}
-                {r.u.stake ? miningLabels.active : miningLabels.idle}
-              </small>
-            </span>
-            <span>
-              {fmt(r.u.stake)}
-              <small>
-                {miningLabels.staked}
-                {pct(r.u.stake, total)}
-              </small>
-            </span>
-            <span>
-              {r.pools}
-              {miningLabels.pools}
-            </span>
-            <span>
-              {money(r.earned)}
-              <small>{miningLabels.estEarned}</small>
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="df-eco-flex">
-        <button disabled={!page} onClick={() => move(page - 1)}>
-          {miningLabels.previous}
-        </button>
-        {page + 1} / {Math.max(1, Math.ceil(filtered.length / 8))}
-        <button
-          disabled={8 * (page + 1) >= filtered.length}
-          onClick={() => move(page + 1)}
-        >
-          {miningLabels.next}
-        </button>
-      </div>
-    </section>
-  );
-}
 export function Portfolio({ s, a }: { s: State; a?: Agent }) {
   const e = s.economy,
     [policy, set] = useState<string>(e.policy),
@@ -297,9 +197,7 @@ export function Portfolio({ s, a }: { s: State; a?: Agent }) {
           </div>
         ))}
       {!e.pools.some((p) => p.claimed[0]) && (
-        <Link to="/app/launchpool?view=testnet">
-          {miningLabels.claimTokensInMiningCenter}
-        </Link>
+        <Link to="/app/staking">{miningLabels.claimTokensInMiningCenter}</Link>
       )}
     </section>
   );
@@ -307,7 +205,7 @@ export function Portfolio({ s, a }: { s: State; a?: Agent }) {
 export function Mining({ s, a }: Props) {
   const [mode, set] = useState("Stake"),
     [amount, enter] = useState(""),
-    [tab, show] = useState("Active pools"),
+    [busy, wait] = useState(false),
     [message, tell] = useState("");
   const e = s.economy,
     u = e.people[0],
@@ -318,6 +216,8 @@ export function Mining({ s, a }: Props) {
     delta = (mode === "Stake" ? 1 : -1) * Number(amount),
     ready = e.pools.filter((p) => available(s, p));
   function redeem(p?: Pool) {
+    if (busy) return;
+    wait(true);
     void change((xDraft) => {
       const x = xDraft;
       if (p) claim(x, findPool(x, p.id));
@@ -325,51 +225,41 @@ export function Mining({ s, a }: Props) {
         for (const item of x.economy.pools)
           if (available(x, item)) claim(x, item);
     }).then((ok) => {
-      if (ok) tell("Claimed · View your reward portfolio in Trading Terminal");
+      wait(false);
+      if (ok) tell("Rewards claimed · View in Portfolio");
     });
   }
   return (
     <div className="df-eco-economy" data-role="Mining">
-      {e.migrated && (
-        <p>{miningLabels.upgradedFromEquipmentMiningPreviousCash}</p>
-      )}
       <div className="df-eco-banner df-panel">
-        <Portrait avatar={a.avatar} />
+        <Portrait avatar="HELIOS" />
         <div>
-          <h3>
-            {a.name}
-            {miningLabels.miningStaking}
-          </h3>
-          <p>
-            {miningLabels.stake}
-            {project.ticker}
-            {miningLabels.onceShare10OfEachLaunchClaimTheNewToken}
-          </p>
+          <h3>{copy.heliosTitle}</h3>
+          <p>{copy.stakingHelp}</p>
         </div>
-        <b>
-          {live.length}
-          {miningLabels.activePools}
-        </b>
       </div>
-      <div className="df-eco-stats">
-        {[
-          [miningLabels.totalStakedAlt, fmt(total)],
-          [miningLabels.myStake, fmt(u.stake)],
-          [
-            miningLabels.pendingRewards,
-            money(rewardValue(s)) + miningLabels.est,
-          ],
-          [miningLabels.activeStakers, e.people.filter((v) => v.stake).length],
-        ].map(([k, v]) => (
-          <div key={k} className="df-panel">
-            <small>{k}</small>
-            <strong>{v}</strong>
-          </div>
-        ))}
-      </div>
-      <div className="df-eco-layout">
+      {(s.paused || miner(s)?.status !== "Active") && (
+        <div className="df-panel df-eco-flex">
+          <span>{copy.rewardsPaused}</span>
+          <button
+            onClick={() =>
+              change((state) => {
+                state.paused = false;
+                const m = miner(state);
+                if (m) m.status = "Active";
+              })
+            }
+          >
+            {copy.resume}
+          </button>
+        </div>
+      )}
+      <div className="df-eco-layout af-stake">
         <section className="df-panel df-eco-box">
-          <h3>{miningLabels.stakeEarn}</h3>
+          <small>{miningLabels.myStake}</small>
+          <h2>
+            {fmt(u.stake)} {project.ticker}
+          </h2>
           <Tabs
             values={["Stake", "Unstake"]}
             value={mode}
@@ -401,23 +291,24 @@ export function Mining({ s, a }: Props) {
               </button>
             ))}
           </div>
-          <Pairs
-            rows={[
-              ["Est. network share", pct(u.stake + delta, total + delta)],
-              ["Eligible pools", [...map.values()].filter((w) => w[0]).length],
-            ]}
-          />
+          <small>
+            {copy.stakeShare} {pct(u.stake, total)} · {live.length}{" "}
+            {copy.launchCount}
+          </small>
           <button
             className="df-eco-cta"
             disabled={
+              busy ||
               !(
                 Number(amount) > 0 &&
                 Number(amount) <= max &&
                 Number.isInteger(delta)
               )
             }
-            onClick={() =>
-              change((x) => stake(x, delta)).then((ok) => {
+            onClick={() => {
+              wait(true);
+              void change((x) => stake(x, delta)).then((ok) => {
+                wait(false);
                 if (ok) {
                   enter("");
                   tell(
@@ -428,176 +319,90 @@ export function Mining({ s, a }: Props) {
                       project.ticker,
                   );
                 }
-              })
-            }
+              });
+            }}
           >
             {mode}
             {miningLabels.tokens}
           </button>
-          <label>
-            {miningLabels.miningStrategy}
-            <select
-              value={u.mode}
-              onChange={(ev) => {
-                const v = ev.target.value;
-                void change((xDraft) => {
-                  const x = xDraft;
-                  x.economy.miner = a.id;
-                  x.economy.people[0].mode = v as typeof u.mode;
-                  x.agents.find((t) => t.id === a.id)!.strategy = v;
-                  log(x, a, "Strategy", v);
-                });
-              }}
+
+          {u.mode !== modes[0] && (
+            <button
+              onClick={() =>
+                change((state) => {
+                  state.economy.people[0].mode = modes[0];
+                  state.economy.miner = a.id;
+                  const m = miner(state);
+                  if (m) m.strategy = modes[0];
+                })
+              }
             >
-              {modes.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-          </label>
-          <small>
-            {u.mode === modes[0]
-              ? miningLabels.equalSplitAcrossAllActivePools
-              : u.mode === modes[1]
-                ? miningLabels.selectPoolsBelowStakeIsSplitEquallyAcro
-                : miningLabels.topTwoByLiquidityVolumeAndPublicShareAd}{" "}
-            {miningLabels.managedBy}
-            {miner(s)?.name} · {miner(s)?.status}
-          </small>
-          <button disabled={!ready.length} onClick={() => redeem()}>
-            {miningLabels.claimAll}
-            {ready.length})
-          </button>
+              {copy.allLaunches}
+            </button>
+          )}
           {message && (
             <small role="status">
-              <PiCheckCircle />
-              {message}
+              <PiCheckCircle /> {message}
             </small>
           )}
-          <Link to="/app/trading?view=testnet">
-            {miningLabels.rewardPortfolio}
-          </Link>
+          <Link to="/app/treasury">{miningLabels.rewardPortfolio}</Link>
         </section>
-        <div className="df-eco-stack">
-          <Tabs
-            values={["Active pools", "All rewards", "Leaderboard"]}
-            value={tab}
-            set={show}
-          />
-          {tab === "Leaderboard" ? (
-            <Board s={s} map={map} />
-          ) : (
-            e.pools
-              .filter((p) => (tab === "Active pools" ? active(p) : p.opened))
-              .map((p) => {
-                const w = map.get(p.id) ?? [],
-                  c = p.c,
-                  selected = u.selected.includes(p.id);
-                return (
-                  <section key={p.id} className="df-panel df-eco-box">
-                    <div className="df-eco-flex">
-                      <Coin c={c} />
-                      <div>
-                        <h3>{c.name}</h3>
-                        <small>
-                          {c.symbol} · {c.category}
-                        </small>
-                      </div>
-                      <strong>
-                        {active(p)
-                          ? duration(c.duration - p.elapsed)
-                          : miningLabels.completed}
-                      </strong>
-                    </div>
-                    <progress value={p.issued} max={reserve(p)} />
-                    <small>
-                      {pct(p.issued, reserve(p))}
-                      {miningLabels.distributed} {w.filter(Boolean).length}
-                      {miningLabels.miners} {pct(w[0] || 0, sum(w))}
-                      {miningLabels.yours}
-                    </small>
-                    <div className="df-eco-flex">
-                      <b>
-                        {units(available(s, p))} {c.symbol}
-                      </b>
-                      <button
-                        disabled={!available(s, p)}
-                        onClick={() => redeem(p)}
-                      >
-                        {miningLabels.claim}
-                      </button>
-                      {u.mode === modes[1] && active(p) && (
-                        <button
-                          aria-pressed={selected}
-                          onClick={() =>
-                            change((xDraft) => {
-                              const x = xDraft;
-                              const user = x.economy.people[0];
-                              user.selected = user.selected.includes(p.id)
-                                ? user.selected.filter((id) => id !== p.id)
-                                : [...user.selected, p.id];
-                            })
-                          }
-                        >
-                          {selected
-                            ? miningLabels.remove
-                            : miningLabels.selectPool}
-                        </button>
-                      )}
-                    </div>
-                    <details>
-                      <summary>{miningLabels.viewDetails}</summary>
-                      <Pairs
-                        rows={[
-                          ["Supply", fmt(c.supply)],
-                          ["Mining allocation · 10%", units(reserve(p))],
-                          ["Distributed", units(p.issued)],
-                          ["Remaining", units(reserve(p) - p.issued)],
-                          ["My stake", fmt(w[0] || 0)],
-                          ["Accruing", units(p.accrued[0])],
-                          ["Locked", units(pending(p) - available(s, p))],
-                          ["Claimed", units(p.claimed[0])],
-                          ["Release interval", c.frequency + "s"],
-                          ["Smart score", score(s, p).toFixed(1)],
-                          ["Market", listing(s, p).stage],
-                        ]}
-                      />
-                    </details>
-                  </section>
-                );
-              })
-          )}
-          {tab === "Active pools" && !live.length && (
-            <Link to="/app/launchpad">
-              {miningLabels.noActivePoolsCreateALaunch}
-            </Link>
-          )}
-        </div>
         <section className="df-panel df-eco-box">
-          <h3>{miningLabels.liveDistribution}</h3>
-          <small>{miningLabels.simulatedParticipantsUTC}</small>
-          {s.events
-            .filter(
-              (t) =>
-                t.role === "Mining" ||
-                (t.role === "Launchpad" && t.title.startsWith("Launched")),
+          <div className="df-eco-flex">
+            <h3>{copy.rewardTitle}</h3>
+            <button
+              className="df-eco-cta"
+              disabled={busy || !ready.length}
+              onClick={() => redeem()}
+            >
+              {copy.claimReady} ({ready.length})
+            </button>
+          </div>
+          <small>
+            {!u.stake
+              ? copy.noStake
+              : !live.length
+                ? copy.noLaunches
+                : copy.stakeStatus}
+          </small>
+          {e.pools
+            .filter((p) => active(p) || pending(p) || p.claimed[0])
+            .sort(
+              (l, r) =>
+                Number(!!available(s, r)) - Number(!!available(s, l)) ||
+                Number(active(r)) - Number(active(l)) ||
+                r.at - l.at,
             )
-            .slice(0, 12)
-            .map((t) => (
-              <div className="df-eco-event" key={t.id}>
-                <span
-                  className={
-                    "df-eco-avatar df-eco-hue" + (t.title.charCodeAt(0) % 6)
-                  }
-                >
-                  {t.title[0]}
-                </span>
-                <div>
-                  <b>{t.title}</b>
-                  <small>
-                    {t.detail} ·{" "}
-                    {new Date(t.at * 1000).toISOString().slice(11, 19)}
-                  </small>
+            .map((p) => (
+              <div className="af-reward" key={p.id}>
+                <div className="df-eco-flex">
+                  <Coin c={p.c} />
+                  <strong>{p.c.symbol}</strong>
+                  <b>{units(available(s, p))}</b>
+                  <button
+                    disabled={busy || !available(s, p)}
+                    onClick={() => redeem(p)}
+                  >
+                    {miningLabels.claim}
+                  </button>
                 </div>
+                <small>
+                  {copy.allocated} {fmt(map.get(p.id)?.[0] || 0)}{" "}
+                  {project.ticker} · {copy.settled} {units(p.claimed[0])}{" "}
+                  {p.c.symbol}
+                </small>
+                {pending(p) > available(s, p) && (
+                  <small>
+                    {copy.unlocks} {duration(p.opened + p.c.cliff - s.time)}
+                  </small>
+                )}
+                {active(p) && (
+                  <progress
+                    value={p.issued}
+                    max={reserve(p)}
+                    aria-label={copy.distributed}
+                  />
+                )}
               </div>
             ))}
         </section>

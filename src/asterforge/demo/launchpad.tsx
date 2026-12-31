@@ -62,7 +62,7 @@ function Distribution({ c }: { c: Config }) {
         rows={[
           "Public",
           "Liquidity",
-          "Mining · locked",
+          "Staking · locked",
           "Team",
           "Treasury",
         ].map((k, i) => [k, parts[i] + "%"])}
@@ -406,7 +406,7 @@ function Wizard({
               rows={[
                 ["Launch", c.type],
                 ["Starts", c.delay ? duration(c.delay) : "Instant"],
-                ["Mining", duration(c.duration)],
+                ["Reward period", duration(c.duration)],
                 ["Rewards every", c.frequency + "s"],
                 ["Claim cliff", duration(c.cliff)],
                 ["Liquidity lock", duration(c.lock)],
@@ -706,7 +706,7 @@ export function Launches({ s, a }: Props) {
                   <Distribution c={c} />
                   <Pairs
                     rows={[
-                      ["Mining reserve", units(reserve(p))],
+                      ["Staking reserve", units(reserve(p))],
                       [
                         "Team unlock",
                         duration(

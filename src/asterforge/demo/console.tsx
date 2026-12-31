@@ -1,3 +1,4 @@
+import { Signals } from "./signals";
 import { ventureText } from "#/asterforge/venture-text";
 import { Command } from "../command";
 import { SentinelCard, Security, LaunchTrading } from "./sentinel";
@@ -876,36 +877,44 @@ function Section({
   if (paths.includes(page))
     return agent ? (
       <>
-        <div className="df-tools">
-          {choice(
-            copyPhase.agent,
-            list.map((a) => a.name),
-            agent.name,
-            (v) =>
-              setParams({
-                view: ventureText.testnet,
-                agent: String(list.find((x) => x.name === v)!.id),
-              }),
-          )}
-          <span>
-            {agent.task} ·{" "}
-            {agent.role === "Mining"
-              ? fmt(s.economy.people[0].balance) + " " + project.ticker
-              : money(agent.cash)}
-            {copyPhase.available}
-          </span>
-          <button onClick={() => edit(agent)}>{copyPhase.configure}</button>
-          <button onClick={() => toggle(agent.id)}>
-            {agent.status === "Active"
-              ? copyPhase.pauseAlt
-              : copyPhase.resumeAlt}
-          </button>
-        </div>
+        {page === "launchpad" && <h2>{ventureText.launchTitle}</h2>}
+        {page === "trading" && <Signals s={s} />}
+        <details className="af-controls">
+          <summary>{ventureText.agentControls}</summary>
+          <div className="df-tools">
+            {choice(
+              copyPhase.agent,
+              list.map((a) => a.name),
+              agent.name,
+              (v) =>
+                setParams({
+                  view: ventureText.testnet,
+                  agent: String(list.find((x) => x.name === v)!.id),
+                }),
+            )}
+            <span>
+              {agent.task} ·{" "}
+              {agent.role === "Mining"
+                ? fmt(s.economy.people[0].balance) + " " + project.ticker
+                : money(agent.cash)}
+              {copyPhase.available}
+            </span>
+            <button onClick={() => edit(agent)}>{copyPhase.configure}</button>
+            <button onClick={() => toggle(agent.id)}>
+              {agent.status === "Active"
+                ? copyPhase.pauseAlt
+                : copyPhase.resumeAlt}
+            </button>
+          </div>
+        </details>
         {page === "trading" ? (
           <>
-            <LaunchTrading a={agent} s={s} />
-            <Trading a={agent} s={s} />
-            <Portfolio s={s} a={agent} />
+            <details>
+              <summary>{ventureText.tradeDetails}</summary>
+              <LaunchTrading a={agent} s={s} />
+              <Trading a={agent} s={s} />
+              <Portfolio s={s} a={agent} />
+            </details>
           </>
         ) : page === "mining" ? (
           <Mining a={agent} s={s} />
@@ -1031,29 +1040,12 @@ export function Testnet({
   const main = useRef<HTMLElement>(null);
   const location = useLocation();
   const params = new URLSearchParams(location.search);
+  const path = location.pathname.replace(/\/$/, "");
   const local =
     !advanced ||
-    !!location.state?.plan ||
-    !!location.state?.brief ||
-    location.hash === "#testnet" ||
-    params.get("view") === "testnet" ||
-    params.has("agent") ||
-    (page === "launchpad" &&
-      location.pathname.replace(/\/$/, "") === "/app/launchpad" &&
-      !params.has("view") &&
-      !params.has("q"));
-  const labels: Record<string, string[]> = {
-    launchpad: ["Launch explorer", "Testnet launches"],
-    trading: ["Markets", "Agent trading"],
-    mining: ["Launchpool", "Virtual staking"],
-    security: ["Token scanner", "Launch checks"],
-  };
-  function switchView(toLocal: boolean) {
-    const q = new URLSearchParams(location.search);
-    q.delete("agent");
-    q.set("view", toLocal ? "testnet" : "tools");
-    return location.pathname + "?" + q;
-  }
+    path === "/app/" + page ||
+    (page === "trading" && path.startsWith("/app/trading/")) ||
+    (page === "launchpad" && path === "/app/launchpad/advanced");
   useEffect(() => {
     main.current?.scrollTo?.(0, 0);
   }, [location.key]);
@@ -1072,7 +1064,7 @@ export function Testnet({
         <header>
           {header}
           <Badge />
-          {local && page !== "projects" && (
+          {local && ["home", "settings"].includes(page) && (
             <div className="df-clock">
               <button
                 onClick={() =>
@@ -1118,36 +1110,14 @@ export function Testnet({
             </div>
           )}
           {tools}
-          {local && page !== "home" && page !== "projects" && (
+          {local && page === "my-agents" && (
             <button className="df-primary" onClick={() => edit(undefined)}>
               <Plus />
               {copyPhase.createAgent}
             </button>
           )}
         </header>
-        {advanced && (
-          <nav className="af-views" aria-label={ventureText.workspace}>
-            {[false, true].map((value) => (
-              <Link
-                key={String(value)}
-                aria-current={local === value ? "page" : undefined}
-                to={switchView(value)}
-              >
-                {labels[page][Number(value)]}
-              </Link>
-            ))}
-            {page === "launchpad" && (
-              <Link className="af-advanced" to="/app/launchpad/advanced">
-                {ventureText.advancedEditor}
-              </Link>
-            )}
-          </nav>
-        )}
-        {advanced && (
-          <div className="df-inner af-workspace" hidden={local}>
-            {advanced}
-          </div>
-        )}
+        {!local && <div className="df-inner af-workspace">{advanced}</div>}
         {local && (
           <Section
             key={

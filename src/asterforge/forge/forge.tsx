@@ -54,6 +54,7 @@ export default function Forge({
   enabled: boolean;
   configured: boolean;
 }) {
+  const [newId] = useState(() => randomUUID());
   const user = useSession(),
     path = useParams()["*"]?.split("/")[0] || "",
     [q] = useSearchParams(),
@@ -81,9 +82,29 @@ export default function Forge({
       <div className="fg-intro">
         <Link to={base}>{ventureText.prometheusTheForge}</Link>
         <h2>{mode ? modes[mode] : ventureText.fromAnIdeaToAWorkingProduct}</h2>
-        <p>{ventureText.researchOpportunitiesValidateDemandBuildTe}</p>
+        {!mode && !project ? (
+          <div className="fg-row">
+            <Link
+              className="af-primary"
+              to={
+                user ? "/app/forge/create" : "/app/forge/create?draft=" + newId
+              }
+            >
+              {ventureText.startBuilding}
+            </Link>
+            <Link to="/app/projects">{ventureText.projects}</Link>
+            <Link to="/app/launchpad?create=1">{ventureText.createToken}</Link>
+          </div>
+        ) : (
+          <p>{ventureText.researchOpportunitiesValidateDemandBuildTe}</p>
+        )}
       </div>
-      {!project && !mode && <Modes />}
+      {!project && !mode && (
+        <details>
+          <summary>{ventureText.moreTools}</summary>
+          <Modes />
+        </details>
+      )}
       {!user && !project ? (
         mode ? (
           <PublicBrief mode={mode} />
@@ -666,7 +687,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
       display(current.current);
       show(
         params.get("tab") === "studio"
-          ? "Studio"
+          ? "Build"
           : v.draft.mode === "create"
             ? "Idea"
             : "Research",
@@ -779,7 +800,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
       else if (path === "copy")
         report("Selection saved to the target project.");
       else if (path === "handoff")
-        report("Manifest delivered to Studio. No code has been executed.");
+        report("Project brief is ready. No code has been executed.");
       else if (path === "weekly") report("Entered this week’s ballot.");
       await reload();
       return v;
@@ -1107,7 +1128,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
           ))}
         </section>
       )}
-      {tab === "Studio" && (
+      {tab === "Build" && (
         <section>
           <h3>{ventureText.developmentHandoff}</h3>
           <p>{ventureText.convertTheDraftToAProjectThenPrepareItsVer}</p>
@@ -1119,34 +1140,12 @@ function Work({ project, owner }: { project: string; owner: string }) {
           </button>
           {data.handoff && (
             <>
-              <pre>{JSON.stringify(data.handoff.manifest, null, 2)}</pre>
-              <button
-                disabled={busy}
-                onClick={async () => {
-                  wait(true);
-                  try {
-                    await flush();
-                    await write("dev/open", { project });
-                    await write("dev/generate", {
-                      project,
-                      revision: 1,
-                      initial: true,
-                    });
-                    go("/app/studio/" + project);
-                  } catch (e: any) {
-                    report(e.message);
-                  } finally {
-                    wait(false);
-                  }
-                }}
-              >
-                {ventureText.startBuilding}
-              </button>
+              <details>
+                <summary>{ventureText.projectBrief}</summary>
+                <pre>{JSON.stringify(data.handoff.manifest, null, 2)}</pre>
+              </details>
               <Link to={"/app/launchpad/create?project=" + project}>
                 {ventureText.launchWithGenesis}
-              </Link>
-              <Link to={"/app/studio/" + project}>
-                {ventureText.openWorkspace}
               </Link>
             </>
           )}
@@ -1159,11 +1158,8 @@ function Work({ project, owner }: { project: string; owner: string }) {
               <h3>{ventureText.developmentStudio}</h3>
               {data.developmentHistory.map((v: any) => (
                 <article key={v.revision}>
-                  <Link to={"/app/studio/" + project + "?tab=History"}>
-                    {ventureText.v}
-                    {v.revision} · {v.label}
-                  </Link>{" "}
-                  · {date(v.created)}
+                  {ventureText.v}
+                  {v.revision} · {v.label} · {date(v.created)}
                 </article>
               ))}
             </>
