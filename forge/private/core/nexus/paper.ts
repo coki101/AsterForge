@@ -15,7 +15,34 @@ export function reset(s: any) {
   });
 }
 export function exitReason(p: any, m: any, r: any) {
-  if (!p) return null;
+  if (
+    !p ||
+    p.pool !== m.poolAddress ||
+    !(
+      m.timestamp > p.at &&
+      m.timestamp > (p.atLastSale || 0) &&
+      m.timestamp >= p.markAt &&
+      m.timestamp <= Date.now() &&
+      Date.now() - m.timestamp <= r.age * 1000 &&
+      +m.priceUsd > 0 &&
+      Number.isFinite(+m.priceUsd)
+    )
+  )
+    return null;
+  const price = +m.priceUsd;
+  p.mark = price;
+  p.markAt = m.timestamp;
+  p.high = Math.max(p.high ?? p.price, price);
+  if (r.trailingPct > 0)
+    p.stop = Math.max(p.stop, p.high * (1 - r.trailingPct / 100));
+  if (
+    r.breakEvenTriggerPct > 0 &&
+    p.high >= p.price * (1 + r.breakEvenTriggerPct / 100)
+  ) {
+    const net = 1 - (r.impactBps + r.slippageBps + r.feeBps) / 10000;
+    const floor = p.cost / (p.qty * net);
+    if (price >= floor) p.stop = Math.max(p.stop, floor);
+  }
   if (+m.priceUsd <= p.stop) return "Stop loss";
   if (+m.priceUsd >= p.target) return "Take profit";
   if (m.timestamp - p.at >= r.duration * 60000) return "Time limit";
@@ -53,7 +80,13 @@ export function fill(
   const reject = (error: string) => ({ ...common, status: "REJECTED", error });
   if (
     s.cash == null ||
-    !price ||
+    !Number.isFinite(price) ||
+    price <= 0 ||
+    !Number.isFinite(m.timestamp) ||
+    !Number.isFinite(+m.liquidityUsd) ||
+    !Number.isFinite(fraction) ||
+    fraction <= 0 ||
+    fraction > 1 ||
     !(m.liquidityUsd > 0) ||
     at - m.timestamp > r.age * 1000 ||
     at < m.timestamp
@@ -72,7 +105,12 @@ export function fill(
       !(price > signal.stop && price < signal.target)
     )
       return reject("Need an active setup and a subsequent mark in range");
-  } else if (!p || p.pool !== pool || p.at >= m.timestamp)
+  } else if (
+    !p ||
+    p.pool !== pool ||
+    Math.max(p.at, p.atLastSale || 0) >= m.timestamp ||
+    p.markAt > m.timestamp
+  )
     return reject("Need a later price from the original pool");
   const usd = buy ? r.size : p.qty * fraction * price,
     impactBps = (20000 * usd) / m.liquidityUsd;

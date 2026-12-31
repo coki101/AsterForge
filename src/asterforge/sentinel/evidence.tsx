@@ -47,13 +47,17 @@ export function Ledger({
       }
     }
   }, [rows, next, count, first, state, address, storageKey]);
-  async function read(fast: boolean) {
+  async function read(fast: boolean, refresh = false) {
     wait(true);
     stop.current = false;
     msg("");
     try {
-      let before = fast ? first?.next : next;
-      for (let i = 0; i < (fast ? 10 : 1) && !stop.current; i++) {
+      let before = refresh ? "" : fast ? first?.next : next;
+      const incoming: any[] = [];
+      const known = new Set(
+        rows.filter((r) => !r.unavailable).map((r) => r.signature),
+      );
+      for (let i = 0; i < (fast || refresh ? 10 : 1) && !stop.current; i++) {
         const data = await api<any>(
           url +
             "?" +
@@ -65,7 +69,36 @@ export function Ledger({
           msg("Rate limited. Retry this page later.");
           break;
         }
-        if (fast) update(data);
+        if (refresh) {
+          const overlap = data.rows.some((r: any) => known.has(r.signature));
+          if (data.rows.some((r: any) => r.unavailable)) {
+            msg("Incomplete refresh. Saved history retained.");
+            break;
+          }
+          incoming.push(...data.rows);
+          if (overlap) {
+            const merged = Array.from(
+              new Map(
+                [
+                  ...incoming,
+                  ...rows.filter(
+                    (r) => !incoming.some((v) => v.signature === r.signature),
+                  ),
+                ].map((v) => [v.signature, v]),
+              ).values(),
+            );
+            set(merged);
+            inc(merged.length);
+            msg("Recent signatures reconciled.");
+            break;
+          }
+          if (!data.next || i === 9) {
+            msg(
+              "No overlap in the latest pages. Saved history retained to avoid a gap.",
+            );
+            break;
+          }
+        } else if (fast) update(data);
         else {
           set((x) =>
             Array.from(
@@ -74,6 +107,10 @@ export function Ledger({
               ).values(),
             ),
           );
+          if (data.rows.some((r: any) => r.unavailable)) {
+            msg("Missing transaction. Retry this page before continuing.");
+            break;
+          }
           inc((x) => x + data.count);
           cursor(data.next);
         }
@@ -94,6 +131,11 @@ export function Ledger({
         skips up to 10,000 signatures per pass to reach the oldest accessible
         records. Provider retention can omit earlier activity.
       </p>
+      {rows.length > 0 && (
+        <button disabled={busy} onClick={() => read(false, true)}>
+          Refresh recent signatures
+        </button>
+      )}
       <button disabled={busy || next === null} onClick={() => read(false)}>
         {next === null ? "End of RPC history" : "Read next page"}
       </button>

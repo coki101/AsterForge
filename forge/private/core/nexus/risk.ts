@@ -14,6 +14,8 @@ export const limits = z.object({
   feeBps: z.number().min(1).max(500).default(30),
   slippageBps: z.number().min(1).max(500).default(50),
   impactBps: z.number().min(1).max(500).default(100),
+  trailingPct: z.number().min(0).max(50).default(0),
+  breakEvenTriggerPct: z.number().min(0).max(500).default(0),
   stop: z.number().positive().max(50).default(4),
   target: z.number().positive().max(500).default(8),
   risk: z.number().positive().max(10).default(1),
@@ -65,7 +67,18 @@ export function blocked(a: any, mint: string, now = Date.now()) {
 export function entryRisk(s: any, m: any, a: any, now = Date.now()) {
   const r = s.limits,
     p: any[] = Object.values(s.positions || {}),
-    cost = p.reduce((n, x) => n + x.cost, 0);
+    marked = p.reduce((n, x) => n + x.qty * x.mark, 0),
+    equity = s.cash + marked;
+  if (
+    !Number.isFinite(equity) ||
+    equity <= 0 ||
+    p.some(
+      (x) => !(x.mark > 0 && x.markAt <= now && now - x.markAt <= r.age * 1000),
+    )
+  )
+    return "Missing or stale portfolio valuation";
+  const base = Math.min(r.capital, equity);
+  s.peak = Math.max(s.peak, equity);
   const veto = blocked(a, m.mint, now);
   if (veto) return veto;
   if (s.halted) return "Emergency stop";
@@ -86,9 +99,9 @@ export function entryRisk(s: any, m: any, a: any, now = Date.now()) {
   )
     return "Position or cooldown limit";
   if (
-    cost + r.size > (r.capital * r.exposure) / 100 ||
-    r.size > (r.capital * r.perToken) / 100 ||
-    r.size * r.stop > r.capital * r.risk ||
+    marked + r.size > (base * r.exposure) / 100 ||
+    r.size > (base * r.perToken) / 100 ||
+    r.size * r.stop > base * r.risk ||
     r.size > s.cash
   )
     return "Exposure or risk limit";
@@ -96,7 +109,7 @@ export function entryRisk(s: any, m: any, a: any, now = Date.now()) {
     s.losses >= r.losses ||
     (s.day === new Date(now).toISOString().slice(0, 10) &&
       s.daily <= (-r.capital * r.daily) / 100) ||
-    s.cash + cost <= s.peak * (1 - r.drawdown / 100)
+    equity <= s.peak * (1 - r.drawdown / 100)
   )
     return "Loss limit";
   return null;

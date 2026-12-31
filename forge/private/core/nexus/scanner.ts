@@ -84,7 +84,7 @@ export async function privateTrading(
     return s;
   }
   if (kind === "signals" && method !== "GET") fail();
-  s.limits ??= limits.parse({});
+  s.limits = limits.parse(s.limits ?? {});
   if (kind === "alerts" && method === "POST") {
     s.alerts ??= [];
     if (action === "save") {
@@ -314,8 +314,6 @@ async function scan(db: Pool, { owner, state: s, revision }: any) {
     if (paperEnabled() && s.cash != null) {
       const p = s.positions[mint];
       if (p && m.poolAddress === p.pool) {
-        p.mark = +m.priceUsd;
-        p.markAt = m.timestamp;
         const why = exitReason(p, m, s.limits);
         if (why) orders.push(fill(s, m, a, null, why));
       } else if (

@@ -444,7 +444,9 @@ export default function Terminal() {
           ))}
           <small>
             USD capital and size · exposure, token, loss and risk limits in % ·
-            costs in bps · duration in minutes · age and cooldown in seconds
+            costs in bps · duration in minutes · age and cooldown in seconds.
+            Trailing and break-even use percentages. Zero disables each rule. A
+            raised stop never moves down. Gaps can produce a loss.
           </small>
           <button
             onClick={() =>
