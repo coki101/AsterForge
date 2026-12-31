@@ -21,7 +21,7 @@ const networks = {
   "mainnet-beta": "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
   devnet: "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
 };
-async function connect(cluster: unknown) {
+export async function connect(cluster: unknown) {
   const network = z.enum(["devnet", "mainnet-beta"]).parse(cluster);
   const c = new Connection(endpoint(network), {
     commitment: "finalized",
@@ -157,23 +157,8 @@ async function evidence(
   return t;
 }
 async function receiver(ctx: Context) {
-  const a = process.env.GENESIS_HELIOS_RESERVE_AUTHORITY,
-    program = process.env.GENESIS_HELIOS_PROGRAM_DEVNET;
-  if (ctx.network !== "devnet" || !a || !program)
-    fail(
-      409,
-      "HELIOS Devnet authority and program required. No financial action prepared.",
-    );
-  const authority = key(a),
-    owner = key(program);
-  const [p, r] = await ctx.c.getMultipleAccountsInfo([owner, authority]);
-  if (
-    !p?.executable ||
-    !r?.owner.equals(owner) ||
-    PublicKey.isOnCurve(authority.toBytes())
-  )
-    fail(409, "Unverified distribution authority");
-  return authority;
+  if(ctx.network!=="devnet") fail(409)
+  return (await import("../helios/rewards.ts")).authority(ctx.c)
 }
 async function build(
   ctx: Context,
@@ -274,7 +259,7 @@ export async function operation(
     });
     return { ...result, networkFeeLamports: fee.value, rentIncluded: false };
   }
-  if (op === "verify") {
+  if (op === "verify"||op==="recheck") {
     const a = row.chain;
     if (!a?.graduatedPool || !a.withdrawn || a.network !== "devnet")
       fail(409, "Refresh a migrated pool with a recorded withdrawal first");
@@ -323,6 +308,10 @@ export async function operation(
       );
     if (delta <= 0n || t.transaction.message.instructions.length !== 1)
       fail(409, "Isolated withdrawal balance required");
+    if(op==="recheck"){
+      if(account.amount<delta||delta!==BigInt(expected.allocations.helios))fail(409,"Balance mismatch")
+      return {delta:String(delta),slot:t.slot,blockTime:t.blockTime,vault:String(ata),mint:a.mint}
+    }
     if (
       (
         await c.query("select 1 from genesis_receipts where launch=$1", [

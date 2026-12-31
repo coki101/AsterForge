@@ -246,6 +246,8 @@ export function api(db: Pool | null, site: string) {
       if(/^(helios|launchpool|staking|rewards)(\/|$)/.test(path)&&path!=="staking/preferences"){
         if(!features().helios||env.FEATURE_LAUNCHPOOL==="false")fail(503)
         const h=await import("./helios/staking.ts")
+        const helios=await import("./helios/api.ts")
+        if(method==="GET"&&(/^(launchpool|helios\/reserves)(\/|$)/.test(path)||["helios/statistics","helios/leaderboard"].includes(path)))return send(await tx(db,c=>helios.catalogue(c,path,q)))
         if(method==="POST"&&path==="launchpool/calculator")return send(h.estimate(b))
         if(method==="GET"&&path==="staking/pool")return send(await h.overview())
         return send(await tx(db,async c=>{
@@ -253,7 +255,7 @@ export function api(db: Pool | null, site: string) {
           if(req.headers["x-aster-user"]&&req.headers["x-aster-user"]!==u.id)fail(401)
           limit("helios:"+u.id,40)
           if(path.startsWith("staking/"))return h.staking(c,u,path,method,b)
-          fail(404)
+          return helios.privateApi(c,u,path,method,b)
         }))
       }
       if(path.startsWith("launchpad/")&&!["launchpad/allocations","launchpad/liquidity"].includes(path)){

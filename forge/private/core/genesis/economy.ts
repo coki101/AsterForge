@@ -20,6 +20,7 @@ export const schema = z.object({
     .max(32)
     .refine((v) => Buffer.byteLength(v) <= 32),
   symbol: z.string().regex(/^[A-Z0-9]{0,10}$/),
+  sector:z.string().trim().max(60).optional(),
   description: z.string().max(1000).default(""),
   image: link,
   website: link,
