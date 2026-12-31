@@ -14,7 +14,7 @@
   font-size: 23px;
   letter-spacing: -0.025em;
 }
-.venture .right {
+.venture .af-right {
   margin-left: auto;
 }
 .venture .net {
@@ -154,7 +154,7 @@
 .venture .tag {
   color: #d3afff;
 }
-.venture .float {
+.venture .af-float {
   position: absolute;
   display: flex;
   gap: 14px;
@@ -166,12 +166,12 @@
   padding: 15px 20px;
   backdrop-filter: blur(16px);
 }
-.venture .float small {
+.venture .af-float small {
   display: block;
   margin-top: 3px;
   color: #d0ccdf;
 }
-.venture .float strong {
+.venture .af-float strong {
   font-size: 16px;
   letter-spacing: 0.03em;
 }
@@ -481,12 +481,12 @@
   inset: 50% 20% auto;
   border-top: 2px dashed #c69bff;
 }
-.venture .float {
+.venture .af-float {
   position: relative;
   min-width: 276px;
   justify-content: space-between;
 }
-.venture .float small {
+.venture .af-float small {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -499,7 +499,7 @@
 .venture .step:last-child {
   flex: 0 0 16%;
 }
-.venture :is(.flow, .activity, .panel) a.right,
+.venture :is(.flow, .activity, .panel) a.af-right,
 .venture .activity > a {
   color: #d2aeff;
 }
@@ -616,7 +616,7 @@
   overflow: auto;
 }
 .venture .map .ph,
-.venture .zoom {
+.venture .af-zoom {
   position: relative;
   z-index: 2;
 }
@@ -651,7 +651,7 @@
 .venture .node small {
   margin-top: 39px;
 }
-.venture .zoom {
+.venture .af-zoom {
   position: absolute;
   bottom: 16px;
   left: 20px;
@@ -730,12 +730,12 @@
     min-height: 40vw;
     height: calc(100dvh - 330px);
   }
-  .venture .float {
+  .venture .af-float {
     min-width: 0;
     padding: 12px;
     gap: 10px;
   }
-  .venture .float .photo {
+  .venture .af-float .photo {
     width: 44px;
     height: 44px;
   }
@@ -801,17 +801,17 @@
     left: 44%;
     right: 0;
   }
-  .venture .float > svg {
+  .venture .af-float > svg {
     display: none;
   }
-  .venture .float {
+  .venture .af-float {
     font-size: 13px;
   }
-  .venture .float small {
+  .venture .af-float small {
     font-size: 12px;
     max-width: 115px;
   }
-  .venture .float strong {
+  .venture .af-float strong {
     font-size: 13px;
   }
   .venture .intro .btn {
@@ -954,27 +954,27 @@
     margin-bottom: 7px;
     gap: 6px;
   }
-  .venture .float {
+  .venture .af-float {
     gap: 6px;
     padding: 8px;
     flex: 1;
     min-width: 0;
   }
-  .venture .float .photo {
+  .venture .af-float .photo {
     width: 30px;
     height: 30px;
   }
-  .venture .float strong {
+  .venture .af-float strong {
     font-size: 11px;
   }
-  .venture .float small {
+  .venture .af-float small {
     font-size: 11px;
     max-width: 24vw;
   }
   .venture .flow {
     padding: 16px;
   }
-  .venture .flow .right {
+  .venture .flow .af-right {
     margin: 0;
   }
   .venture .steps {
@@ -988,7 +988,7 @@
     font-size: 11px;
     max-width: 100%;
   }
-  .venture .ca .right {
+  .venture .ca .af-right {
     margin-left: 0;
   }
   .venture .ca {
@@ -1065,7 +1065,7 @@
     gap: 16px;
     padding: 10px 20px 24px;
   }
-  .venture .map:not(.expanded) :is(.wires, .zoom) {
+  .venture .map:not(.expanded) :is(.wires, .af-zoom) {
     display: none;
   }
   .df.af-shell .map:not(.expanded) .node {
@@ -1274,7 +1274,7 @@
   font-weight: 550;
   font-size: 13px;
 }
-.desk .handoff .right {
+.desk .handoff .af-right {
   border-left: 1px solid var(--l);
   padding-left: 6%;
   width: 48%;
@@ -1297,7 +1297,7 @@
     width: 52px;
     height: 52px;
   }
-  .desk .handoff .right {
+  .desk .handoff .af-right {
     width: auto;
     padding: 0;
     border: 0;
@@ -1327,7 +1327,7 @@
   .desk .handoff {
     flex-wrap: wrap;
   }
-  .desk .handoff .right {
+  .desk .handoff .af-right {
     flex: 1;
   }
   .df.af-shell .desk .toolbar button {
@@ -1453,4 +1453,39 @@
   .venture .deskgrid {
     height: auto;
   }
+}
+.venture {
+  --prometheus: #c89aff;
+  --genesis: #ffa459;
+  --sentinel: #78b8ff;
+  --nexus: #41e4be;
+  --helios: #ffd56e;
+}
+.venture .af-tone,
+.venture .trend {
+  color: var(--tone);
+}
+.venture .event em {
+  background: var(--tone);
+}
+.venture .brand path:first-child {
+  color: #d2a7ff;
+}
+.venture .brand path:last-child {
+  color: #a16ce7;
+}
+.venture .intro .sub {
+  margin-top: 16px;
+}
+.venture .network {
+  width: var(--scale);
+  height: var(--scale);
+}
+.venture .node {
+  left: var(--x);
+  top: var(--y);
+  opacity: var(--opacity);
+}
+.venture .stage {
+  width: var(--preview);
 }

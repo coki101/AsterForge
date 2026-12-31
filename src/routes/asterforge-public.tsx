@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { ventureText } from "#/asterforge/venture-text";
 import { useState } from "react";
 import { Link } from "react-router";
 import {
@@ -34,12 +36,13 @@ export default function Landing() {
   const { s, now } = useSimulation();
   const links = (
     <>
-      <button onClick={() => set("Platform")}>Platform</button>
+      <button onClick={() => set("Platform")}>{ventureText.platform}</button>
       <button onClick={() => set("Agents")}>
-        Agents <PiCaretDown size={14} />
+        {ventureText.agents}
+        <PiCaretDown size={14} />
       </button>
-      <Link to="/app/forge">The Forge</Link>
-      <a href={project.github + "/tree/main/docs"}>Docs</a>
+      <Link to="/app/forge">{ventureText.theForge}</Link>
+      <a href={project.github + "/tree/main/docs"}>{ventureText.docs}</a>
     </>
   );
   const running = !!now && !s.paused;
@@ -49,52 +52,60 @@ export default function Landing() {
       <header className="row">
         <Logo />
         <nav className="row">{links}</nav>
-        <button className="hamb" aria-label="Menu" onClick={() => set("Menu")}>
+        <button
+          className="hamb"
+          aria-label={ventureText.menu}
+          onClick={() => set("Menu")}
+        >
           <PiList size={23} />
         </button>
-        <div className="right net">
+        <div className="af-right net">
           <em />
-          Solana Testnet
+          {ventureText.solanaTestnet}
         </div>
         <Link className="btn" to="/app/home">
-          Open app <PiArrowUpRight />
+          {ventureText.openApp}
+          <PiArrowUpRight />
         </Link>
       </header>
       <div className="hero">
         <div className="art" />
         <div className="intro">
           <div className="row tiny tag">
-            <PiStack size={20} /> AUTONOMOUS VENTURE STUDIO
+            <PiStack size={20} />
+            {ventureText.textAutonomousVentureStudio}
           </div>
           <h1>
-            One idea.
+            {ventureText.oneIdea}
             <br />
-            Five agents.
+            {ventureText.fiveAgents}
             <br />
-            <span>One launch.</span>
+            <span>{ventureText.oneLaunch}</span>
           </h1>
-          <p>
-            Build your product, design a token and follow every decision your AI
-            team makes on Solana.
-          </p>
+          <p>{ventureText.buildYourProductDesignATokenAndFollowEvery}</p>
           <div className="row">
             <Link className="btn" to="/app/forge/create">
-              Start building <PiArrowRight />
+              {ventureText.startBuilding2}
+              <PiArrowRight />
             </Link>
             <Link className="btn dark" to="/app/home">
-              <PiPlayFill size={17} /> Watch agents
+              <PiPlayFill size={17} />
+              {ventureText.textWatchAgents}
             </Link>
           </div>
-          <div style={{ marginTop: 16 }} className="sub">
-            Free to explore · No wallet required
-          </div>
+          <div className="sub">{ventureText.freeToExploreNoWalletRequired}</div>
         </div>
         <div className="transfer">
           {team.slice(0, 2).map(([name, task, url, color], j) => (
-            <Link className="float" to={"/app/" + url} key={name}>
+            <Link className="af-float" to={"/app/" + url} key={name}>
               <Face id={j} />
               <div>
-                <strong style={{ color }}>{name}</strong>
+                <strong
+                  className="af-tone"
+                  style={{ "--tone": color } as CSSProperties}
+                >
+                  {name}
+                </strong>
                 <small>{j && now && latest ? latest.title : task}</small>
               </div>
               {j ? <PiCube /> : <PiLightbulb />}
@@ -107,22 +118,23 @@ export default function Landing() {
           <b className="pulse">
             <PiPulse size={30} />
           </b>
-          <h2>Testnet</h2>
-          <span className="sub">/ Agent workflow</span>
+          <h2>{ventureText.testnet3}</h2>
+          <span className="sub">{ventureText.textAgentWorkflow}</span>
           <span className="row live">
             {running ? (
               <>
                 <em />
-                Live
+                {ventureText.live}
               </>
             ) : now ? (
-              "Paused"
+              ventureText.paused
             ) : (
-              "Connecting"
+              ventureText.connecting2
             )}
           </span>
-          <Link className="right row" to="/app/home">
-            Open command center <PiArrowUpRight />
+          <Link className="af-right row" to="/app/home">
+            {ventureText.openCommandCenter}
+            <PiArrowUpRight />
           </Link>
         </div>
         <div className="steps">
@@ -130,7 +142,12 @@ export default function Landing() {
             <Link className="step row" key={name} to={"/app/" + url}>
               <Face id={j} size={61} />
               <div>
-                <b style={{ color }}>{name}</b>
+                <b
+                  className="af-tone"
+                  style={{ "--tone": color } as CSSProperties}
+                >
+                  {name}
+                </b>
                 <small>{task}</small>
               </div>
               {j < 4 && <span className="path" />}
@@ -140,10 +157,10 @@ export default function Landing() {
       </section>
       <div className="ca">
         <b>{project.ticker}</b>
-        <span>Contract address</span>
-        <code>{project.ca || "Pending"}</code>
+        <span>{ventureText.contractAddress}</span>
+        <code>{project.ca || ventureText.pending}</code>
         <button
-          aria-label="Copy CA"
+          aria-label={ventureText.copyCa}
           disabled={!project.ca}
           onClick={async () => {
             try {
@@ -157,23 +174,25 @@ export default function Landing() {
           {message === "Copied" ? <PiCheck /> : <PiCopy />}
           <span role="status">{message}</span>
         </button>
-        <button className="right" onClick={() => set("Token scanner")}>
-          <PiMagnifyingGlass /> Analyze
+        <button className="af-right" onClick={() => set("Token scanner")}>
+          <PiMagnifyingGlass />
+          {ventureText.textAnalyze}
         </button>
         {project.x && (
           <a href={project.x} aria-label="X">
             <PiXLogo />
           </a>
         )}
-        Solana Mainnet{" "}
+        {ventureText.solanaMainnet}{" "}
         {project.ca && (
           <>
             <a href={project.pump}>
               <b>
-                View token <PiArrowUpRight />
+                {ventureText.viewToken}
+                <PiArrowUpRight />
               </b>
             </a>
-            <a href={project.buy}>Buy</a>
+            <a href={project.buy}>{ventureText.buy}</a>
           </>
         )}
       </div>
@@ -192,14 +211,9 @@ export default function Landing() {
               <SentinelSearch />
             ) : (
               <>
-                <p>
-                  Start with one sentence. Plan with PROMETHEUS, review your
-                  token with GENESIS and check risks with SENTINEL. Explore
-                  virtual trading and staking with NEXUS and HELIOS. Testnet
-                  balances stay in this browser.
-                </p>
-                <Link to="/app/forge/create">Start building</Link>
-                <Link to="/app/launchpad">Explore launches</Link>
+                <p>{ventureText.startWithOneSentencePlanWithPrometheusRevi}</p>
+                <Link to="/app/forge/create">{ventureText.startBuilding3}</Link>
+                <Link to="/app/launchpad">{ventureText.exploreLaunches}</Link>
               </>
             )}
           </Modal>
@@ -228,17 +242,17 @@ function SentinelSearch() {
       }}
     >
       <label htmlFor="sentinel-search">
-        {error || "Analyze any Solana token."}
+        {error || ventureText.analyzeAnySolanaToken}
       </label>
       <input
         id="sentinel-search"
         name="address"
-        placeholder="Paste token address or URL"
+        placeholder={ventureText.pasteTokenAddressOrUrl}
         maxLength={512}
         required
         onChange={() => set("")}
       />
-      <button className="df-primary">Analyze</button>
+      <button className="df-primary">{ventureText.analyze}</button>
     </form>
   );
 }

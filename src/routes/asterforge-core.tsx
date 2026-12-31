@@ -1,14 +1,15 @@
+import { ventureText } from "#/asterforge/venture-text";
 import { Testnet } from "../asterforge/demo/console";
 const Mining = lazy(() => import("../asterforge/helios/mining"));
 const Launchpad = lazy(() => import("../asterforge/genesis/launchpad"));
 const Terminal = lazy(() => import("../asterforge/nexus/terminal"));
 const Security = lazy(() => import("../asterforge/sentinel/security"));
-import { lazy, Suspense } from "react";
+
 const Development = lazy(() => import("../asterforge/development/workbench"));
 const Forge = lazy(() => import("../asterforge/forge/forge"));
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useParams, Navigate } from "react-router";
-import { PiFire, PiShieldCheck, PiSidebar, PiChartLine } from "react-icons/pi";
+
 import {
   Bot,
   LayoutDashboard,
@@ -21,6 +22,10 @@ import {
 } from "#/asterforge/icons";
 import { Logo } from "../asterforge/team";
 import {
+  PiFire,
+  PiShieldCheck,
+  PiSidebar,
+  PiChartLine,
   PiFolderSimple,
   PiStack,
   PiBell,
@@ -131,7 +136,7 @@ export default function Console() {
       className="af-tool-link"
       to={routeFor(page) + (testnet ? "?view=core" : "")}
     >
-      {testnet ? advanced[page] : "Testnet"}
+      {testnet ? advanced[page] : ventureText.testnet3}
     </Link>
   );
   const navItems = nav
@@ -169,13 +174,19 @@ export default function Console() {
         <PiSidebar />
       </button>
       <Link to="/app/home" className="crumb">
-        Workspace
+        {ventureText.workspace}
       </Link>
       <span className="crumb"> / </span>
       <h1>
-        {page === "home" ? "Overview" : nav.find((n) => n[0] === page)?.[1]}
+        {page === "home"
+          ? ventureText.overview
+          : nav.find((n) => n[0] === page)?.[1]}
       </h1>
-      <Link className="alerts" aria-label="Activity" to="/app/activity">
+      <Link
+        className="alerts"
+        aria-label={ventureText.activity}
+        to="/app/activity"
+      >
         <PiBell />
       </Link>
     </>
@@ -196,7 +207,7 @@ export default function Console() {
           {navItems.at(-1)}
           <Link to="/" title={copyPhase.backToHome}>
             <Home />
-            <span>{user?.profile.displayName || "Home"}</span>
+            <span>{user?.profile.displayName || ventureText.home}</span>
           </Link>
         </footer>
       </aside>
@@ -237,7 +248,7 @@ export default function Console() {
           <header>
             {header}
             {tools}
-            <span>ASTER CORE</span>
+            <span>{ventureText.asterCore}</span>
             {system?.configured && <WalletButton />}
           </header>
           {page !== "admin" &&
@@ -248,7 +259,9 @@ export default function Console() {
             page !== "settings" &&
             page !== "activity" && (
               <section className="df-panel df-info">
-                <h3>{agent ? agent.toUpperCase() : "Agent directory"}</h3>
+                <h3>
+                  {agent ? agent.toUpperCase() : ventureText.agentDirectory}
+                </h3>
                 <div className="df-grid">
                   {ASTERFORGE_CONFIG.platform.agents.map((id) => {
                     const path = Object.keys(routes).find(
@@ -266,12 +279,12 @@ export default function Console() {
                           <small>{nav.find((n) => n[0] === path)?.[1]}</small>
                           <small>
                             {failed
-                              ? "Unavailable"
+                              ? ventureText.unavailable
                               : !system
-                                ? "Connecting…"
+                                ? ventureText.connecting
                                 : system.configured && system.features[id]
-                                  ? "Direct tools"
-                                  : "Not configured"}
+                                  ? ventureText.directTools
+                                  : ventureText.notConfigured}
                           </small>
                         </span>
                       </Link>
@@ -294,7 +307,7 @@ export default function Console() {
               />
               {user && (
                 <details>
-                  <summary>Private AI chat and history</summary>
+                  <summary>{ventureText.privateAiChatAndHistory}</summary>
                   <CorePanel page={page} initialAgent="prometheus" motion />
                 </details>
               )}
@@ -309,7 +322,7 @@ export default function Console() {
                 <Mining />
               </Suspense>
               <details>
-                <summary>HELIOS · Private agent tools</summary>
+                <summary>{ventureText.heliosPrivateAgentTools}</summary>
                 <CorePanel page={page} initialAgent={agent} motion={true} />
               </details>
             </>
@@ -319,7 +332,9 @@ export default function Console() {
                 <Launchpad />
               </Suspense>
               <details>
-                <summary>GENESIS AI · Agent history and DAMM v2 tools</summary>
+                <summary>
+                  {ventureText.genesisAiAgentHistoryAndDammV2Tools}
+                </summary>
                 <CorePanel page={page} initialAgent={agent} motion={true} />
               </details>
             </>
@@ -329,7 +344,7 @@ export default function Console() {
                 <Terminal />
               </Suspense>
               <details id="nexus-ai">
-                <summary>NEXUS AI · Private agent tools</summary>
+                <summary>{ventureText.nexusAiPrivateAgentTools}</summary>
                 <CorePanel page={page} initialAgent={agent} motion={true} />
               </details>
             </>
@@ -340,7 +355,7 @@ export default function Console() {
               </Suspense>
               {system?.configured && (
                 <details>
-                  <summary>Private agent tools</summary>
+                  <summary>{ventureText.privateAgentTools}</summary>
                   <CorePanel page={page} initialAgent={agent} motion={true} />
                 </details>
               )}
@@ -365,13 +380,13 @@ export default function Console() {
             />
           ) : (
             <section role="status" className="df-panel df-info">
-              <h3>Private workspace</h3>
+              <h3>{ventureText.privateWorkspace}</h3>
               <p>
                 {failed
-                  ? "ASTER CORE is unavailable."
+                  ? ventureText.asterCoreIsUnavailable
                   : system
-                    ? "Sign-in and saved activity require server configuration."
-                    : "Connecting to ASTER CORE…"}
+                    ? ventureText.signInAndSavedActivityRequireServerConfigu
+                    : ventureText.connectingToAsterCore}
               </p>
             </section>
           )}

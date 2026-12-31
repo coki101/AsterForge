@@ -1,3 +1,4 @@
+import { ventureText } from "#/asterforge/venture-text";
 import { randomUUID } from "#/utils/random-uuid";
 import { ProjectDesk } from "./project-desk";
 import { useEffect, useRef, useState } from "react";
@@ -62,9 +63,9 @@ export default function Forge({
     return (
       <div className="forge af-assistant">
         <div className="fg-row">
-          <Link to={base}>Open The Forge</Link>
-          <Link to="/app/projects">Projects</Link>
-          <Link to="/app/activity">Recent activity</Link>
+          <Link to={base}>{ventureText.openTheForge}</Link>
+          <Link to="/app/projects">{ventureText.projects}</Link>
+          <Link to="/app/activity">{ventureText.recentActivity}</Link>
         </div>
         <PublicBrief mode="create" assistant />
       </div>
@@ -78,12 +79,9 @@ export default function Forge({
   return (
     <div className="forge">
       <div className="fg-intro">
-        <Link to={base}>PROMETHEUS / THE FORGE</Link>
-        <h2>{mode ? modes[mode] : "From an idea to a working product."}</h2>
-        <p>
-          Research opportunities, validate demand, build technology and grow
-          your community with PROMETHEUS.
-        </p>
+        <Link to={base}>{ventureText.prometheusTheForge}</Link>
+        <h2>{mode ? modes[mode] : ventureText.fromAnIdeaToAWorkingProduct}</h2>
+        <p>{ventureText.researchOpportunitiesValidateDemandBuildTe}</p>
       </div>
       {!project && !mode && <Modes />}
       {!user && !project ? (
@@ -91,16 +89,16 @@ export default function Forge({
           <PublicBrief mode={mode} />
         ) : null
       ) : !enabled || !configured ? (
-        <p role="status">Waiting for the incubator service…</p>
+        <p role="status">{ventureText.waitingForTheIncubatorService}</p>
       ) : !user ? (
         <section>
-          <h3>Private by default</h3>
+          <h3>{ventureText.privateByDefault}</h3>
           <p>
-            Connect Phantom in the header and sign in to{" "}
+            {ventureText.connectPhantomInTheHeaderAndSignInTo}{" "}
             {mode
               ? modes[mode].toLowerCase()
-              : "explore projects and open your workspace"}
-            . Only your chosen title and summary are published.
+              : ventureText.exploreProjectsAndOpenYourWorkspace}
+            {ventureText.textOnlyYourChosenTitleAndSummaryArePublished}
           </p>
         </section>
       ) : !mode ? (
@@ -118,34 +116,36 @@ function briefInput(
   change: (patch: Fields) => void,
   keep: (key: keyof typeof brief) => void,
 ) {
-  return (key: string, label: string, guided = false) => (
-    <label
-      key={key}
-      onFocus={() => {
-        if (guided) keep(key as keyof typeof brief);
-      }}
-    >
-      {label}
-      {key === "sector" ? (
-        <select
-          value={f[key] || ""}
-          onChange={(e) => change({ [key]: e.target.value })}
-        >
-          <option value="">Not decided</option>
-          {sectors.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-      ) : (
-        <textarea
-          rows={2}
-          maxLength={key === "name" ? 120 : 4000}
-          value={f[key] || ""}
-          onChange={(e) => change({ [key]: e.target.value })}
-        />
-      )}
-    </label>
-  );
+  return function renderField(key: string, label: string, guided = false) {
+    return (
+      <label
+        key={key}
+        onFocus={() => {
+          if (guided) keep(key as keyof typeof brief);
+        }}
+      >
+        {label}
+        {key === "sector" ? (
+          <select
+            value={f[key] || ""}
+            onChange={(e) => change({ [key]: e.target.value })}
+          >
+            <option value="">{ventureText.notDecided}</option>
+            {sectors.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        ) : (
+          <textarea
+            rows={2}
+            maxLength={key === "name" ? 120 : 4000}
+            value={f[key] || ""}
+            onChange={(e) => change({ [key]: e.target.value })}
+          />
+        )}
+      </label>
+    );
+  };
 }
 
 function PublicBrief({
@@ -291,8 +291,10 @@ function PublicBrief({
     return (
       <>
         <nav>
-          <button onClick={() => openDesk(false)}>← My idea</button>
-          <Link to={base}>All tools</Link>
+          <button onClick={() => openDesk(false)}>
+            {ventureText.textMyIdea}
+          </button>
+          <Link to={base}>{ventureText.allTools}</Link>
         </nav>
         {research}
       </>
@@ -310,18 +312,19 @@ function PublicBrief({
       >
         {" "}
         <details>
-          <summary>Optional project details</summary>
+          <summary>{ventureText.optionalProjectDetails}</summary>
           <div className="fg-grid">
             {Object.entries(brief)
               .filter(([k]) => !["name", "idea"].includes(k))
               .map(([k, label]) => input(k, label))}
-            {input("advantage", "Competitive advantage")}
+            {input(ventureText.advantage, ventureText.competitiveAdvantage)}
           </div>
         </details>
         {sources.length > 0 && (
           <p>
-            {score.decision} · {score.support} demand signals · {score.against}{" "}
-            counterexamples
+            {score.decision} · {score.support}
+            {ventureText.textDemandSignals}
+            {score.against} {ventureText.counterexamples}
           </p>
         )}
       </ProjectDesk>
@@ -331,11 +334,11 @@ function PublicBrief({
       <div className="af-kicker">
         <PiLightbulb />
         {assistant
-          ? "PROMETHEUS · Venture builder"
-          : "THE FORGE · Build my idea"}
+          ? ventureText.prometheusVentureBuilder
+          : ventureText.theForgeBuildMyIdea}
       </div>
-      <h2>What would you like to build?</h2>
-      <p>Start with one sentence. You can add the details later.</p>
+      <h2>{ventureText.whatWouldYouLikeToBuild}</h2>
+      <p>{ventureText.startWithOneSentenceYouCanAddTheDetailsLat}</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -343,24 +346,26 @@ function PublicBrief({
         }}
       >
         <textarea
-          aria-label="Your idea"
+          aria-label={ventureText.yourIdea}
           rows={4}
           maxLength={2500}
           value={fields.idea || ""}
-          placeholder="A tool that alerts Solana traders when liquidity changes…"
+          placeholder={ventureText.aToolThatAlertsSolanaTradersWhenLiquidityC}
           onChange={(e) => change({ idea: e.target.value })}
         />
         <div className="fg-row">
           <button type="submit" className="primary" disabled={!idea}>
-            Continue <PiArrowUpRight />
+            {ventureText.continue}
+            <PiArrowUpRight />
           </button>
           <button type="button" onClick={() => openDesk(true)}>
-            Research first
+            {ventureText.researchFirst}
           </button>
         </div>
       </form>
       <small>
-        {unsaved ? "In memory only" : "Saved in this tab"} · Testnet
+        {unsaved ? ventureText.inMemoryOnly : ventureText.savedInThisTab}
+        {ventureText.textTestnet2}
       </small>
     </section>
   );
@@ -407,16 +412,16 @@ function Start({ mode }: { mode: Mode }) {
           />
         </label>
         <label>
-          Sector
+          {ventureText.sector}
           <select value={sector} onChange={(e) => choose(e.target.value)}>
-            <option value="">Not decided</option>
+            <option value="">{ventureText.notDecided}</option>
             {sectors.map((v) => (
               <option key={v}>{v}</option>
             ))}
           </select>
         </label>
         <button className="primary" disabled={busy || !idea.trim()}>
-          Create private draft
+          {ventureText.createPrivateDraft}
         </button>
         <span role="alert">{error}</span>
       </form>
@@ -487,10 +492,10 @@ function Hub() {
     <>
       <nav>
         {[
-          "My Projects",
-          "Drafts",
-          "Saved Opportunities",
-          "Recent Activity",
+          ventureText.myProjects,
+          ventureText.drafts,
+          ventureText.savedOpportunities,
+          ventureText.recentActivity2,
           ...Object.keys(filters),
         ].map((v) => (
           <button key={v} aria-pressed={view === v} onClick={() => choose(v)}>
@@ -505,28 +510,27 @@ function Hub() {
             type="search"
             value={term}
             onChange={(e) => find(e.target.value)}
-            placeholder="Search title or description"
+            placeholder={ventureText.searchTitleOrDescription}
           />
         )}
         {key === "ballot" && (
-          <p>
-            Current UTC week · ranked by votes cast since entry. Enter a
-            published project from its Publish tab.
-          </p>
+          <p>{ventureText.currentUtcWeekRankedByVotesCastSinceEntryE}</p>
         )}
         {key === "trending" && (
-          <p>
-            Community interactions over the last seven days. Popularity does not
-            establish commercial demand.
-          </p>
+          <p>{ventureText.communityInteractionsOverTheLastSevenDaysP}</p>
         )}
         {error && <p role="alert">{error}</p>}
         {!data ? (
-          <p>Loading workspace…</p>
+          <p>{ventureText.loadingWorkspace}</p>
         ) : !list.length ? (
           <p>
-            Nothing here yet. <Link to={base + "/create"}>Start a project</Link>{" "}
-            or <Link to={base + "/discover"}>discover opportunities</Link>.
+            {ventureText.nothingHereYet}
+            <Link to={base + "/create"}>{ventureText.startAProject}</Link>{" "}
+            {ventureText.or}
+            <Link to={base + "/discover"}>
+              {ventureText.discoverOpportunities}
+            </Link>
+            .
           </p>
         ) : (
           list.map((p, i) =>
@@ -534,18 +538,20 @@ function Hub() {
               <article key={p.project}>
                 <h4>{p.title}</h4>
                 <small>
-                  {date(p.published)} · {p.followers} followers · {p.votes}{" "}
-                  votes {p.weekly && " · " + p.ballot + " weekly votes"}
+                  {date(p.published)} · {p.followers}
+                  {ventureText.textFollowers}
+                  {p.votes} {ventureText.votes}
+                  {p.weekly && " · " + p.ballot + ventureText.textWeeklyVotes}
                 </small>
                 <p>{p.summary}</p>
                 {!p.mine ? (
                   <div className="fg-row">
                     {[
-                      "vote",
-                      "follow",
-                      "waitlist",
-                      "collaborate",
-                      "comment",
+                      ventureText.vote,
+                      ventureText.follow,
+                      ventureText.waitlist,
+                      ventureText.collaborate,
+                      ventureText.comment,
                     ].map((kind) => {
                       const has = p.actions.includes(kind);
                       return (
@@ -570,7 +576,7 @@ function Hub() {
                             });
                           }}
                         >
-                          {has ? "Remove " : ""}
+                          {has ? ventureText.remove : ""}
                           {kind}
                         </button>
                       );
@@ -582,7 +588,7 @@ function Hub() {
                       act("start", { project: p.project, mode: "create" })
                     }
                   >
-                    Open project
+                    {ventureText.openProject}
                   </button>
                 )}
                 {p.comments.map((x: any) => (
@@ -599,7 +605,7 @@ function Hub() {
                           )
                         }
                       >
-                        Moderate
+                        {ventureText.moderate}
                       </button>
                     )}
                   </p>
@@ -609,7 +615,7 @@ function Hub() {
               <article key={p.id || i}>
                 <h4>{p.title || p.type}</h4>
                 <small>
-                  {p.stage || ""} {p.published ? "· Published" : ""}{" "}
+                  {p.stage || ""} {p.published ? ventureText.textPublished : ""}{" "}
                   {p.updated || p.created ? date(p.updated || p.created) : ""}
                 </small>
                 <button
@@ -621,7 +627,7 @@ function Hub() {
                     })
                   }
                 >
-                  Open
+                  {ventureText.open}
                 </button>
               </article>
             ),
@@ -783,7 +789,8 @@ function Work({ project, owner }: { project: string; owner: string }) {
       wait(false);
     }
   }
-  if (!data) return <p role="status">{note || "Opening private workspace…"}</p>;
+  if (!data)
+    return <p role="status">{note || ventureText.openingPrivateWorkspace}</p>;
   const { draft, history, sources, messages, runs } = data;
   const score = assessment(f, sources);
   const aiDraft = messages.find((m: any) => m.role === "assistant");
@@ -819,14 +826,16 @@ function Work({ project, owner }: { project: string; owner: string }) {
       <section>
         <div className="fg-row">
           <Link to={"/app/security/verification?project=" + project}>
-            Verify in SENTINEL ↗
+            {ventureText.verifyInSentinel}
           </Link>
-          <h3>{f.name || f.idea?.slice(0, 90) || "Untitled"}</h3>
+          <h3>{f.name || f.idea?.slice(0, 90) || ventureText.untitled}</h3>
           <small>
-            {draft.stage} · {state || "v" + draft.revision}
+            {draft.stage} · {state || ventureText.v + draft.revision}
           </small>
-          <button onClick={() => void flush().catch(() => {})}>Save</button>
-          {["paused", "project"].map((v) => (
+          <button onClick={() => void flush().catch(() => {})}>
+            {ventureText.save}
+          </button>
+          {[ventureText.paused2, ventureText.project].map((v) => (
             <button
               key={v}
               disabled={busy || draft.stage === v}
@@ -836,7 +845,9 @@ function Work({ project, owner }: { project: string; owner: string }) {
                 void flush().catch(() => {});
               }}
             >
-              {v === "paused" ? "Pause draft" : "Convert to project"}
+              {v === "paused"
+                ? ventureText.pauseDraft
+                : ventureText.convertToProject}
             </button>
           ))}
           {draft.stage === "paused" && (
@@ -846,19 +857,19 @@ function Work({ project, owner }: { project: string; owner: string }) {
                 change({});
               }}
             >
-              Resume
+              {ventureText.resume}
             </button>
           )}
         </div>
         <nav>
           {[
-            "Idea",
-            "Research",
-            "Validation",
-            "Documents",
-            "Publish",
-            "Studio",
-            "History",
+            ventureText.idea,
+            ventureText.research,
+            ventureText.validation,
+            ventureText.documents,
+            ventureText.publish,
+            ventureText.studio,
+            ventureText.history,
           ].map((t) => (
             <button aria-pressed={tab === t} key={t} onClick={() => show(t)}>
               {t}
@@ -874,9 +885,9 @@ function Work({ project, owner }: { project: string; owner: string }) {
               {r.status !== "FAILED" &&
                 [
                   ["PAUSED", "WAITING_FOR_PROVIDER"].includes(r.status)
-                    ? "resume"
-                    : "pause",
-                  "cancel",
+                    ? ventureText.resume2
+                    : ventureText.pause,
+                  ventureText.cancel,
                 ].map((a) => (
                   <button key={a} onClick={() => act("runs/" + r.id + "/" + a)}>
                     {a}
@@ -887,17 +898,17 @@ function Work({ project, owner }: { project: string; owner: string }) {
       </section>
       {tab !== "Idea" && tab !== "Documents" && aiDraft && (
         <details>
-          <summary>Latest PROMETHEUS draft · unverified</summary>
+          <summary>{ventureText.latestPrometheusDraftUnverified}</summary>
           <p>{aiDraft.content}</p>
         </details>
       )}
       {tab === "Idea" && (
         <section>
-          <h3>Idea interview</h3>
+          <h3>{ventureText.ideaInterview}</h3>
           <p>
             {first
               ? brief[first]
-              : "All fields covered. Review the assumptions before proceeding."}
+              : ventureText.allFieldsCoveredReviewTheAssumptionsBefore}
           </p>
           {first && (
             <button
@@ -907,17 +918,21 @@ function Work({ project, owner }: { project: string; owner: string }) {
                 keep(null);
               }}
             >
-              Continue with an explicit unknown
+              {ventureText.continueWithAnExplicitUnknown}
             </button>
           )}
           {first &&
-            input(first, "Answer or continue with a labeled assumption", true)}
+            input(
+              first,
+              ventureText.answerOrContinueWithALabeledAssumption,
+              true,
+            )}
           {first && (
             <button disabled={!f[first]?.trim()} onClick={() => keep(null)}>
-              Next question
+              {ventureText.nextQuestion}
             </button>
           )}
-          {input("assumptions", "Unverified assumptions")}
+          {input(ventureText.assumptions, ventureText.unverifiedAssumptions)}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -930,19 +945,20 @@ function Work({ project, owner }: { project: string; owner: string }) {
               name="question"
               required
               maxLength={1200}
-              placeholder="Ask PROMETHEUS to challenge your idea…"
+              placeholder={ventureText.askPrometheusToChallengeYourIdea}
             />
             <button className="primary" disabled={busy}>
-              Ask PROMETHEUS
+              {ventureText.askPrometheus}
             </button>
           </form>
           <small>
-            Generated drafts are hypotheses. Review claims against the sources.
+            {ventureText.generatedDraftsAreHypothesesReviewClaimsAg}
           </small>
           {messages.slice(0, 10).map((m: any) => (
             <article key={m.id}>
               <small>
-                {m.role === "user" ? "You" : "PROMETHEUS"} · {date(m.created)}
+                {m.role === "user" ? ventureText.you : "PROMETHEUS"} ·{" "}
+                {date(m.created)}
               </small>
               <p>{m.content}</p>
               {!m.attachment && (
@@ -959,22 +975,26 @@ function Work({ project, owner }: { project: string; owner: string }) {
                         keep(null);
                       }}
                     >
-                      Use for current answer
+                      {ventureText.useForCurrentAnswer}
                     </button>
                   )}
                   <button onClick={() => change({ solution: m.content })}>
-                    Use as editable solution
+                    {ventureText.useAsEditableSolution}
                   </button>
                 </>
               )}
             </article>
           ))}
-          <h3>Structured brief · {score.coverage}% complete</h3>
+          <h3>
+            {ventureText.structuredBrief}
+            {score.coverage}
+            {ventureText.textComplete}
+          </h3>
           <div className="fg-grid">
             {Object.entries(brief).map(([key, label]) => input(key, label))}
           </div>
           <label>
-            Attach documents or reference screenshots
+            {ventureText.attachDocumentsOrReferenceScreenshots}
             <input
               type="file"
               accept=".txt,.json,.pdf,.png,.jpg,.jpeg,.webp"
@@ -999,10 +1019,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
               {file.name}
             </button>
           ))}
-          <p>
-            Attachments are stored privately. Paste relevant extracts in
-            Research for analysis.
-          </p>
+          <p>{ventureText.attachmentsAreStoredPrivatelyPasteRelevant}</p>
         </section>
       )}
       {tab === "Research" && (
@@ -1012,32 +1029,30 @@ function Work({ project, owner }: { project: string; owner: string }) {
         <section>
           <h3>{score.decision}</h3>
           <p>
-            {score.confidence} · {score.support} demand signals ·{" "}
-            {score.against} counterexamples
+            {score.confidence} · {score.support}
+            {ventureText.textDemandSignals2} {score.against}
+            {ventureText.textCounterexamples}
           </p>
-          <p>
-            Support and counterexamples reflect your annotations. Stars,
-            followers, press and downloads are popularity signals only.
-          </p>
+          <p>{ventureText.supportAndCounterexamplesReflectYourAnnota}</p>
           <div className="fg-grid">
             {Object.entries({
-              advantage: "Defensible advantage · enter none to discard",
-              experiments: "Validation experiment and success threshold",
-              observations: "Customer observations and willingness to pay",
-              competitors: "Competitors, prices and limitations",
-              scope: "Selected features and exclusions",
-              risk: "Technical risks and mitigation",
-              cost: "Estimated cost and assumptions",
-              alternatives: "Cheaper alternatives and reuse",
+              advantage: ventureText.defensibleAdvantageEnterNoneToDiscard,
+              experiments: ventureText.validationExperimentAndSuccessThreshold,
+              observations: ventureText.customerObservationsAndWillingnessToPay,
+              competitors: ventureText.competitorsPricesAndLimitations,
+              scope: ventureText.selectedFeaturesAndExclusions,
+              risk: ventureText.technicalRisksAndMitigation,
+              cost: ventureText.estimatedCostAndAssumptions,
+              alternatives: ventureText.cheaperAlternativesAndReuse,
             }).map(([key, label]) => input(key, label))}
           </div>
           <button onClick={() => ask("assessment")}>
-            Challenge assumptions
+            {ventureText.challengeAssumptions}
           </button>
           <button onClick={() => ask("improvement")}>
-            Propose an improvement
+            {ventureText.proposeAnImprovement}
           </button>
-          <p>Review the response in Documents.</p>
+          <p>{ventureText.reviewTheResponseInDocuments}</p>
         </section>
       )}
       {tab === "Documents" && (
@@ -1045,12 +1060,12 @@ function Work({ project, owner }: { project: string; owner: string }) {
       )}
       {tab === "Publish" && (
         <section>
-          <h3>Public project page</h3>
-          <p>
-            Only your current title and the following summary are shared with
-            signed-in members. The full brief remains private.
-          </p>
-          {input("summary", "Public summary · up to 800 characters")}
+          <h3>{ventureText.publicProjectPage}</h3>
+          <p>{ventureText.onlyYourCurrentTitleAndTheFollowingSummary}</p>
+          {input(
+            ventureText.summary,
+            ventureText.publicSummaryUpTo800Characters,
+          )}
           <button
             disabled={
               busy ||
@@ -1060,12 +1075,14 @@ function Work({ project, owner }: { project: string; owner: string }) {
             }
             onClick={() => act("publish", { summary: f.summary })}
           >
-            {data.publication ? "Update publication" : "Publish project"}
+            {data.publication
+              ? ventureText.updatePublication
+              : ventureText.publishProject}
           </button>
           {data.publication && (
             <>
               <button onClick={() => act("weekly")}>
-                Enter Forge of the Week
+                {ventureText.enterForgeOfTheWeek}
               </button>
               <button
                 onClick={() => {
@@ -1077,12 +1094,12 @@ function Work({ project, owner }: { project: string; owner: string }) {
                     void act("publish", {}, "DELETE");
                 }}
               >
-                Unpublish
+                {ventureText.unpublish}
               </button>
             </>
           )}
-          <h4>Waitlist & collaboration requests</h4>
-          {!data.participants.length && <p>No requests yet.</p>}
+          <h4>{ventureText.waitlistCollaborationRequests}</h4>
+          {!data.participants.length && <p>{ventureText.noRequestsYet}</p>}
           {data.participants.map((p: any) => (
             <p key={p.member + p.kind}>
               {p.name || p.member} · {p.kind} · {p.content}
@@ -1092,16 +1109,13 @@ function Work({ project, owner }: { project: string; owner: string }) {
       )}
       {tab === "Studio" && (
         <section>
-          <h3>Development handoff</h3>
-          <p>
-            Convert the draft to a project, then prepare its versioned
-            specification for Studio. Remote builds require your approval.
-          </p>
+          <h3>{ventureText.developmentHandoff}</h3>
+          <p>{ventureText.convertTheDraftToAProjectThenPrepareItsVer}</p>
           <button
             disabled={busy || draft.stage !== "project"}
             onClick={() => act("handoff")}
           >
-            Transfer to Development Studio
+            {ventureText.transferToDevelopmentStudio}
           </button>
           {data.handoff && (
             <>
@@ -1126,12 +1140,14 @@ function Work({ project, owner }: { project: string; owner: string }) {
                   }
                 }}
               >
-                Start Building →
+                {ventureText.startBuilding}
               </button>
               <Link to={"/app/launchpad/create?project=" + project}>
-                Launch with GENESIS →
+                {ventureText.launchWithGenesis}
               </Link>
-              <Link to={"/app/studio/" + project}>Open workspace</Link>
+              <Link to={"/app/studio/" + project}>
+                {ventureText.openWorkspace}
+              </Link>
             </>
           )}
         </section>
@@ -1140,21 +1156,23 @@ function Work({ project, owner }: { project: string; owner: string }) {
         <section>
           {data.developmentHistory?.length > 0 && (
             <>
-              <h3>Development Studio</h3>
+              <h3>{ventureText.developmentStudio}</h3>
               {data.developmentHistory.map((v: any) => (
                 <article key={v.revision}>
                   <Link to={"/app/studio/" + project + "?tab=History"}>
-                    v{v.revision} · {v.label}
+                    {ventureText.v}
+                    {v.revision} · {v.label}
                   </Link>{" "}
                   · {date(v.created)}
                 </article>
               ))}
             </>
           )}
-          <h3>Revision history</h3>
+          <h3>{ventureText.revisionHistory}</h3>
           {history.map((h: any) => (
             <article key={h.revision}>
-              v{h.revision} · {date(h.created)} · {h.stage}{" "}
+              {ventureText.v}
+              {h.revision} · {date(h.created)} · {h.stage}{" "}
               <button
                 onClick={async () => {
                   try {
@@ -1171,7 +1189,7 @@ function Work({ project, owner }: { project: string; owner: string }) {
                   }
                 }}
               >
-                Restore as new revision
+                {ventureText.restoreAsNewRevision}
               </button>
             </article>
           ))}

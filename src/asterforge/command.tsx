@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+import { ventureText } from "#/asterforge/venture-text";
 import { randomUUID } from "#/utils/random-uuid";
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
@@ -90,9 +92,10 @@ export function Command({
   return (
     <div className="venture board">
       <div className="title row">
-        <h1>{projects ? "Projects" : "Command center"}</h1>
-        <Link className="right btn" to={"/app/forge/create?draft=" + next}>
-          <PiPlus /> New project
+        <h1>{projects ? ventureText.projects : ventureText.commandCenter}</h1>
+        <Link className="af-right btn" to={"/app/forge/create?draft=" + next}>
+          <PiPlus />
+          {ventureText.textNewProject}
         </Link>
       </div>
       {!projects && (
@@ -104,10 +107,10 @@ export function Command({
                   <Icon />
                   {
                     [
-                      "Active agents",
-                      "Active launches",
-                      "Recent events",
-                      "Scheduled",
+                      ventureText.activeAgents,
+                      ventureText.activeLaunches,
+                      ventureText.recentEvents,
+                      ventureText.scheduled,
                     ][j]
                   }
                 </div>
@@ -118,7 +121,9 @@ export function Command({
                 {history.length > 1 && (
                   <div
                     className="trend"
-                    style={{ color: team[[3, 0, 2, 1][j]][3] }}
+                    style={
+                      { "--tone": team[[3, 0, 2, 1][j]][3] } as CSSProperties
+                    }
                   >
                     <Spark values={history.map((v) => v[j])} />
                   </div>
@@ -129,31 +134,31 @@ export function Command({
           <div className="middle">
             <div className={"panel map" + (full ? " expanded" : "")}>
               <div className="ph row">
-                <h2>Agent workflow</h2>
+                <h2>{ventureText.agentWorkflow}</h2>
                 <select
-                  aria-label="Filter activity by agent"
+                  aria-label={ventureText.filterActivityByAgent}
                   value={filter}
                   onChange={(e) => choose(e.target.value)}
                 >
-                  <option value="">All agents</option>
+                  <option value="">{ventureText.allAgents}</option>
                   {team.map(([n, , , , role]) => (
                     <option key={role} value={role}>
                       {n}
                     </option>
                   ))}
                 </select>
-                <span className="right live row">
+                <span className="af-right live row">
                   {s.paused ? (
-                    "Paused"
+                    ventureText.paused
                   ) : (
                     <>
                       <em />
-                      Live
+                      {ventureText.live}
                     </>
                   )}
                 </span>
                 <button
-                  aria-label="Toggle fullscreen"
+                  aria-label={ventureText.toggleFullscreen}
                   onClick={() => expand(!full)}
                 >
                   {full ? <PiArrowsIn /> : <PiArrowsOut />}
@@ -163,7 +168,7 @@ export function Command({
               <div className="viewport">
                 <div
                   className="network"
-                  style={{ width: zoom * 100 + "%", height: zoom * 100 + "%" }}
+                  style={{ "--scale": zoom * 100 + "%" } as CSSProperties}
                 >
                   <svg
                     className="wires"
@@ -190,17 +195,17 @@ export function Command({
                     const label =
                       j === 0
                         ? idea
-                          ? "Brief saved"
+                          ? ventureText.briefSaved
                           : task
                         : s.paused
-                          ? "Paused"
+                          ? ventureText.paused
                           : j === 2
                             ? s.desk.enabled
-                              ? ev?.title || "Ready"
-                              : "Off"
+                              ? ev?.title || ventureText.ready
+                              : ventureText.off
                             : agent?.status === "Active"
                               ? agent.task
-                              : agent?.status || "Offline";
+                              : agent?.status || ventureText.offline;
                     return (
                       <Link
                         key={name}
@@ -209,24 +214,31 @@ export function Command({
                           !s.paused && ev?.id === s.events[0]?.id && !!ev
                         }
                         to={"/app/" + url}
-                        style={{
-                          left: positions[j][0] + "%",
-                          top: positions[j][1] + "%",
-                          opacity: filter && filter !== role ? 0.45 : 1,
-                        }}
+                        style={
+                          {
+                            "--x": positions[j][0] + "%",
+                            "--y": positions[j][1] + "%",
+                            "--opacity": filter && filter !== role ? 0.45 : 1,
+                          } as CSSProperties
+                        }
                         title={label}
                       >
                         <Face id={j} size={94} />
-                        <b style={{ color }}>{name}</b>
+                        <b
+                          className="af-tone"
+                          style={{ "--tone": color } as CSSProperties}
+                        >
+                          {name}
+                        </b>
                         <small>{label}</small>
                       </Link>
                     );
                   })}
                 </div>
               </div>
-              <div className="row zoom">
+              <div className="row af-zoom">
                 <button
-                  aria-label="Zoom out"
+                  aria-label={ventureText.zoomOut}
                   onClick={() => scale(Math.max(0.8, zoom - 0.2))}
                 >
                   <PiMinus />
@@ -235,7 +247,7 @@ export function Command({
                   {Math.round(zoom * 100)}%
                 </button>
                 <button
-                  aria-label="Zoom in"
+                  aria-label={ventureText.zoomIn}
                   onClick={() => scale(Math.min(2, zoom + 0.2))}
                 >
                   <PiPlus />
@@ -244,15 +256,18 @@ export function Command({
             </div>
             <div className="panel activity">
               <div className="ph row">
-                <h2>Live activity</h2>
+                <h2>{ventureText.liveActivity}</h2>
               </div>
               {events.slice(0, 5).map((e) => (
                 <button className="event" key={e.id} onClick={() => select(e)}>
                   <em
-                    style={{
-                      background:
-                        team.find((t) => t[4] === e.role)?.[3] || "#aaa",
-                    }}
+                    style={
+                      {
+                        "--tone":
+                          team.find((t) => t[4] === e.role)?.[3] ||
+                          "var(--muted)",
+                      } as CSSProperties
+                    }
                   />
                   <span>
                     <b>
@@ -260,12 +275,16 @@ export function Command({
                     </b>
                     <small>{e.detail || e.asset || e.role}</small>
                   </span>
-                  <small>{Math.floor((s.time - e.at) / 60) || "<1"}m</small>
+                  <small>
+                    {Math.floor((s.time - e.at) / 60) || "<1"}
+                    {ventureText.m}
+                  </small>
                 </button>
               ))}
-              {!events.length && <p>No events for this agent yet.</p>}
+              {!events.length && <p>{ventureText.noEventsForThisAgentYet}</p>}
               <Link to="/app/activity">
-                View all activity <PiCaretRight />
+                {ventureText.viewAllActivity}
+                <PiCaretRight />
               </Link>
             </div>
           </div>
@@ -273,12 +292,17 @@ export function Command({
       )}
       <div className="panel">
         <div className="ph row">
-          <h2>{projects ? "Testnet projects" : "Active projects"}</h2>
+          <h2>
+            {projects
+              ? ventureText.testnetProjects
+              : ventureText.activeProjects}
+          </h2>
           <Link
-            className="right"
+            className="af-right"
             to={projects ? "/app/forge" : "/app/projects"}
           >
-            {projects ? "Open The Forge" : "View projects"} <PiCaretRight />
+            {projects ? ventureText.openTheForge : ventureText.viewProjects}{" "}
+            <PiCaretRight />
           </Link>
         </div>
         {items.slice(0, projects ? undefined : 1).map((item) => (
@@ -289,8 +313,8 @@ export function Command({
               </b>
               {item.name}
             </span>
-            <span>Project brief</span>
-            <span>Local draft</span>
+            <span>{ventureText.projectBrief}</span>
+            <span>{ventureText.localDraft}</span>
             <span className="row">
               <Face id={0} size={33} /> PROMETHEUS
             </span>
@@ -318,12 +342,12 @@ export function Command({
               <span className="row">
                 <PiShieldCheck />
                 {p.graduated
-                  ? "Graduated"
+                  ? ventureText.graduated
                   : active(p)
-                    ? "Active"
+                    ? ventureText.active
                     : p.opened
-                      ? "Closed"
-                      : "Scheduled"}
+                      ? ventureText.closed
+                      : ventureText.scheduled}
               </span>
               <span>{p.c.type}</span>
               <span className="row">
@@ -335,17 +359,19 @@ export function Command({
         {!idea &&
           !pools.some((p) => projects || (active(p) && !p.graduated)) && (
             <div className="ph row">
-              No active launches. Create your first project above.
+              {ventureText.noActiveLaunchesCreateYourFirstProjectAbov}
             </div>
           )}
       </div>
       {selected && (
         <Modal title={selected.title} close={() => select(undefined)}>
           <p>
-            {selected.agent} · {selected.role} · Testnet #{selected.id}
+            {selected.agent} · {selected.role}
+            {ventureText.textTestnet}
+            {selected.id}
           </p>
           <p>{selected.detail}</p>
-          <Link to="/app/activity">Activity history</Link>
+          <Link to="/app/activity">{ventureText.activityHistory}</Link>
         </Modal>
       )}
     </div>

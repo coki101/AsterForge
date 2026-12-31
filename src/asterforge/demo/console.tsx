@@ -1,3 +1,4 @@
+import { ventureText } from "#/asterforge/venture-text";
 import { Command } from "../command";
 import { SentinelCard, Security, LaunchTrading } from "./sentinel";
 import { floating } from "./screening";
@@ -882,7 +883,7 @@ function Section({
             agent.name,
             (v) =>
               setParams({
-                view: "testnet",
+                view: ventureText.testnet,
                 agent: String(list.find((x) => x.name === v)!.id),
               }),
           )}
@@ -926,7 +927,7 @@ function Section({
       return (
         <>
           <Link className="df-primary" to="/app/prometheus">
-            PROMETHEUS · Venture builder
+            {ventureText.prometheusVentureBuilder}
           </Link>
           {search}
           <div className="df-grid">
@@ -990,8 +991,8 @@ function Section({
         <>
           <Command s={s} />
           <details className="af-more">
-            <summary>Market, balances and agent controls</summary>
-            <Link to="/app/home?view=core">Open ASTER CORE</Link>
+            <summary>{ventureText.marketBalancesAndAgentControls}</summary>
+            <Link to="/app/home?view=core">{ventureText.openAsterCore}</Link>
             <Metrics s={s} />
             <div className="df-main">
               <Market s={s} />
@@ -1125,7 +1126,7 @@ export function Testnet({
           )}
         </header>
         {advanced && (
-          <nav className="af-views" aria-label="Workspace">
+          <nav className="af-views" aria-label={ventureText.workspace}>
             {[false, true].map((value) => (
               <Link
                 key={String(value)}
@@ -1137,7 +1138,7 @@ export function Testnet({
             ))}
             {page === "launchpad" && (
               <Link className="af-advanced" to="/app/launchpad/advanced">
-                Advanced editor ↗
+                {ventureText.advancedEditor}
               </Link>
             )}
           </nav>

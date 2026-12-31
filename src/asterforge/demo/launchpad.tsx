@@ -1,3 +1,4 @@
+import { ventureText } from "#/asterforge/venture-text";
 import { Link, useLocation, useNavigate } from "react-router";
 import { PiShieldCheck } from "react-icons/pi";
 import { inspect } from "./screening";
@@ -189,20 +190,18 @@ function Wizard({
   if (step === -1)
     return (
       <div className="af-quick">
-        <p>
-          Choose a name and ticker. You can review the allocation before launch.
-        </p>
+        <p>{ventureText.chooseANameAndTickerYouCanReviewTheAllocat}</p>
         <label>
-          Token name
+          {ventureText.tokenName}
           <input
             maxLength={32}
-            placeholder="Project name"
+            placeholder={ventureText.projectName}
             value={c.name}
             onChange={(e) => write("name", e.target.value)}
           />
         </label>
         <label>
-          Ticker
+          {ventureText.ticker}
           <input
             maxLength={8}
             placeholder="TOKEN"
@@ -216,10 +215,10 @@ function Wizard({
           />
         </label>
         {c.symbol && !/^[A-Z]/.test(c.symbol) && (
-          <small>Start your ticker with a letter.</small>
+          <small>{ventureText.startYourTickerWithALetter}</small>
         )}
         <label>
-          Description · optional
+          {ventureText.descriptionOptional}
           <input
             maxLength={160}
             value={c.description}
@@ -227,17 +226,19 @@ function Wizard({
           />
         </label>
         <small>
-          Testnet · {fmt(c.supply)} tokens · 10% HELIOS ·{" "}
-          {money(c.liquidity * 100)} virtual liquidity
+          {ventureText.testnet2}
+          {fmt(c.supply)}
+          {ventureText.textTokens10Helios} {money(c.liquidity * 100)}
+          {ventureText.textVirtualLiquidity}
         </small>
         <div className="df-eco-flex">
-          <button onClick={() => go(0)}>Customize</button>
+          <button onClick={() => go(0)}>{ventureText.customize}</button>
           <button
             className="df-eco-cta"
             disabled={!c.name.trim() || !/^[A-Z][A-Z0-9]{0,7}$/.test(c.symbol)}
             onClick={() => go(3)}
           >
-            Review token →
+            {ventureText.reviewToken}
           </button>
         </div>
       </div>
@@ -430,7 +431,9 @@ function Wizard({
         <div className="df-eco-flex">
           <button onClick={exit}>{miningLabels.cancel}</button>
           {step === 3 && !stored && !review && (
-            <button onClick={() => go(-1)}>Edit name or ticker</button>
+            <button onClick={() => go(-1)}>
+              {ventureText.editNameOrTicker}
+            </button>
           )}
           <button onClick={() => save(true)}>{miningLabels.saveDraft}</button>
           {step > 0 && (
@@ -577,11 +580,14 @@ export function Launches({ s, a }: Props) {
       <Tabs values={sections} value={tab} set={select} />
       {requested && (
         <button onClick={() => navigate("/app/launchpad?view=testnet")}>
-          Show all launches
+          {ventureText.showAllLaunches}
         </button>
       )}
       {open && (
-        <Modal title={draft ? "Edit draft" : "Create token"} close={close}>
+        <Modal
+          title={draft ? ventureText.editDraft : ventureText.createToken}
+          close={close}
+        >
           <Wizard
             s={s}
             a={a}
