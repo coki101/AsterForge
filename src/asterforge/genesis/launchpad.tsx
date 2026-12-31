@@ -15,6 +15,7 @@ const root = "/app/launchpad",
     decimals: 6,
     team: 5,
     migration: 20,
+    rewardDays: 30, rewardCliff: 0,
     periods: 10,
     cliff: 90,
     target: 100,
@@ -441,6 +442,9 @@ function Workspace() {
                   {field("migration", "Migration %", "number")}
                   {field("team", "Team %", "number")}
                   {field("cliff", "Cliff in days", "number")}
+                  {field("rewardDays","HELIOS · Final unlock day (0 for immediate)", "number")}
+                  {field("rewardCliff","HELIOS · First unlock day (0 for linear)", "number")}
+                  <p>Days from the reserve receipt. Equal positive days release everything at the cliff. Otherwise the linear share accumulates during the wait.</p>
                   {field("periods", "30-day vesting periods", "number")}
                   <p>
                     HELIOS is fixed at 1,000 bps. The rest goes to the curve.

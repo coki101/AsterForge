@@ -158,12 +158,7 @@ const tools: Record<string, Tool[]> = {
   ],
   helios: [
     {
-      label: "Save pool preference",
-      path: "staking/preferences",
-      fields: ["pool", "enabled"],
-    },
-    {
-      label: "Pool preferences",
+      label: "Archived pool preferences",
       path: "staking/preferences",
       method: "GET",
       fields: [],
@@ -317,11 +312,6 @@ export function EnginePanel({
                   const [wallet, bps] = line.trim().split(/\s+/);
                   return { wallet, bps: Number(bps) };
                 });
-            if (tool.path === "staking/preferences" && !tool.method) {
-              data.pools = [data.pool];
-              data.enabled = data.enabled === "on";
-              delete data.pool;
-            }
             if (tool.path === "workspaces" && !tool.method) {
               if (
                 !confirm(

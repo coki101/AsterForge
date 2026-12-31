@@ -39,6 +39,7 @@ function Panel({ summary }: { summary: boolean }) {
     [out, output] = useState<any>(),
     [refresh, rerun] = useState(0),
     [days, period] = useState("all");
+  const [selected, choose] = useState<string[]>([]);
   const [prefs, edit] = useState<any>({}),
     [amount, write] = useState(""),
     [seconds, duration] = useState(""),
@@ -205,6 +206,10 @@ function Panel({ summary }: { summary: boolean }) {
                   </h3>
                   <p>
                     {x.sector || "Unclassified"} · {x.phase || "Not issued"}
+                  </p>
+                  <p>
+                    Unlock window · day {x.reward_cliff ?? 0} to{" "}
+                    {x.reward_days ?? 30} after receipt
                   </p>
                   <p>HELIOS target 10% · {x.reserve || "Not funded"}</p>
                   <p>
@@ -447,28 +452,74 @@ function Panel({ summary }: { summary: boolean }) {
             finalized on-chain records before preparing a claim.
           </p>
           {!rewards.length && <p>No allocations found.</p>}
+          {!!rewards.length && (
+            <button
+              onClick={() =>
+                choose(
+                  rewards
+                    .filter((x: any) => Number(x.verified?.claimable) > 0)
+                    .map((x: any) => x.launch),
+                )
+              }
+            >
+              Select all last observed available
+            </button>
+          )}
           {rewards.map((x: any) => (
             <section key={x.launch}>
               <small>
                 {x.network} · {x.policy}
               </small>
               <h3>{x.mint}</h3>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={selected.includes(x.launch)}
+                  onChange={(e) =>
+                    choose(
+                      e.target.checked
+                        ? [...selected, x.launch]
+                        : selected.filter((id) => id !== x.launch),
+                    )
+                  }
+                />{" "}
+                Include in batch
+              </label>
+              <Link to={root + "/" + x.launch}>View distribution</Link>
+              <a
+                href={
+                  "https://solscan.io/tx/" + x.signature + "?cluster=devnet"
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                Reserve on Solscan
+              </a>
+              <p>
+                Unlocked {x.verified?.unlocked ?? "—"} · Locked{" "}
+                {x.verified?.locked ?? "—"}
+              </p>
               <p>
                 Allocation {x.share.raw} · Claimed {x.verified?.claimed ?? "—"}{" "}
                 · Last observed available {x.verified?.claimable ?? "—"}
               </p>
               <p>
-                Linear vesting · {date(x.start)} → {date(x.finish)}
+                {x.mode || "Linear"} · First unlock {date(x.cliff ?? x.start)} →{" "}
+                {date(x.finish)}
               </p>
               <progress
                 max={100}
                 value={Math.min(
                   100,
-                  Math.max(
-                    0,
-                    (100 * (Date.now() / 1000 - x.start)) /
-                      (x.finish - x.start),
-                  ),
+                  Date.now() / 1000 < Number(x.cliff ?? x.start)
+                    ? 0
+                    : x.start === x.finish
+                      ? 100
+                      : Math.max(
+                          0,
+                          (100 * (Date.now() / 1000 - x.start)) /
+                            (x.finish - x.start),
+                        ),
                 )}
               />
               <details>
@@ -484,13 +535,16 @@ function Panel({ summary }: { summary: boolean }) {
               )}
             </section>
           ))}
-          {rewards.length > 0 &&
-            post(
-              "Prepare Claim All · up to four",
-              "rewards/claim-all/prepare",
-              { launches: rewards.slice(0, 4).map((x: any) => x.launch) },
-              !a.claimPreparation,
-            )}
+          {Array.from({ length: Math.ceil(selected.length / 4) }, (_, i) => (
+            <div key={i}>
+              {post(
+                "Prepare Claim All · batch " + (i + 1),
+                "rewards/claim-all/prepare",
+                { launches: selected.slice(i * 4, i * 4 + 4) },
+                !a.claimPreparation,
+              )}
+            </div>
+          ))}
         </section>
       )}
       {page === "history" && (
@@ -529,7 +583,10 @@ function Panel({ summary }: { summary: boolean }) {
   );
 }
 function Calculator() {
-  const [inputs, set] = useState<Record<string, string>>({});
+  const [inputs, set] = useState<Record<string, string>>({
+    cliff: "0",
+    finish: "30",
+  });
   const fields = {
     mine: "Your AFORGE stake",
     total: "Total AFORGE stake including yours",
@@ -537,7 +594,9 @@ function Calculator() {
     window: "Distribution window · days",
     weight: "Your effective multiplier · basis points (1× = 10000)",
     supply: "Project supply · raw units",
-    elapsed: "Days since vesting began · 0 to 30",
+    cliff: "First unlock day",
+    finish: "Final unlock day",
+    elapsed: "Days since reserve receipt",
     price: "Optional hypothetical USD per whole reward token",
     decimals: "Reward token decimals",
   };
@@ -554,6 +613,8 @@ function Calculator() {
       weight = n("weight"),
       supply = n("supply"),
       elapsed = n("elapsed"),
+      cliff = n("cliff"),
+      finish = n("finish"),
       d = n("decimals");
     if (
       !mine ||
@@ -564,7 +625,8 @@ function Calculator() {
       days > windowDays ||
       supply % 10n ||
       supply >= 2n ** 64n ||
-      elapsed > 30n ||
+      cliff > finish ||
+      finish > 3650n ||
       d > 9n
     )
       throw Error();
@@ -572,7 +634,12 @@ function Calculator() {
       b = (total - mine) * windowDays * 10000n,
       reserve = supply / 10n,
       reward = (reserve * a) / (a + b),
-      vested = (reward * elapsed) / 30n;
+      vested =
+        elapsed < cliff
+          ? 0n
+          : elapsed >= finish
+            ? reward
+            : (reward * elapsed) / finish;
     result = (
       <>
         <h3>Hypothetical allocation · {format(reward, Number(d))}</h3>
@@ -611,8 +678,8 @@ function Calculator() {
       </h3>
       <p>
         Manual scenario. Other participants are assumed to remain at 1× for the
-        entire window. Linear vesting over 30 days. Rounding remainders
-        excluded.
+        entire window. Linear accrual with an optional cliff. Rounding
+        remainders excluded.
       </p>
       <div className="gx-grid">
         {Object.entries(fields).map(([k, v]) => (

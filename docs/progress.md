@@ -66,3 +66,5 @@ Base c5eafef. Economía y comunidad 87fca30, interfaz 7516e51 y conciliación 34
 Migración aplicada en Neon. API, capturas, manifiestos y Mining Center conectados. Continuar con conciliación Devnet de la propuesta Squads, fondeo y reclamaciones. Mainnet desactivada.
 
 Corregida la dependencia duplicada de buffer-layout. Ver [cierre parcial](stage-one-completion.md) y [siguiente etapa](stage-two-handoff.md).
+
+Ampliación final de GENESIS y HELIOS. Calendarios configurables, cálculo de desbloqueo, comisiones y selección de reclamaciones por lotes. Se conserva la lectura del historial de preferencias previo.

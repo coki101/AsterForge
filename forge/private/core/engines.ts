@@ -11,9 +11,6 @@ import { enqueue } from "./runs.ts";
 import {
   liquidity,
   genesis,
-
-
-
 } from "./protocols.ts";
 import { alert, units } from "./monitor.ts";
 import { studioReady } from "./studio.ts";
@@ -486,11 +483,6 @@ export async function engines(
         });
       return { batch, allocations, state: "planned" };
     }
-    case "POST staking/preferences":
-      return save("mining_preferences", "devnet", {
-        enabled: z.boolean().parse(b.enabled),
-        pools: z.array(address).max(20).parse(b.pools),
-      });
     case "GET staking/preferences":
       return revisions(c, owner, "mining_preferences", "devnet", project);
     case "POST security": {

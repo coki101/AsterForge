@@ -20,6 +20,8 @@ export const schema = z.object({
     .max(32)
     .refine((v) => Buffer.byteLength(v) <= 32),
   symbol: z.string().regex(/^[A-Z0-9]{0,10}$/),
+  rewardDays: integer.min(0).max(3650).default(30),
+  rewardCliff: integer.min(0).max(3650).default(0),
   sector:z.string().trim().max(60).optional(),
   description: z.string().max(1000).default(""),
   image: link,
@@ -36,7 +38,7 @@ export const schema = z.object({
   periods: integer.min(1).max(120),
   schedule: z.string().datetime().optional(),
   project: z.string().uuid().optional(),
-});
+}).refine(p=>p.rewardCliff<=p.rewardDays, "HELIOS cliff must not exceed the final unlock day");
 export type Plan = z.infer<typeof schema>;
 const n = (x: { toString(): string }) => BigInt(x.toString());
 export function calculate(input: unknown) {

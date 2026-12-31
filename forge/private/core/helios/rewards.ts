@@ -67,8 +67,29 @@ type Share = { wallet: string; raw: string };
 const leaf = (x: Share, s: Buffer) =>
   hash(Buffer.of(0), hash(new PublicKey(x.wallet).toBuffer(), le(x.raw), s));
 // Solana Foundation Rewards v1, sorted pairs, odd node propagated unchanged.
-export function manifest(items: Share[], start: number, end: number) {
-  const schedule = Buffer.concat([Buffer.of(1), le(start), le(end)]);
+export function manifest(
+  items: Share[],
+  start: number,
+  end: number,
+  cliff = start,
+) {
+  if (cliff < start || cliff > end) fail(409, "Invalid unlock window");
+  const mode =
+    end === start
+      ? "Immediate"
+      : cliff === end
+        ? "Cliff"
+        : cliff === start
+          ? "Linear"
+          : "CliffLinear";
+  const schedule =
+    mode === "Immediate"
+      ? Buffer.of(0)
+      : mode === "Cliff"
+        ? Buffer.concat([Buffer.of(2), le(cliff)])
+        : mode === "Linear"
+          ? Buffer.concat([Buffer.of(1), le(start), le(end)])
+          : Buffer.concat([Buffer.of(3), le(start), le(cliff), le(end)]);
   const shares = items
     .filter((x) => BigInt(x.raw) > 0n)
     .map((x) => ({ ...x, proof: [] as string[] }));
@@ -91,6 +112,8 @@ export function manifest(items: Share[], start: number, end: number) {
   }
   return {
     root: nodes[0].value.toString("hex"),
+    mode,
+    cliff,
     schedule: schedule.toString("hex"),
     shares,
     start,
@@ -146,7 +169,12 @@ export async function close(c: DB, id: string) {
   const span = rows.slice(first, last + 1),
     weights = weighted(span, start, end);
   const plan = allocation(weights, rec.amount);
-  const m = manifest(plan.allocations, end, end + 2592000);
+  const m = manifest(
+    plan.allocations,
+    end,
+    end + (row.draft.rewardDays ?? 30) * 86400,
+    end + (row.draft.rewardCliff ?? 0) * 86400,
+  );
   const ctx = await connect("devnet"),
     auth = await authority(ctx.c);
   const seed = auth,
@@ -190,13 +218,13 @@ export async function close(c: DB, id: string) {
   );
   await c.query(
     "select pg_advisory_xact_lock(hashtextextended(id::text,0)) from users where id=$1 or wallet=any($2::text[]) order by id",
-    [row.owner,m.shares.map(x=>x.wallet)]
+    [row.owner, m.shares.map((x) => x.wallet)],
   );
   await c.query(
     `insert into events(owner,type,data,correlation)
      select u.id,'helios.allocation.recorded',jsonb_build_object('launch',$1::uuid,'root',$2::text,'status','PROPOSAL_ONLY'),$1::uuid
      from users u where u.wallet=any($3::text[]) order by u.id`,
-    [id,m.root,m.shares.map(x=>x.wallet)]
+    [id, m.root, m.shares.map((x) => x.wallet)],
   );
   await emit(c, row.owner, "helios.snapshot.closed", {
     launch: id,
@@ -340,14 +368,21 @@ export async function inspect(c: DB, u: any, id: string, mode: string) {
   if (!now || BigInt(now) >= h.readBigInt64LE(154)) fail(409);
   const paid = r ? r.data.readBigUInt64LE(10) : 0n,
     vested =
-      (BigInt(x.raw) * BigInt(Math.max(0, Math.min(now, m.end) - m.start))) /
-      BigInt(m.end - m.start);
+      now < (m.cliff ?? m.start)
+        ? 0n
+        : now >= m.end
+          ? BigInt(x.raw)
+          : (BigInt(x.raw) *
+              BigInt(Math.max(0, Math.min(now, m.end) - m.start))) /
+            BigInt(m.end - m.start);
   if (paid > vested) fail(409);
   const result = {
     launch: id,
     network: "devnet",
     mint: m.mint,
     claimed: String(paid),
+    unlocked: String(vested),
+    locked: String(BigInt(x.raw) - vested),
     claimable: String(vested - paid),
     observed: now,
     claim: String(claim),
@@ -364,7 +399,11 @@ export async function inspect(c: DB, u: any, id: string, mode: string) {
     );
     return result;
   }
-  if (!enabled || env.HELIOS_DEVNET_CUSTODY_VERIFIED !== "true" || paid === vested)
+  if (
+    !enabled ||
+    env.HELIOS_DEVNET_CUSTODY_VERIFIED !== "true" ||
+    paid === vested
+  )
     fail(409, "No unlocked amount or preparation disabled");
   const dest = ata(mint, wallet);
   const count = Buffer.alloc(4);
@@ -395,7 +434,7 @@ export async function inspect(c: DB, u: any, id: string, mode: string) {
       ...proof,
     ]),
   );
-  return unsigned(
+  const prepared = await unsigned(
     ctx.c,
     wallet,
     new Transaction().add(
@@ -408,4 +447,21 @@ export async function inspect(c: DB, u: any, id: string, mode: string) {
       ix,
     ),
   );
+  const msg = Transaction.from(
+    Buffer.from(prepared.transaction, "base64"),
+  ).compileMessage();
+  const [fee, destInfo, rentATA, rentClaim] = await Promise.all([
+    ctx.c.getFeeForMessage(msg),
+    ctx.c.getAccountInfo(dest, "finalized"),
+    ctx.c.getMinimumBalanceForRentExemption(165),
+    ctx.c.getMinimumBalanceForRentExemption(18),
+  ]);
+  return {
+    ...prepared,
+    launch: id,
+    signers: [u.wallet],
+    createATA: !destInfo,
+    estimatedRentLamports: (destInfo ? 0 : rentATA) + (r ? 0 : rentClaim),
+    networkFeeLamports: fee.value,
+  };
 }

@@ -12,7 +12,7 @@ const settings = z.object({
   leaderboard: z.boolean().default(false),
   minScore: z.number().int().min(83).max(100).default(83),
 });
-const listing = `select l.id,l.published->>'name' as name,l.published->>'symbol' symbol,l.published->>'sector' sector,l.chain->>'mint' mint,l.chain->>'network' network,l.chain->>'reserve' reserve,l.chain->>'state' phase,l.chain->>'graduatedPool' graduated,
+const listing = `select l.id,l.published->>'name' as name,l.published->>'symbol' symbol,l.published->>'rewardDays' as reward_days,l.published->>'rewardCliff' as reward_cliff,l.published->>'sector' sector,l.chain->>'mint' mint,l.chain->>'network' network,l.chain->>'reserve' reserve,l.chain->>'state' phase,l.chain->>'graduatedPool' graduated,
  r.amount,r.signature,r.vault,r.slot,e.root,e.total,e.policy,e.start_at,e.end_at,e.manifest->>'distribution' distribution,e.manifest->>'end' vesting_end,jsonb_array_length(e.manifest->'shares') participants,
  (select data->'assessment' from sentinel_reports where mint=l.chain->>'mint' and l.chain->>'network'='mainnet-beta' order by observed desc limit 1) risk
  from genesis_launches l left join genesis_receipts r on r.launch=l.id and r.signature=l.chain->>'receipt' and r.network=l.chain->>'network' left join helios_epochs e on e.launch=l.id
@@ -133,7 +133,7 @@ export async function privateApi(
     ).rows;
   const rows = (
     await c.query(
-      `select e.launch,e.policy,e.total,e.signature,e.network,e.pool,e.root,e.manifest->>'mint' mint,e.manifest->>'distribution' distribution,e.manifest->>'vault' vault,e.manifest->>'start' start,e.manifest->>'end' as finish,x.value as share,(select data from helios_log h where h.launch=e.launch and h.owner=$2 and h.kind='claim.observed' order by created desc limit 1) verified from helios_epochs e cross join lateral jsonb_array_elements(e.manifest->'shares') x where x.value->>'wallet'=$1 order by e.created desc limit 100`,
+      `select e.launch,e.policy,e.total,e.signature,e.network,e.pool,e.root,e.manifest->>'mint' mint,e.manifest->>'distribution' distribution,e.manifest->>'vault' vault,e.manifest->>'mode' as mode,e.manifest->>'cliff' as cliff,e.manifest->>'start' as start,e.manifest->>'end' as finish,x.value as share,(select data from helios_log h where h.launch=e.launch and h.owner=$2 and h.kind='claim.observed' order by created desc limit 1) verified from helios_epochs e cross join lateral jsonb_array_elements(e.manifest->'shares') x where x.value->>'wallet'=$1 order by e.created desc limit 100`,
       [u.wallet, u.id],
     )
   ).rows;
