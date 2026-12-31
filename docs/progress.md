@@ -72,3 +72,6 @@ Ampliación final de GENESIS y HELIOS. Calendarios configurables, cálculo de de
 ## Consolidación 8/8
 
 Código hasta f3801d8 en main. Migraciones 020–022 registradas. Ver [matriz por archivo](stage-one-completion.md). Continuar con la autorización Devnet de helios/setup.ts, controles de multisig y flujo de posiciones externas. No activar pagos.
+
+## Recorrido público de agentes
+/app/simulation reproduce cinco etapas con entradas hipotéticas. GET /api/v1/simulation reutiliza la política de riesgo de SENTINEL, la ejecución virtual de NEXUS y la distribución entera de HELIOS. La compra manual usa un saldo separado. El escenario, la reclamación y el proyecto permanecen en la sesión de la página. No crea obligaciones, registros de cartera, solicitudes a modelos generativos ni transacciones.

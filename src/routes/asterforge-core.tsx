@@ -31,10 +31,12 @@ import { WalletButton } from "#/asterforge/demo/wallet";
 import { CorePanel } from "#/asterforge/core-panel";
 import { api,useSession } from "#/asterforge/core-client";
 import { ASTERFORGE_CONFIG } from "#/asterforge/public-config";
+const Simulation=lazy(()=>import("../asterforge/simulation"));
 const Administration=lazy(()=>import("../asterforge/admin"));
 const nav = [
   ["admin","Administration",PiShieldCheck],
   ["home", "Overview", LayoutDashboard],
+  ["simulation","Agent Simulation",Activity],
   ["studio", "Development Studio", Cpu],
   ["forge", "THE FORGE", PiHammer],
   ["prometheus", "PROMETHEUS", PiFire],
@@ -75,10 +77,10 @@ export default function Console() {
       .then(setSystem)
       .catch(() => fail(true));
   }, []);
+  const user=useSession();
   if (!nav.some(([slug]) => slug === page))
     return <Navigate to="/app/home" replace />;
   const agent = routes[page];
-  const user=useSession();
   const navItems = nav.filter(([k])=>k!=="admin"||user?.roles.some(r=>r==="Administrator"||r==="Operator")).map(([key, label, Icon]) => (
     <NavLink
       key={key}
@@ -137,10 +139,10 @@ export default function Console() {
               : nav.find((n) => n[0] === page)?.[1]}
           </h1>
 
-          <span>ASTER CORE</span>
+          {page==="home"?<Link className="df-primary" to="/app/simulation">Watch agents work</Link>:<span>ASTER CORE</span>}
           {system?.configured && <WalletButton />}
         </header>
-        {page!=="admin" && page !== "studio" &&
+        {page!=="simulation" && page!=="admin" && page !== "studio" &&
           page !== "forge" &&
           (!agent || !system?.features[agent]) &&
           page !== "settings" &&
@@ -179,7 +181,7 @@ export default function Console() {
             </section>
           )}
         {page==="home"&&system?.features.helios&&<Suspense><Mining summary/></Suspense>}
-        {page==="admin"?<Suspense fallback={<p>Loading administration…</p>}><Administration/></Suspense>:page==="mining"&&system?.features.helios?<><Suspense fallback={<p>Loading HELIOS…</p>}><Mining/></Suspense><details><summary>HELIOS · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></>:page==="launchpad" && system?.features.genesis ? <><Suspense fallback={<p>Loading GENESIS…</p>}><Launchpad/></Suspense><details><summary>GENESIS AI · Agent history and DAMM v2 tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details id="nexus-ai"><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
+        {page==="simulation"?<Suspense fallback={<p>Loading agents…</p>}><Simulation/></Suspense>:page==="admin"?<Suspense fallback={<p>Loading administration…</p>}><Administration/></Suspense>:page==="mining"&&system?.features.helios?<><Suspense fallback={<p>Loading HELIOS…</p>}><Mining/></Suspense><details><summary>HELIOS · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></>:page==="launchpad" && system?.features.genesis ? <><Suspense fallback={<p>Loading GENESIS…</p>}><Launchpad/></Suspense><details><summary>GENESIS AI · Agent history and DAMM v2 tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page==="trading" && system?.features.nexus ? <><Suspense fallback={<p>Loading markets…</p>}><Terminal/></Suspense><details id="nexus-ai"><summary>NEXUS AI · Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details></> : page === "security" ? <><Suspense fallback={<p>Loading SENTINEL…</p>}><Security/></Suspense>{system?.configured&&<details><summary>Private agent tools</summary><CorePanel page={page} initialAgent={agent} motion={true}/></details>}</> : page === "studio" ? (
           <Suspense fallback={<p>Loading Studio…</p>}>
             <Development />
           </Suspense>

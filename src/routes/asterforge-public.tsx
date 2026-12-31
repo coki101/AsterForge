@@ -147,10 +147,8 @@ export default function Landing() {
           </h1>
           <p>Plan a Solana launch, examine token risks and explore market data from one workspace.</p>
           <div>
-            {openApp}
-            <button className="df-outline" onClick={() => setPanel("Agents")}>
-              {labels.exploreAgents}
-            </button>
+            <Link to="/app/simulation" className="df-primary">Watch agents work <ArrowUpRight/></Link>
+            <Link to="/app/home" className="df-outline">{labels.launchApp}</Link>
           </div>
         </div>
       </section>
