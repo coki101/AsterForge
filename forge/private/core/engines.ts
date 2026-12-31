@@ -11,9 +11,9 @@ import { enqueue } from "./runs.ts";
 import {
   liquidity,
   genesis,
-  stakes,
-  stakeOperation,
-  allocation,
+
+
+
 } from "./protocols.ts";
 import { alert, units } from "./monitor.ts";
 import { studioReady } from "./studio.ts";
@@ -586,16 +586,6 @@ export async function engines(
     case "POST launchpad": {
       if (!b.pool) fail(409,"Use a reviewed launch draft");
       return genesis(u.wallet,b);
-    }
-    case "GET staking":
-      return stakes(u.wallet, "devnet", address.parse(q.get("pool")));
-    case "POST staking":
-      return stakeOperation(u.wallet, b);
-    case "POST rewards": {
-      requireRole(u, "Creator");
-      const result = await allocation(address.parse(b.pool), b.total);
-      await save("reward_distributions", b.pool, result);
-      return { ...result, network: "devnet", state: "allocation only" };
     }
     default:
       fail(404, "Unknown operation");

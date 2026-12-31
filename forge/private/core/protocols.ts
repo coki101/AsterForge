@@ -96,22 +96,30 @@ export async function genesis(wallet: string, b: any) {
     },
   };
 }
-async function stakingPool(cluster: "mainnet-beta" | "devnet", pool: string) {
+export async function stakingPool(cluster: "mainnet-beta" | "devnet", pool: string) {
   const [sdkModule, anchorModule] = await Promise.all([
     import("@mithraic-labs/token-staking"),
     import("stake-anchor"),
   ]);
   const sdk = sdkModule.default ?? sdkModule,
     anchor = anchorModule.default ?? anchorModule;
-  const connection = new Connection(endpoint(cluster), "confirmed"),
+  const connection = new Connection(endpoint(cluster), {commitment:"finalized",disableRetryOnRateLimit:true}),
     key = pk(pool);
   const program = new anchor.Program(
     sdk.SplTokenStakingIDL,
     new PublicKey(sdk.SPL_TOKEN_STAKING_ID),
     { connection },
   );
-  const info = await program.account.stakePool.fetch(key);
-  return { sdk, anchor, program, info, key, connection };
+  if(await connection.getGenesisHash()!==(cluster==="devnet"?"EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG":"5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp"))fail(409,"Unexpected network")
+  const [executable,state]=await connection.getMultipleAccountsInfo([program.programId,key],"finalized")
+  if(!executable?.executable||!state?.owner.equals(program.programId))fail(409,"Unverified staking program")
+  const info = await program.account.stakePool.fetch(key,"finalized");
+  const derive=(...seeds:Buffer[])=>PublicKey.findProgramAddressSync(seeds,program.programId)[0]
+  if(!derive(Buffer.from([info.nonce]),info.mint.toBuffer(),info.creator.toBuffer(),Buffer.from("stakePool")).equals(key)||!derive(key.toBuffer(),Buffer.from("vault")).equals(info.vault)||!derive(key.toBuffer(),Buffer.from("stakeMint")).equals(info.stakeMint))fail(409,"Pool derivation mismatch")
+  const vault=await getAccount(connection,info.vault,"finalized")
+  if(!vault.owner.equals(key)||!vault.mint.equals(info.mint)||vault.delegate||vault.closeAuthority||vault.isFrozen)fail(409,"Invalid stake vault")
+  if(cluster==="devnet"&&(pool!==process.env.HELIOS_STAKING_POOL_DEVNET||String(info.mint)!==process.env.HELIOS_STAKING_MINT_DEVNET))fail(409,"Devnet pool mismatch")
+  return { sdk, anchor, program, info, key, connection,vault };
 }
 export async function stakes(
   wallet: string,
@@ -142,6 +150,7 @@ export async function stakes(
   };
 }
 export async function stakeOperation(wallet: string, b: any) {
+  if(process.env.HELIOS_ENABLE_DEVNET_PREPARATION!=="true")fail(409,"Devnet preparation disabled")
   const owner = pk(wallet),
     pool = address.parse(b.pool);
   const {
@@ -161,6 +170,8 @@ export async function stakeOperation(wallet: string, b: any) {
       duration = new anchor.BN(raw.parse(b.seconds));
     if (duration.lt(info.minDuration) || duration.gt(info.maxDuration))
       fail(400, "Duration outside pool limits");
+    const balance=await getAccount(c,from,"finalized")
+    if(info.flags&4||balance.amount<BigInt(b.amount)||balance.isFrozen)fail(409,"Deposit unavailable")
     const nonce = await sdk.getNextUnusedStakeReceiptNonce(
       c,
       program.programId,
@@ -245,20 +256,8 @@ export async function stakeOperation(wallet: string, b: any) {
   }
   return unsigned(c, owner, tx);
 }
-export async function allocation(pool: string, value: unknown) {
-  const total = BigInt(raw.parse(value)),
-    { program, key } = await stakingPool("devnet", pool);
-  const receipts = await program.account.stakeDepositReceipt.all([
-    { memcmp: { offset: 72, bytes: key.toBase58() } },
-  ]);
-  const weights = new Map<string, bigint>();
-  for (const { account: r } of receipts) {
-    const wallet = r.owner.toBase58();
-    weights.set(
-      wallet,
-      (weights.get(wallet) || 0n) + BigInt(r.effectiveStake.toString()),
-    );
-  }
+export function allocation(weights:Map<string,bigint>,value:unknown){
+  const total=BigInt(raw.parse(value))
   const sum = [...weights.values()].reduce((a, b) => a + b, 0n);
   if (!sum) fail(409, "No stake weight");
   const shares = [...weights]
@@ -269,14 +268,13 @@ export async function allocation(pool: string, value: unknown) {
     }))
     .sort((a, b) =>
       a.remainder === b.remainder
-        ? a.wallet.localeCompare(b.wallet)
+        ? a.wallet<b.wallet?-1:1
         : a.remainder > b.remainder
           ? -1
           : 1,
     );
   let left = total - shares.reduce((n, s) => n + s.n, 0n);
   return {
-    pool,
     total: String(total),
     observed: new Date().toISOString(),
     allocations: shares.map((s) => ({

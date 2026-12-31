@@ -158,32 +158,6 @@ const tools: Record<string, Tool[]> = {
   ],
   helios: [
     {
-      label: "Devnet staking receipts",
-      path: "staking",
-      method: "GET",
-      fields: ["pool"],
-    },
-    {
-      label: "Prepare deposit · Devnet",
-      path: "staking",
-      fields: ["pool", "amount", "seconds"],
-    },
-    {
-      label: "Prepare withdrawal · Devnet",
-      path: "staking",
-      fields: ["pool", "receipt"],
-    },
-    {
-      label: "Prepare claim · Devnet",
-      path: "staking",
-      fields: ["pool", "receipt"],
-    },
-    {
-      label: "Calculate Devnet rewards",
-      path: "rewards",
-      fields: ["pool", "total"],
-    },
-    {
       label: "Save pool preference",
       path: "staking/preferences",
       fields: ["pool", "enabled"],
@@ -366,8 +340,7 @@ export function EnginePanel({
               )
             )
               return;
-            if (tool.path === "staking" && !tool.method)
-              data.action = ["", "deposit", "withdraw", "claim"][index];
+
             void send(tool.path, data, tool.method);
           }}
         >

@@ -363,6 +363,11 @@ if (env.WORKER_MODE === "embedded") {
       if (Date.now() - last >= 60000) {
         last = Date.now();
         await maintenance();
+        if(enabled("helios")&&env.HELIOS_STAKING_POOL_DEVNET&&env.FEATURE_LAUNCHPOOL!=="false"){
+          try{await tx(db,async c=>{
+            if((await one(c,"select pg_try_advisory_xact_lock(834019) as ok")).ok) await (await import("./helios/staking.ts")).capture(c)
+          })}catch{console.warn("HELIOS snapshot unavailable")}
+        }
         if (studioReady()) await studio(db);
         if (enabled("nexus")) await monitor(db);
         if (enabled("genesis") && env.FEATURE_LAUNCHPAD!=="false") await (await import("./genesis/chain.ts")).sync(db);

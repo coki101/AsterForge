@@ -35,7 +35,7 @@ export function api(db: Pool | null, site: string) {
       expires = Date.now() + 60000;
       readiness = db
         .query(
-          "select count(*)=15 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql','015-sentinel.sql','016-monitor.sql','017-nexus.sql','018-genesis.sql')",
+          "select count(*)=16 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql','015-sentinel.sql','016-monitor.sql','017-nexus.sql','018-genesis.sql','019-helios.sql')",
         )
         .then((result) => result.rows[0]?.ready === true)
         .catch(() => false);
@@ -242,6 +242,19 @@ export function api(db: Pool | null, site: string) {
         if(!features().nexus)fail(503);
         limit("market",120);
         return send(await (await import("./nexus/market.ts")).publicTrading(path,q,db));
+      }
+      if(/^(helios|launchpool|staking|rewards)(\/|$)/.test(path)&&path!=="staking/preferences"){
+        if(!features().helios||env.FEATURE_LAUNCHPOOL==="false")fail(503)
+        const h=await import("./helios/staking.ts")
+        if(method==="POST"&&path==="launchpool/calculator")return send(h.estimate(b))
+        if(method==="GET"&&path==="staking/pool")return send(await h.overview())
+        return send(await tx(db,async c=>{
+          const u=await session(c,token)
+          if(req.headers["x-aster-user"]&&req.headers["x-aster-user"]!==u.id)fail(401)
+          limit("helios:"+u.id,40)
+          if(path.startsWith("staking/"))return h.staking(c,u,path,method,b)
+          fail(404)
+        }))
       }
       if(path.startsWith("launchpad/")&&!["launchpad/allocations","launchpad/liquidity"].includes(path)){
         if(!features().genesis||env.FEATURE_LAUNCHPAD==="false")fail(503)
