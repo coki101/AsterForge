@@ -89,7 +89,7 @@ export async function resource(
     if (
       (restricted.includes(group) ||
         restricted.includes(path) ||
-        (["forge/ask", "forge/plan","forge/dev/generate"].includes(path) &&
+        (["forge/ask", "forge/plan", "forge/dev/generate"].includes(path) &&
           restricted.includes("runs"))) &&
       !(await access(u.wallet, u.roles)).levels.includes("HOLDER")
     )
@@ -403,7 +403,7 @@ export async function resource(
     if (method === "PATCH") {
       const row = await one(
         c,
-        "update projects set title=$3 where id=$2 and (owner=$1 or exists(select from organization_projects l join organization_members m on l.org=m.org where l.project=$2 and m.member=$1 and m.accepted and m.role in ('Editor','Admin'))) returning *",
+        "update projects set title=$3 where id=$2 and (owner=$1 or exists(select from organization_projects l join organization_members m on l.org=m.org where l.project=$2 and m.member=$1 and m.accepted and (m.role in ('Editor','Admin','Manager') or exists(select from team_members tm join team_editors te using(org,team) where tm.org=l.org and tm.member=$1 and te.project=l.project)))) returning *",
         [...args, title.parse(b.title)],
       );
       await append(c, row.owner, {

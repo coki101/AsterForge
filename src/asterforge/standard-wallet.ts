@@ -8,18 +8,21 @@ import {
 } from "@solana/wallet-standard-features";
 type Wallet = ReturnType<ReturnType<typeof getWallets>["get"]>[number];
 type Account = Wallet["accounts"][number];
-export function phantom() {
-  const wallet = getWallets()
+export function solanaWallets() {
+  return getWallets()
     .get()
-    .find(
+    .filter(
       (w) =>
-        w.name === "Phantom" &&
         w.chains.some((c) => c.startsWith("solana:")) &&
         w.features["standard:connect"] &&
         w.features["standard:events"] &&
         (w.features[SolanaSignIn] || w.features[SolanaSignMessage]),
+    )
+    .sort(
+      (a, b) => Number(b.name === "Phantom") - Number(a.name === "Phantom"),
     );
-  if (!wallet) return;
+}
+export function standardProvider(wallet: Wallet, preferred = "") {
   const f = wallet.features as Partial<
     SolanaSignInFeature & SolanaSignMessageFeature
   > & {
@@ -35,7 +38,7 @@ export function phantom() {
     "standard:disconnect"?: { disconnect(): Promise<void> };
   };
   const pick = (accounts: readonly Account[]) =>
-    accounts.find((a) => a.chains.some((c) => c.startsWith("solana:")));
+    accounts.filter((a) => a.chains.some((c) => c.startsWith("solana:")));
   const account = () => pick(wallet.accounts);
   const stops = new Map<string, () => void>();
   return {
@@ -78,8 +81,10 @@ export function phantom() {
     },
     async signMessage(message: Uint8Array, input?: SolanaSignInInput) {
       const a = account();
-      if (!a) throw Error("Connect Phantom");
+      if (!a) throw Error("Connect a Solana account");
       const native = f[SolanaSignIn];
+      if (!(native && input) && !f[SolanaSignMessage])
+        throw Error("Unsupported sign-in");
       const out =
         native && input
           ? (await native.signIn(input))[0]

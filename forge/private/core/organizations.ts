@@ -2,7 +2,15 @@ import { z } from "zod";
 import { id, address, requireRole } from "./auth.ts";
 import { type DB, one, fail, emit } from "./db.ts";
 const name = z.string().trim().min(1).max(100);
-const role = z.enum(["Viewer", "Editor", "Moderator", "Admin"]);
+const role = z.enum([
+  "Manager",
+  "Developer",
+  "Contributor",
+  "Viewer",
+  "Editor",
+  "Moderator",
+  "Admin",
+]);
 export async function organizations(
   c: DB,
   user: any,
@@ -29,7 +37,17 @@ export async function organizations(
     );
     requireRole(fresh, "Administrator");
     const grant = z
-      .enum(["Creator", "Contributor", "Moderator", "Administrator"])
+      .enum([
+        "Operator",
+        "Developer",
+        "Analyst",
+        "Member",
+        "Viewer",
+        "Creator",
+        "Contributor",
+        "Moderator",
+        "Administrator",
+      ])
       .parse(b.role);
     const add = z.boolean().parse(b.grant);
     const row = await one(
@@ -94,6 +112,15 @@ export async function organizations(
           [key, admin],
         )
       ).rows,
+      teams: (
+        await c.query(
+          `select t.id,t.name,
+      array(select member from team_members where org=t.org and team=t.id) members,
+      array(select project from team_editors where org=t.org and team=t.id) projects
+      from teams t where t.org=$1 order by t.name`,
+          [key],
+        )
+      ).rows,
       projects: (
         await c.query(
           "select p.id,p.title from projects p join organization_projects l on l.project=p.id where l.org=$1",
@@ -106,6 +133,62 @@ export async function organizations(
     "insert into audit_logs(owner,action,resource) values($1,$2,$3)",
     [actor, "org." + method + "." + (op || "settings"), key],
   );
+  if (op === "transfer" && owner && method === "POST") {
+    const next = id.parse(target);
+    if (b.confirm !== org.name || next.toLowerCase() === actor) fail(400);
+    if (
+      (
+        await c.query(
+          "select 1 from organization_projects where org=$1 limit 1",
+          [key],
+        )
+      ).rowCount
+    )
+      fail(409, "Unlink shared projects before transferring ownership.");
+    await one(
+      c,
+      "delete from organization_members where org=$1 and member=$2 and accepted returning member",
+      [key, next],
+    );
+    await c.query(
+      "insert into organization_members(org,member,role,accepted,invited_by) values($1,$2,'Admin',true,$2)",
+      [key, actor],
+    );
+    await c.query("update organizations set owner=$2 where id=$1", [key, next]);
+    await emit(c, next, "organization.owner", { org: key, previous: actor });
+    return { owner: next };
+  }
+  if (op === "teams") {
+    if (!target && method === "POST")
+      return one(c, "insert into teams(org,name) values($1,$2) returning id", [
+        key,
+        name.parse(b.name),
+      ]);
+    const team = id.parse(target);
+    if (method === "DELETE" && !b.member && !b.project)
+      return one(c, "delete from teams where org=$1 and id=$2 returning id", [
+        key,
+        team,
+      ]);
+    if (!["PUT", "DELETE"].includes(method)) fail(405);
+    if (b.project) {
+      if (!owner) fail(403);
+      return one(
+        c,
+        method === "PUT"
+          ? "insert into team_editors values($1,$2,$3) returning project"
+          : "delete from team_editors where org=$1 and team=$2 and project=$3 returning project",
+        [key, team, id.parse(b.project)],
+      );
+    }
+    return one(
+      c,
+      method === "PUT"
+        ? "insert into team_members select org,$2,member from organization_members where org=$1 and member=$3 and accepted returning member"
+        : "delete from team_members where org=$1 and team=$2 and member=$3 returning member",
+      [key, team, id.parse(b.member)],
+    );
+  }
   if (op === "members") {
     const who = target
       ? id.parse(target)

@@ -26,7 +26,16 @@ type Member = {
 type Org = { id: string; name: string; role: string; accepted: boolean };
 type Project = { id: string; title: string };
 type RoleUser = { id: string; wallet: string; roles: string[] };
-const roles = ["Viewer", "Editor", "Moderator", "Admin"];
+type Team = { id: string; name: string; members: string[]; projects: string[] };
+const roles = [
+  "Viewer",
+  "Developer",
+  "Contributor",
+  "Manager",
+  "Editor",
+  "Moderator",
+  "Admin",
+];
 async function list<T>(path: string) {
   const rows: T[] = [];
   for (let offset = 0; offset <= 10000; offset += 100) {
@@ -42,6 +51,7 @@ export function AccountPanel({ user }: { user: User }) {
     [profile, P] = useState<Partial<Profile>>({ bio: "", ...user.profile });
   const [orgs, O] = useState<Org[]>([]),
     [org, select] = useState(""),
+    [teams, T] = useState<Team[]>([]),
     [members, M] = useState<Member[]>([]),
     [projects, L] = useState<Project[]>([]),
     [own, A] = useState<Project[]>([]);
@@ -80,12 +90,14 @@ export function AccountPanel({ user }: { user: User }) {
   }, [version, user]);
   useEffect(() => {
     let alive = true;
+    T([]);
     M([]);
     L([]);
     if (selected?.accepted)
-      void api<{ members: Member[]; projects: Project[] }>(base)
+      void api<{ teams: Team[]; members: Member[]; projects: Project[] }>(base)
         .then((r) => {
           if (alive) {
+            T(r.teams);
             M(r.members);
             L(r.projects);
           }
@@ -176,7 +188,10 @@ export function AccountPanel({ user }: { user: User }) {
         </details>
         <details>
           <summary>Files ({files.length})</summary>
-          <p>Up to 5 MiB per file. Database storage allows 10 MiB per account, subject to shared capacity.</p>
+          <p>
+            Up to 5 MiB per file. Database storage allows 10 MiB per account,
+            subject to shared capacity.
+          </p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -380,6 +395,69 @@ export function AccountPanel({ user }: { user: User }) {
                   <button>Invite</button>
                 </form>
               )}
+              {admin && (
+                <button
+                  onClick={() => {
+                    const name = prompt("Team name");
+                    if (name) void act(base + "/teams", "POST", { name });
+                  }}
+                >
+                  Create team
+                </button>
+              )}
+              {teams.map((t) => (
+                <details key={t.id}>
+                  <summary>
+                    {t.name} · {t.members.length} members
+                  </summary>
+                  {members
+                    .filter((m) => m.accepted)
+                    .map((m) => (
+                      <label key={m.member}>
+                        <input
+                          type="checkbox"
+                          disabled={!admin || busy}
+                          checked={t.members.includes(m.member)}
+                          onChange={(e) =>
+                            act(
+                              base + "/teams/" + t.id,
+                              e.target.checked ? "PUT" : "DELETE",
+                              { member: m.member },
+                            )
+                          }
+                        />
+                        {m.wallet}
+                      </label>
+                    ))}
+                  {projects.map((p) => (
+                    <label key={p.id}>
+                      <input
+                        type="checkbox"
+                        disabled={!owner || busy}
+                        checked={t.projects.includes(p.id)}
+                        onChange={(e) =>
+                          act(
+                            base + "/teams/" + t.id,
+                            e.target.checked ? "PUT" : "DELETE",
+                            { project: p.id },
+                          )
+                        }
+                      />
+                      Edit title · {p.title}
+                    </label>
+                  ))}
+                  {admin && (
+                    <button
+                      onClick={() => {
+                        if (confirm("Delete team and revoke its grants?"))
+                          void act(base + "/teams/" + t.id, "DELETE", {});
+                      }}
+                    >
+                      Delete team
+                    </button>
+                  )}
+                </details>
+              ))}
               {members.map((m) => (
                 <div className="df-row" key={m.member}>
                   <span>
@@ -389,6 +467,25 @@ export function AccountPanel({ user }: { user: User }) {
                     m.member !== user.id &&
                     (owner || m.role !== "Admin") && (
                       <>
+                        {owner && m.accepted && (
+                          <button
+                            onClick={() => {
+                              const name = prompt(
+                                "Transfer ownership to " +
+                                  m.wallet +
+                                  " and become Admin. Unlink projects first. Type the organization name.",
+                              );
+                              if (name === selected.name)
+                                void act(
+                                  base + "/transfer/" + m.member,
+                                  "POST",
+                                  { confirm: name },
+                                );
+                            }}
+                          >
+                            Transfer ownership
+                          </button>
+                        )}
                         <select
                           value={m.role}
                           onChange={(e) =>
@@ -417,7 +514,13 @@ export function AccountPanel({ user }: { user: User }) {
               {projects.map((p) => (
                 <div key={p.id}>
                   {p.title}
-                  {(admin || selected.role === "Editor") && (
+                  {(admin ||
+                    ["Editor", "Manager"].includes(selected.role) ||
+                    teams.some(
+                      (t) =>
+                        t.members.includes(user.id) &&
+                        t.projects.includes(p.id),
+                    )) && (
                     <button
                       onClick={() => {
                         const title = prompt("Project title", p.title);
@@ -459,24 +562,32 @@ export function AccountPanel({ user }: { user: User }) {
               .map((u) => (
                 <div key={u.id}>
                   {u.wallet}
-                  {["Creator", "Contributor", "Moderator", "Administrator"].map(
-                    (role) => (
-                      <button
-                        key={role}
-                        onClick={() => {
-                          if (
-                            confirm("Change " + role + " for " + u.wallet + "?")
-                          )
-                            void act("roles/" + u.id, "PUT", {
-                              role,
-                              grant: !u.roles.includes(role),
-                            });
-                        }}
-                      >
-                        {u.roles.includes(role) ? "Revoke" : "Grant"} {role}
-                      </button>
-                    ),
-                  )}
+                  {[
+                    "Operator",
+                    "Developer",
+                    "Analyst",
+                    "Member",
+                    "Viewer",
+                    "Creator",
+                    "Contributor",
+                    "Moderator",
+                    "Administrator",
+                  ].map((role) => (
+                    <button
+                      key={role}
+                      onClick={() => {
+                        if (
+                          confirm("Change " + role + " for " + u.wallet + "?")
+                        )
+                          void act("roles/" + u.id, "PUT", {
+                            role,
+                            grant: !u.roles.includes(role),
+                          });
+                      }}
+                    >
+                      {u.roles.includes(role) ? "Revoke" : "Grant"} {role}
+                    </button>
+                  ))}
                 </div>
               ))}
           </details>

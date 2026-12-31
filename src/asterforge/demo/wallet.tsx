@@ -1,4 +1,8 @@
-import { phantom, watchWallets } from "../standard-wallet";
+import {
+  solanaWallets,
+  standardProvider,
+  watchWallets,
+} from "../standard-wallet";
 import { restore, logout, signIn, useSession } from "../core-client";
 import { useEffect, useState } from "react";
 import { PiWallet } from "react-icons/pi";
@@ -18,9 +22,7 @@ type Provider = {
   on(name: string, fn: (key?: Key) => void): void;
   removeListener(name: string, fn: (key?: Key) => void): void;
 };
-function injected() {
-  const standard = phantom();
-  if (standard) return standard;
+function legacyPhantom() {
   const host = window as Window & {
     phantom?: { solana?: Provider };
     solana?: Provider;
@@ -34,6 +36,16 @@ const readKey = (key?: Key) => {
 };
 export function WalletButton() {
   const user = useSession();
+  const [chosen, choose] = useState<ReturnType<typeof solanaWallets>[number]>(),
+    [preferred, prefer] = useState("");
+  const wallets = typeof window === "undefined" ? [] : solanaWallets();
+  const active = chosen ? wallets.find((w) => w === chosen) : wallets[0];
+  const injected = () =>
+    active
+      ? standardProvider(active, preferred)
+      : chosen
+        ? undefined
+        : legacyPhantom();
   const [revision, refresh] = useState(0);
   useEffect(() => watchWallets(() => refresh((n) => n + 1)), []);
   const [address, set] = useState(""),
@@ -44,6 +56,7 @@ export function WalletButton() {
     [balance, display] = useState({ key: "", text: "" });
   useEffect(() => {
     const provider = injected();
+    set(readKey(provider?.publicKey));
     void restore(readKey(provider?.publicKey)).catch(() => {});
     if (!provider) return undefined;
     const update = (key?: Key) => {
@@ -51,6 +64,7 @@ export function WalletButton() {
       tell("");
     };
     const changed = (key?: Key) => {
+      if (!key) prefer("");
       update(key);
       void logout().catch(() =>
         tell("Session revocation unavailable. Retry sign out."),
@@ -66,7 +80,7 @@ export function WalletButton() {
       provider.removeListener("connect", update);
       provider.removeListener("disconnect", clear);
     };
-  }, [revision]);
+  }, [revision, chosen, preferred, active]);
   useEffect(() => {
     if (!address || !open) return undefined;
     let disposed = false;
@@ -112,7 +126,8 @@ export function WalletButton() {
     show(true);
     tell("");
     install(!provider);
-    if (!provider || address) return;
+    if (!provider || address || (!chosen && wallets.length > 1 && !open))
+      return;
     wait(true);
     try {
       const key = readKey((await provider.connect()).publicKey);
@@ -130,6 +145,7 @@ export function WalletButton() {
     try {
       if (user) await logout();
       await injected()?.disconnect();
+      prefer("");
       set("");
       display({ key: "", text: "" });
       tell("");
@@ -157,7 +173,67 @@ export function WalletButton() {
       </button>
       {open && (
         <Modal title={labels.walletTitle} close={() => show(false)}>
-          <p>{labels.walletHelp}</p>
+          <p>Solana Testnet · Sign a message to verify your account.</p>
+          {wallets.length > 0 && (
+            <select
+              aria-label="Solana wallet"
+              disabled={busy}
+              value={active ? wallets.indexOf(active) : -1}
+              onChange={async (e) => {
+                const w = wallets[Number(e.target.value)];
+                wait(true);
+                try {
+                  if (user) await logout();
+                  prefer("");
+                  choose(w);
+                  set("");
+                  install(false);
+                  tell("");
+                } catch {
+                  tell(labels.disconnectError);
+                } finally {
+                  wait(false);
+                }
+              }}
+            >
+              {!active && <option value={-1}>Select wallet</option>}
+              {wallets.map((w, i) => (
+                <option value={i} key={i}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          )}
+          {active && active.accounts.length > 1 && (
+            <select
+              aria-label="Account"
+              disabled={busy}
+              value={address}
+              onChange={async (e) => {
+                const key = e.target.value;
+                wait(true);
+                try {
+                  if (user) await logout();
+                  prefer(key);
+                  set(key);
+                  tell("");
+                } catch {
+                  tell(labels.disconnectError);
+                } finally {
+                  wait(false);
+                }
+              }}
+            >
+              <option disabled value="">
+                Select account
+              </option>
+              {active.accounts
+                .filter((a) => a.chains.some((c) => c.startsWith("solana:")))
+                .map((a) => (
+                  <option key={a.address}>{a.address}</option>
+                ))}
+            </select>
+          )}
           {address ? (
             <>
               <code className="df-key">{address}</code>
@@ -169,7 +245,7 @@ export function WalletButton() {
                   disabled={busy}
                   onClick={() => authenticate(address)}
                 >
-                  Sign in with Phantom
+                  Sign in with {active?.name ?? "Phantom"}
                 </button>
               )}
               <h3>
