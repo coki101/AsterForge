@@ -1,3 +1,4 @@
+import Setup from "./helios/setup";
 import { useEffect, useState } from "react";
 import { api, useSession } from "./core-client";
 import { Link } from "react-router";
@@ -48,6 +49,7 @@ export default function Administration() {
   return (
     <section className="df-panel df-info">
       <h3>System health</h3>
+      {user?.roles.includes("Administrator") && <Setup key={user.id} />}
       <button disabled={busy} onClick={() => refresh((x) => x + 1)}>
         Refresh
       </button>{" "}

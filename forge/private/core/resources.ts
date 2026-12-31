@@ -54,7 +54,7 @@ export async function resource(
     [group, key, action] = path.split("/"),
     route = method + " " + path;
   if (group === "admin")
-    return (await import("./admin.ts")).admin(c, u, path, method);
+    return (await import("./admin.ts")).admin(c, u, path, method, b);
   if (["organizations", "roles"].includes(group))
     return organizations(c, u, method, path, b);
   if (route === "DELETE auth/others")

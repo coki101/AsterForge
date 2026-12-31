@@ -3,8 +3,16 @@ import { requireRole, id } from "./auth.ts";
 import { control } from "./runs.ts";
 import { features } from "./features.ts";
 import { connectors } from "./registry.ts";
-export async function admin(c: DB, user: any, path: string, method: string) {
+export async function admin(
+  c: DB,
+  user: any,
+  path: string,
+  method: string,
+  body: unknown,
+) {
   requireRole(user, "Administrator", "Operator");
+  if (method === "POST" && path === "admin/helios/setup")
+    return (await import("./helios/setup.ts")).inspectSetup(c, user, body);
   const [, area, run, action] = path.split("/");
   if (
     method === "POST" &&
