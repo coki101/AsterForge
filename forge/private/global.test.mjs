@@ -40,3 +40,17 @@ test("Forge separates local assets, checks references and bundles edits", () => 
   assert.match(web({ ...files, "app.js": "let n=2" }), /let n=2/);
   assert.throws(() => checkSource({ ...files, "app.js": "" }));
 });
+test("NEXUS refuses discontinuous history and inconsistent flow", () => {
+  const gap = ticks.filter((_, i) => i !== 22);
+  assert.equal(assess(gap, 1e10, now).state, "BLOCKED");
+  assert.equal(
+    assess([...ticks, { ...ticks.at(-1), usd: "10" }], 1e10, now).state,
+    "BLOCKED",
+  );
+  assert.equal(assess(ticks, 1e10, now).frames[300], null);
+});
+test("Forge rejects path traversal and oversized projects", () => {
+  const files = { "index.html": "<main>Project</main>" };
+  assert.throws(() => checkSource({ ...files, "../app.js": "x" }));
+  assert.throws(() => checkSource({ ...files, "app.js": "x".repeat(550001) }));
+});

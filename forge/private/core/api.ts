@@ -1,3 +1,4 @@
+import {workerStatus} from "./global.ts";
 import { features } from "./features.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Pool } from "pg";
@@ -115,14 +116,7 @@ export function api(db: Pool | null, site: string) {
               ...features(),
               development_studio: features().prometheus && (await ready()),
             },
-            worker:
-              env.WORKER_ENABLED !== "true"
-                ? "disabled"
-                : env.WORKER_MODE !== "embedded"
-                  ? "external"
-                  : Date.now() - Number(env.ASTER_LAST_CYCLE || 0) < 120000
-                    ? "active"
-                    : "waiting",
+            worker: workerStatus(),
             quoteMode: env.JUPITER_API_KEY ? "authenticated" : "keyless",
             identity: publicConfig(env.ASTERFORGE_X_URL),
             modules,
@@ -173,10 +167,10 @@ export function api(db: Pool | null, site: string) {
         return send(await tx(db,async c=>{
           if(!data)await c.query("set transaction isolation level repeatable read")
           const owner=await g.account(c,req,res,token,!data)
-          if(!data)return g.snapshot(c,owner,q)
+          if(!data)return g.snapshot(c,owner,q,()=>limit("guest:"+req.socket.remoteAddress,12))
           limit(owner,45)
-          await g.apply(c,owner,req.headers["idempotency-key"],data)
-          return {ok:true}
+          const result=await g.apply(c,owner,req.headers["idempotency-key"],data)
+          return {ok:true,...result}
         }))
       }
       if (path === "events/stream" && method === "GET") {

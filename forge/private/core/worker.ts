@@ -417,6 +417,7 @@ if (env.WORKER_MODE === "embedded") {
     try{await deliver()}catch{console.warn("Notification delivery deferred")}finally{delivering=false}
   },5000).unref();
   setInterval(upkeep,60000).unref();
+  void search();
   void upkeep();
   void cycle();
   console.info("ASTER worker started (embedded)");
@@ -509,11 +510,13 @@ if(enabled("nexus")){
 
 if(enabled("nexus")){
  let active=false
- setInterval(async()=>{
+ async function refreshPools(){
    if(active)return
    active=true
    try {await (await import("./nexus/global.ts")).scanGlobal(db)}
    catch {console.warn("Global Testnet scan deferred")}
    finally {active=false}
- },5000).unref()
+ }
+ void refreshPools()
+ setInterval(refreshPools,5000).unref()
 }

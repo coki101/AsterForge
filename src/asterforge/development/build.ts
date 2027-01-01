@@ -1,3 +1,20 @@
+function loaderFor(path: string) {
+  const ext = path.split(".").pop();
+  switch (ext) {
+    case "js":
+    case "jsx":
+    case "ts":
+    case "tsx":
+    case "json":
+    case "css":
+      return ext;
+    case "cjs":
+    case "mjs":
+      return "js";
+    default:
+      throw Error("Unsupported file: " + path);
+  }
+}
 type Files = Record<string, string>;
 export function web(files: Files) {
   const local = (url: string) => url.replace(/^\.?\//, "").split(/[?#]/)[0];
@@ -63,7 +80,7 @@ export async function compile(
           });
           build.onLoad({ filter: /.*/, namespace: "studio" }, ({ path }) => ({
             contents: files[path],
-            loader: (path.split(".").pop() || "js") as any,
+            loader: loaderFor(path),
           }));
         },
       },

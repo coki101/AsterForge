@@ -32,7 +32,7 @@ export function Coder({
     [status, write] = useState(""),
     [progress, notify] = useState(""),
     [busy, wait] = useState(false);
-  const engine = useRef<any>(null),
+  const engine = useRef<import("@mlc-ai/web-llm").MLCEngine | null>(null),
     stop = useRef(false);
   useEffect(
     () => () => {
@@ -44,16 +44,30 @@ export function Coder({
     [],
   );
   async function start(check = false) {
-    if (
-      size === "7" &&
-      (navigator as any).deviceMemory &&
-      (navigator as any).deviceMemory < 8
-    ) {
+    type Info = {
+      vendor?: string;
+      architecture?: string;
+      device?: string;
+      description?: string;
+      isFallbackAdapter?: boolean;
+    };
+    const device = navigator as {
+      deviceMemory?: number;
+      gpu?: {
+        requestAdapter(): Promise<{
+          features: ReadonlySet<string>;
+          info?: Info;
+          requestAdapterInfo?: () => Promise<Info>;
+          isFallbackAdapter?: boolean;
+        } | null>;
+      };
+    };
+    if (size === "7" && device.deviceMemory && device.deviceMemory < 8) {
       select("1.5");
       notify("Limited device memory. Selected 1.5B. Start again to confirm.");
       return;
     }
-    if (!(navigator as any).gpu) {
+    if (!device.gpu) {
       notify("WebGPU unavailable. Use the server model.");
       return;
     }
@@ -69,7 +83,7 @@ export function Coder({
     stop.current = false;
     write("");
     try {
-      const gpu = await (navigator as any).gpu.requestAdapter();
+      const gpu = await device.gpu.requestAdapter();
       if (!gpu) throw Error("No compatible WebGPU adapter.");
       const info = gpu.info || (await gpu.requestAdapterInfo?.()) || {};
       const hardware =
@@ -183,7 +197,8 @@ export function Coder({
             .replace(/\n```\s*$/, ""),
         });
       notify(stop.current ? "Stopped" : "Review proposed changes");
-    } catch (e: any) {
+    } catch (cause) {
+      const e = cause instanceof Error ? cause : new Error(String(cause));
       const current = engine.current;
       engine.current = null;
       await current?.unload().catch(() => {});
@@ -219,9 +234,11 @@ export function Coder({
           onClick={async () => {
             wait(true);
             try {
-              await engine.current.unload();
+              await engine.current?.unload();
               engine.current = null;
-            } catch (e: any) {
+            } catch (cause) {
+              const e =
+                cause instanceof Error ? cause : new Error(String(cause));
               notify(e.message);
             } finally {
               wait(false);
@@ -250,7 +267,13 @@ export function Coder({
     </details>
   );
 }
-export function Terminal({ jobs, project }: { jobs: any[]; project: string }) {
+export function Terminal({
+  jobs,
+  project,
+}: {
+  jobs: { id: string; remote?: unknown; status: string }[];
+  project: string;
+}) {
   const [cmd, set] = useState(""),
     [log, show] = useState(""),
     [busy, wait] = useState(false);
@@ -278,7 +301,11 @@ export function Terminal({ jobs, project }: { jobs: any[]; project: string }) {
           if (!confirm("Execute in the selected remote container?")) return;
           wait(true);
           try {
-            const r = await api<any>("forge/dev/shell", "POST", {
+            const r = await api<{
+              stdout?: string;
+              stderr?: string;
+              exit: number;
+            }>("forge/dev/shell", "POST", {
               command: cmd,
               job: job.id,
               project,
@@ -297,7 +324,8 @@ export function Terminal({ jobs, project }: { jobs: any[]; project: string }) {
               ).slice(-45000),
             );
             set("");
-          } catch (e: any) {
+          } catch (cause) {
+            const e = cause instanceof Error ? cause : new Error(String(cause));
             show(e.message);
           } finally {
             wait(false);

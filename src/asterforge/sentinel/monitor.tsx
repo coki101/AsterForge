@@ -35,7 +35,8 @@ export function Monitor() {
       );
       show(data);
       await load();
-    } catch (e: any) {
+    } catch (cause) {
+      const e = cause instanceof Error ? cause : new Error(String(cause));
       show(e.message);
     }
   }

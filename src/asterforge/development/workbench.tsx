@@ -83,7 +83,9 @@ function LocalStudio() {
                 protect(files);
                 download(files);
                 tell("");
-              } catch (e: any) {
+              } catch (cause) {
+                const e =
+                  cause instanceof Error ? cause : new Error(String(cause));
                 tell(e.message);
               }
             }}
@@ -161,7 +163,8 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
         access.current = result.token;
         link(true);
         say("GitHub connected for this tab");
-      } catch (e: any) {
+      } catch (cause) {
+        const e = cause instanceof Error ? cause : new Error(String(cause));
         say(e.message);
       }
     };
@@ -203,7 +206,8 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
     say("");
     try {
       await fn();
-    } catch (e: any) {
+    } catch (cause) {
+      const e = cause instanceof Error ? cause : new Error(String(cause));
       say(e.message);
     } finally {
       wait(false);
@@ -472,7 +476,11 @@ function Workspace({ project, owner }: { project: string; owner: string }) {
                         revision: 1,
                         initial: true,
                       });
-                    } catch (e: any) {
+                    } catch (cause) {
+                      const e =
+                        cause instanceof Error
+                          ? cause
+                          : new Error(String(cause));
                       say("Project saved. Generation failed: " + e.message);
                       setList(await api<any[]>(root + "list"));
                       return;

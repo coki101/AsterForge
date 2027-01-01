@@ -97,7 +97,8 @@ function Panel({ summary }: { summary: boolean }) {
           if (x.id) reference(x.id);
           if (path.endsWith("reconcile") || path.endsWith("preferences"))
             rerun(refresh + 1);
-        } catch (e: any) {
+        } catch (cause) {
+          const e = cause instanceof Error ? cause : new Error(String(cause));
           msg(e.message);
         } finally {
           wait(false);
@@ -634,6 +635,7 @@ function Calculator() {
       b = (total - mine) * windowDays * 10000n,
       reserve = supply / 10n,
       reward = (reserve * a) / (a + b),
+      shareBps = Number((a * 10000n) / (a + b)),
       vested =
         elapsed < cliff
           ? 0n
@@ -643,10 +645,9 @@ function Calculator() {
     result = (
       <>
         <h3>Hypothetical allocation · {format(reward, Number(d))}</h3>
-        <progress max="10000" value={Number((a * 10000n) / (a + b))} />
+        <progress max="10000" value={shareBps} />
         <p>
-          Share {Number((a * 10000n) / (a + b)) / 100}% · Reserve{" "}
-          {format(reserve, Number(d))}
+          Share {shareBps / 100}% · Reserve {format(reserve, Number(d))}
         </p>
         <p>
           Unlocked {format(vested, Number(d))} · Locked{" "}

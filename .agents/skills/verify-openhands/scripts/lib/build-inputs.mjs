@@ -13,4 +13,8 @@ export const BUILD_INPUTS = [
   "tsconfig.json",
   "tailwind.config.js",
   "config",
+  "forge/private/core/nexus",
+  "forge/isolate/worker.js",
+  "forge/isolate/package-lock.json",
+  "scripts/studio-assets.mjs",
 ];

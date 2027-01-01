@@ -229,7 +229,9 @@ export default function Graph({ r }: { r: any }) {
                   const w = await api<any>("security/wallets/" + selected);
                   add([...extra, ...w.relationships].slice(-100));
                   msg(w.relationships.length + " sampled transfers");
-                } catch (e: any) {
+                } catch (cause) {
+                  const e =
+                    cause instanceof Error ? cause : new Error(String(cause));
                   msg(e.message);
                 }
               }}

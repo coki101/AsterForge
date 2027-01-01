@@ -183,7 +183,8 @@ function Workspace() {
     wait(true);
     try {
       await fn();
-    } catch (e: any) {
+    } catch (cause) {
+      const e = cause instanceof Error ? cause : new Error(String(cause));
       msg(e.message);
     } finally {
       wait(false);

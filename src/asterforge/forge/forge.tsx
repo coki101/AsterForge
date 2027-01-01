@@ -12,14 +12,7 @@ import {
   PiArrowUpRight,
 } from "react-icons/pi";
 import { api, useSession, subscribe } from "../core-client";
-import {
-  modes,
-  sectors,
-  brief,
-  sections,
-  assessment,
-  type Fields,
-} from "./config";
+import { modes, sectors, brief, assessment, type Fields } from "./config";
 import Research from "./research";
 import Documents from "./documents";
 import "./forge.css";
@@ -478,7 +471,9 @@ function Start({ mode }: { mode: Mode }) {
               fields: { idea, sector, language: "English" },
             });
             go(make(mode, project));
-          } catch (err: any) {
+          } catch (cause) {
+            const err =
+              cause instanceof Error ? cause : new Error(String(cause));
             tell(err.message);
             wait(false);
           }
@@ -530,7 +525,8 @@ function Hub() {
       const result = await write(path, body, method);
       if (path === "start") return go(make(body.mode, result.project));
       await reload();
-    } catch (e: any) {
+    } catch (cause) {
+      const e = cause instanceof Error ? cause : new Error(String(cause));
       tell(e.message);
     } finally {
       wait(false);
@@ -865,7 +861,8 @@ function Work({ project, owner }: { project: string; owner: string }) {
       else if (path === "weekly") report("Entered this week’s ballot.");
       await reload();
       return v;
-    } catch (e: any) {
+    } catch (cause) {
+      const e = cause instanceof Error ? cause : new Error(String(cause));
       report(e.message);
     } finally {
       wait(false);
@@ -899,7 +896,8 @@ function Work({ project, owner }: { project: string; owner: string }) {
         attachment: v.id,
       });
       await reload();
-    } catch (e: any) {
+    } catch (cause) {
+      const e = cause instanceof Error ? cause : new Error(String(cause));
       report(e.message);
     }
   }
@@ -1093,7 +1091,9 @@ function Work({ project, owner }: { project: string; owner: string }) {
                 try {
                   const res = await api<any>("files/" + file.id);
                   location.assign(res.url);
-                } catch (e: any) {
+                } catch (cause) {
+                  const e =
+                    cause instanceof Error ? cause : new Error(String(cause));
                   report(e.message);
                 }
               }}
@@ -1241,7 +1241,9 @@ function Work({ project, owner }: { project: string; owner: string }) {
                         h.revision,
                     );
                     change(v.fields, true);
-                  } catch (e: any) {
+                  } catch (cause) {
+                    const e =
+                      cause instanceof Error ? cause : new Error(String(cause));
                     report(e.message);
                   }
                 }}

@@ -19,7 +19,7 @@ export function keywords(idea: string) {
 export function blueprint(idea: string) {
   const options: [RegExp, string, string, string, string][] = [
     [
-      /alert|monitor|price|precio|liquidity|trading|token|signal|solana/i,
+      /crypto|cripto|bitcoin|btc|alert|monitor|price|precio|liquidity|trading|token|signal|solana/i,
       "Watchlist",
       "Asset or condition",
       "Add alert",

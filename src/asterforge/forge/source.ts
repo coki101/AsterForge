@@ -23,6 +23,26 @@ export function splitSource(html: string): Sources {
   return files;
 }
 export function checkSource(files: Sources) {
+  const entries = Object.entries(files);
+  if (
+    entries.length > 150 ||
+    entries.reduce(
+      (bytes, [, source]) => bytes + new TextEncoder().encode(source).length,
+      0,
+    ) > 550000
+  )
+    throw Error("Project exceeds 150 files or 550 KB");
+  for (const [path, value] of entries) {
+    if (
+      typeof value !== "string" ||
+      path.length > 180 ||
+      !path
+        .split("/")
+        .every((part) => /^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/.test(part)) ||
+      path.split("/").includes("node_modules")
+    )
+      throw Error("Invalid project path or content");
+  }
   if (!files["index.html"]?.trim()) throw Error("Missing HTML");
   if (!/<(main|body|section|div|form|h1)\b/i.test(files["index.html"]))
     throw Error("No content element");

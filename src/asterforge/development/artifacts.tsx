@@ -32,7 +32,9 @@ export function download(files: Files) {
     Object.fromEntries(Object.entries(files).map(([k, v]) => [k, strToU8(v)])),
   );
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([new Uint8Array(zip)], { type: "application/zip" }));
+  a.href = URL.createObjectURL(
+    new Blob([new Uint8Array(zip)], { type: "application/zip" }),
+  );
   a.download = "project.zip";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
@@ -95,10 +97,12 @@ export async function github(
     const tree = await request(
       root + "/git/trees/" + head.commit.tree.sha + "?recursive=1",
     );
-    const selected = tree.tree
-      .filter((v: any) => v.mode === "100644" || v.mode === "100755")
+    const entries: { mode: string; size: number; path: string; sha: string }[] =
+      tree.tree;
+    const selected = entries
+      .filter((v) => v.mode === "100644" || v.mode === "100755")
       .filter(
-        (v: any) =>
+        (v) =>
           /\.(?:[cm]?[jt]sx?|html?|css|scss|md|json|sql|py|rb|go|rs|java|ts|vue|svelte|txt|ya?ml|toml|sh)$|(?:^|\/)(?:LICENSE|Dockerfile)$/i.test(
             v.path,
           ) && !/(^|\/)(?:\.|node_modules\/)/.test(v.path),
@@ -107,7 +111,7 @@ export async function github(
       tree.truncated ||
       !selected.length ||
       selected.length > 150 ||
-      selected.reduce((sum: number, v: any) => sum + v.size, 0) > 550000
+      selected.reduce((sum: number, v) => sum + v.size, 0) > 550000
     )
       throw Error(
         "Select a smaller source repository or attach individual files",
