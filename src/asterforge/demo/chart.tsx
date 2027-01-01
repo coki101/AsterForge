@@ -14,10 +14,20 @@ import { SiSolana } from "react-icons/si";
 import { periods, usd, type Period } from "./data";
 import type { Asset, State } from "./schema";
 import { last } from "./market";
-export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
+export function Market({
+  s,
+  asset = "SOL",
+  owner,
+}: {
+  s: State;
+  asset?: Asset;
+  owner?: number;
+}) {
   const sync = useRef<(state: State, real?: Series["bars"]) => void>(() => {});
   const host = useRef<HTMLDivElement>(null);
-  const [period, setPeriod] = useState<Period>("1h");
+  const [period, setPeriod] = useState<Period>(
+    owner === undefined ? "1h" : "1m",
+  );
   const [tip, setTip] = useState("");
   const { now } = useSimulation();
   const [external, save] = useState<{ period: Period; data: Series }>();
@@ -122,7 +132,13 @@ export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
             ...e,
             at: asset === "SOL" ? (e.marketAt ?? 0) : e.at,
           }))
-          .filter((e) => e.price && e.asset === asset && e.at >= data[0].time)
+          .filter(
+            (e) =>
+              (owner === undefined || e.owner === owner) &&
+              e.price &&
+              e.asset === asset &&
+              e.at >= data[0].time,
+          )
           .reverse()
           .sort((a, b) => a.at - b.at)
           .map((e) => ({
@@ -136,7 +152,10 @@ export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
       lines.forEach((l) => series.removePriceLine(l));
       lines = [];
       const pos = state.agents.find(
-        (a) => a.asset === asset && a.position,
+        (a) =>
+          (owner === undefined || a.id === owner) &&
+          a.asset === asset &&
+          a.position,
       )?.position;
       if (pos && data.length && (asset !== "SOL" || state.spot))
         lines = [pos.entry, pos.stop, pos.target].map((price, i) =>
@@ -166,8 +185,8 @@ export function Market({ s, asset = "SOL" }: { s: State; asset?: Asset }) {
       );
     });
     return () => chart.remove();
-  }, [period, asset]);
-  useEffect(() => sync.current(s, bars), [s, asset, period, bars]);
+  }, [period, asset, owner]);
+  useEffect(() => sync.current(s, bars), [s, asset, period, bars, owner]);
   return (
     <section className="df-panel df-market">
       <div className="df-row">

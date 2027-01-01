@@ -319,6 +319,20 @@ export function close(sDraft: State, aDraft: Agent, why: string) {
     price,
   );
 }
+export function entryRules(
+  bars: Parameters<typeof indicators>[0],
+  price: number,
+) {
+  const m = indicators(bars);
+  const triggers = [
+    m.change > 0 && m.macd > m.signal,
+    m.rsi < 36 && price < m.ema20,
+    m.ema9 > m.ema20 && m.ema20 > m.ema50,
+    price > m.high && bars.at(-1)!.volume > bars.at(-2)!.volume,
+    true,
+  ];
+  return { m, triggers };
+}
 function trade(s: State, aDraft: Agent) {
   const a = aDraft;
   const [risk, cap, sl, tp, daily] = profiles[risks.indexOf(a.risk)],
@@ -385,14 +399,7 @@ function trade(s: State, aDraft: Agent) {
     activity(s, a, "Collecting market data");
     return;
   }
-  const m = indicators(bars);
-  const triggers = [
-    m.change > 0 && m.macd > m.signal,
-    m.rsi < 36 && price < m.ema20,
-    m.ema9 > m.ema20 && m.ema20 > m.ema50,
-    price > m.high && bars.at(-1)!.volume > bars.at(-2)!.volume,
-    true,
-  ];
+  const { triggers } = entryRules(bars, price);
   const i = strategies[0].indexOf(a.strategy);
   if (!triggers[i]) {
     activity(s, a, "Scanning " + a.asset);

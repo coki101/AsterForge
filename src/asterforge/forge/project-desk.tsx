@@ -19,6 +19,8 @@ import { Face } from "../team";
 import { Frame, download } from "../development/artifacts";
 import { Coder } from "../development/tools";
 import { Modal } from "../demo/common";
+import { Flow } from "../flow";
+import { blueprint, type Reference } from "./blueprint";
 import type { Fields } from "./config";
 
 function escapeText(v: string) {
@@ -28,18 +30,39 @@ function escapeText(v: string) {
     .replaceAll(">", "&gt;");
 }
 function starter(name: string, idea: string) {
+  const { title, field, action, done } = blueprint(idea);
   return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><title>${escapeText(name)}</title>
 <style>
+section{border:1px solid #ffffff24;background:#14141dd9;padding:5%;border-radius:16px}
+input,button{padding:12px;border:0;border-radius:9px;font:inherit;max-width:100%;box-sizing:border-box}
+input{min-width:0;flex:1;background:#262639;color:white}button{background:#ccb0ff;cursor:pointer;color:#171025}
+form,article{display:flex;gap:8px;align-items:center;flex-wrap:wrap}article{justify-content:space-between;margin-top:12px;border-top:1px solid #ffffff20;padding-top:12px}
+button[aria-pressed=true]{background:#77edbc} h2{margin:0 0 12px}
+
 body{background:radial-gradient(ellipse at 75% 0,#302343,transparent 65%),#0a0a13;color:white;font:18px/1.6 system-ui;padding:6%;overflow-wrap:anywhere}
 h1{font-size:clamp(28px,6vw,54px);line-height:1.12;letter-spacing:-.05em}
 p{color:#c7c5d4;max-width:560px}small{color:#cbadff;letter-spacing:.1em}
 </style>
-<small>PROJECT BRIEF</small>
+<small>INTERACTIVE PROTOTYPE · LOCAL</small>
 <h1>${escapeText(name)}</h1>
-<p>${escapeText(idea)}</p></html>`;
+<p>${escapeText(idea)}</p>
+<section><h2>${title}</h2><form><input required maxlength="120" placeholder="${field}" aria-label="${field}"><button type="button">${action}</button></form>
+<div aria-live="polite"></div></section>
+<script>
+const form=document.querySelector('form'), field=form.querySelector('input');
+function add(e){e.preventDefault();if(!field.value.trim())return;
+const row=document.createElement('article'),btn=document.createElement('button');
+row.textContent=field.value.trim();btn.textContent='${done}';btn.setAttribute('aria-pressed','false');
+btn.onclick=()=>btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed')!=='true'));
+row.append(btn);form.nextElementSibling.prepend(row);form.reset();field.focus()}
+form.onsubmit=add;form.querySelector('button').onclick=add;
+field.onkeydown=e=>{if(e.key==='Enter')add(e)}
+</script></html>`;
 }
 export function ProjectDesk({
+  run,
+  retry,
   storage,
   name,
   idea,
@@ -49,6 +72,8 @@ export function ProjectDesk({
   research,
   edit,
 }: {
+  run: { query: string; state: string; items: Reference[] };
+  retry: () => void;
   storage: string;
   name: string;
   idea: string;
@@ -83,7 +108,25 @@ export function ProjectDesk({
     }
   }
   const source = html ?? starter(name, idea);
-  const files = { "index.html": source };
+  const plan = blueprint(idea);
+  const files = {
+    "index.html": source,
+    "brief.json": JSON.stringify(
+      {
+        name,
+        idea,
+        prototype: html === undefined ? plan : null,
+        references: run.items.map((x) => ({
+          url: x.url,
+          license: x.evidence.repo?.license,
+          manifests: x.evidence.repo?.manifests,
+          release: x.evidence.repo?.release,
+        })),
+      },
+      null,
+      2,
+    ),
+  };
   useEffect(() => {
     function esc(e: KeyboardEvent) {
       if (e.key === "Escape") expand(false);
@@ -113,18 +156,73 @@ export function ProjectDesk({
           {ventureText.textExport}
         </button>
       </div>
-      <div className="timeline">
-        {[
-          ventureText.idea,
-          ventureText.development,
-          ventureText.token,
-          ventureText.security,
-          ventureText.launch,
-        ].map((step, i) => (
-          <span key={step}>
-            {i === 0 ? <PiCheck /> : i + 1} {step}
-          </span>
-        ))}
+      <div className="af-build">
+        <Flow
+          agent={0}
+          active={["search", "inspect"].includes(run.state) ? 1 : 4}
+          quiet={!["search", "inspect"].includes(run.state)}
+          steps={[
+            [ventureText.idea, name],
+            [
+              ventureText.git,
+              run.state === "search"
+                ? ventureText.finding
+                : run.state === "error"
+                  ? ventureText.unreachable
+                  : run.query
+                    ? run.items.length === 1
+                      ? ventureText.oneRef
+                      : run.items.length + ventureText.matches
+                    : ventureText.skipped,
+            ],
+            [
+              ventureText.development,
+              html === undefined ? plan.title : ventureText.customCode,
+            ],
+            [ventureText.preview, ventureText.readyLocal],
+          ]}
+        />
+        <div role="status">
+          {run.query && (
+            <small>
+              {ventureText.git} · {run.query} ·{" "}
+              {run.state === "error"
+                ? ventureText.repoError
+                : run.state === "empty"
+                  ? ventureText.noMatch
+                  : run.state === "search"
+                    ? ventureText.finding
+                    : run.state === "inspect"
+                      ? ventureText.inspecting + run.items[0].evidence.title
+                      : run.state === "partial"
+                        ? ventureText.partialRefs
+                        : ventureText.reviewRefs}{" "}
+              {!["search", "inspect"].includes(run.state) && (
+                <button onClick={retry}>
+                  <PiArrowClockwise /> {ventureText.retrySearch}
+                </button>
+              )}
+            </small>
+          )}
+        </div>
+        {run.items.length > 0 && (
+          <div className="af-repos">
+            {run.items.map(({ url, evidence: e }) => (
+              <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                <b>{e.title} ↗</b>
+                <small>
+                  {e.repo?.language} · {e.repo?.license} {ventureText.starCount}{" "}
+                  {e.repo?.stars}
+                </small>
+                <small>{e.excerpt?.slice(0, 100)}</small>
+                {e.repo?.manifests?.length ? (
+                  <small>{e.repo.manifests.join(" · ")}</small>
+                ) : null}
+                {e.repo?.release && <small>{e.repo.release}</small>}
+              </a>
+            ))}
+          </div>
+        )}
       </div>
       <div className="deskgrid">
         <div className="panel chat">
@@ -160,7 +258,7 @@ export function ProjectDesk({
             </div>
             <Coder
               target="index.html"
-              files={files}
+              files={{ "index.html": source }}
               goal={goal || idea}
               stage={(f) => {
                 review(f["index.html"]);

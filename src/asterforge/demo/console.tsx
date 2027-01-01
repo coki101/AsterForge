@@ -16,7 +16,15 @@ import { fresh } from "./sol";
 import { miningLabels } from "#/asterforge/demo/miningLabels";
 import { Mining, Portfolio, rewardValue, Coin } from "./mining";
 import { Launches } from "./launchpad";
-import { active, fmt, findPool, reserve } from "./pools";
+import {
+  active,
+  fmt,
+  findPool,
+  reserve,
+  listing,
+  liquid,
+  price,
+} from "./pools";
 import { modes } from "./economy-schema";
 import { copyPhase } from "#/asterforge/demo/copyPhase";
 import { useState, useRef, useEffect, type ReactNode } from "react";
@@ -37,6 +45,7 @@ import {
 import { change, useSimulation, replaceState, exportFile, csv } from "./store";
 import {
   stats,
+  entryRules,
   template,
   stop,
   transfer,
@@ -52,6 +61,7 @@ import {
   type State,
 } from "./engine";
 import { indicators } from "./market";
+import { Flow } from "../flow";
 import { Market } from "./chart";
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -459,6 +469,130 @@ function Editor({ initial, done }: { initial?: Agent; done: () => void }) {
   );
 }
 type Context = { s: State; a: Agent };
+const launchPrice = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumSignificantDigits: 6,
+});
+function Execution({ a, s }: Context) {
+  const t = ventureText,
+    sol = a.asset === "SOL",
+    bars = sol ? s.spot?.bars : s.prices[a.asset]["1m"];
+  const paused = s.paused || a.status !== "Active";
+  const idx = strategies[0].indexOf(a.strategy);
+  const check =
+    bars && bars.length >= 51 ? entryRules(bars, bars.at(-1)!.close) : null;
+  const pos = a.position;
+  const orders = s.events
+    .filter(
+      (e) =>
+        e.owner === a.id &&
+        (e.price > 0 || e.detail.includes(" lots · ")) &&
+        /^(Buy|Sell) /.test(e.title),
+    )
+    .slice(0, 20);
+  const lastOrder = orders[0];
+  const launches = s.economy.pools
+    .filter((p) => liquid(listing(s, p)))
+    .slice(0, 5);
+  return (
+    <section className="af-execution" data-quiet={paused || !s.motion}>
+      <div className="af-heading">
+        <h2>{t.orderDesk}</h2>
+        {choice(copyPhase.market, markets, a.asset, (asset) =>
+          change((xDraft) => {
+            const x = xDraft;
+            const agent = lookup(x, a.id);
+            ensure(!agent.position, copyPhase.closePositionBeforeSwitching);
+            agent.asset = asset;
+            log(x, agent, copyPhase.marketChanged, asset);
+          }),
+        )}
+        {choice(copyPhase.strategy, strategies[0], a.strategy, (v) =>
+          change((xDraft) => {
+            const x = xDraft;
+            const agent = lookup(x, a.id);
+            agent.strategy = v;
+            log(x, agent, copyPhase.strategyChanged, v);
+          }),
+        )}
+      </div>
+      <Flow
+        agent={3}
+        quiet={paused || !s.motion}
+        active={paused ? -1 : pos ? 3 : check ? 2 : 0}
+        steps={[
+          [
+            t.feed,
+            a.asset +
+              " · " +
+              (paused ? t.paused : !check ? t.awaitData : t.oneMinute),
+          ],
+          [t.tradeRule, a.strategy],
+          [t.decision, paused ? t.paused : a.task],
+          [t.position, pos ? usd(pos.entry) : t.flat],
+        ]}
+      />
+      <div className="af-stage">
+        {sol && !bars?.length && launches.length ? (
+          <div className="df-panel af-tape">
+            <h3>{t.launchCharts}</h3>
+            <p>{t.waitingSol}</p>
+            {launches.map((p) => {
+              const x = listing(s, p);
+              return (
+                <div key={p.id} className="af-order">
+                  <div>
+                    <strong>{x.symbol}</strong>
+                    <small>{launchPrice.format(price(x, p.c))}</small>
+                  </div>
+                  <Spark values={x.history} />
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <Market s={s} asset={a.asset} owner={a.id} />
+        )}
+        <div className="df-panel af-tape">
+          <small>{t.virtualExecution}</small>
+          <h3>
+            {a.name} · {a.strategy}
+          </h3>
+          <p>{t.criteria[idx]}</p>
+          {check && (
+            <small>
+              {t.rsi} {check.m.rsi.toFixed(1)} · {t.macd}{" "}
+              {check.m.macd.toFixed(3)} ·{" "}
+              {check.triggers[idx] ? t.met : t.pendingRule}
+            </small>
+          )}
+          {pos && (
+            <p>
+              {t.stopLine} {usd(pos.stop)} · {t.targetLine} {usd(pos.target)}
+            </p>
+          )}
+          <p>
+            {t.allMarkets} · {a.trades} {t.closed}
+          </p>
+          {!lastOrder && <small>{t.noOrders}</small>}
+          {orders.map((e) => (
+            <div key={e.id} className="af-order" data-buy={e.amount < 0}>
+              <div>
+                <b>{e.title}</b>
+                <small>{e.detail}</small>
+              </div>
+              <div>
+                {money(Math.abs(e.amount))}
+                <small>{clock(e.at)}</small>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 function Trading({ a, s }: Context) {
   const { quotes, now } = useSimulation();
   const sol = a.asset === "SOL";
@@ -468,26 +602,8 @@ function Trading({ a, s }: Context) {
   const data = ref && now - ref.at < 600000 ? ref : null;
   return (
     <>
-      <Market s={s} asset={a.asset} />
       <div className="df-columns">
         <Panel title={copyPhase.tradingRules}>
-          {choice(copyPhase.market, markets, a.asset, (asset) =>
-            change((xDraft) => {
-              const x = xDraft;
-              const agent = lookup(x, a.id);
-              ensure(!agent.position, copyPhase.closePositionBeforeSwitching);
-              agent.asset = asset;
-              log(x, agent, copyPhase.marketChanged, asset);
-            }),
-          )}
-          {choice(copyPhase.strategy, strategies[0], a.strategy, (v) =>
-            change((xDraft) => {
-              const x = xDraft;
-              const agent = lookup(x, a.id);
-              agent.strategy = v;
-              log(x, agent, copyPhase.strategyChanged, v);
-            }),
-          )}
           {sol ? (
             <p>
               {s.spot && fresh(s.spot.at, now)
@@ -878,7 +994,12 @@ function Section({
     return agent ? (
       <>
         {page === "launchpad" && <h2>{ventureText.launchTitle}</h2>}
-        {page === "trading" && <Signals s={s} />}
+        {page === "trading" && (
+          <>
+            <Execution s={s} a={agent} />
+            <Signals s={s} />
+          </>
+        )}
         <details className="af-controls">
           <summary>{ventureText.agentControls}</summary>
           <div className="df-tools">

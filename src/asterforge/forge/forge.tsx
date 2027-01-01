@@ -1,5 +1,6 @@
 import { ventureText } from "#/asterforge/venture-text";
 import { randomUUID } from "#/utils/random-uuid";
+import { keywords, shortlist, type Reference } from "./blueprint";
 import { ProjectDesk } from "./project-desk";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -86,12 +87,13 @@ export default function Forge({
           <div className="fg-row">
             <Link
               className="af-primary"
-              to={
-                user ? "/app/forge/create" : "/app/forge/create?draft=" + newId
-              }
+              to={"/app/forge/create?draft=" + newId}
             >
               {ventureText.startBuilding}
             </Link>
+            {user && (
+              <Link to="/app/forge/create">{ventureText.cloudBuild}</Link>
+            )}
             <Link to="/app/projects">{ventureText.projects}</Link>
             <Link to="/app/launchpad?create=1">{ventureText.createToken}</Link>
           </div>
@@ -210,9 +212,54 @@ function PublicBrief({
       .join(" ")
       .slice(0, 32) ||
     "Untitled project";
+  const [custom, searchFor] = useState<string>();
+  const query = (custom ?? keywords(idea)).trim();
+  const [run, track] = useState<{
+    query: string;
+    state: string;
+    items: Reference[];
+  }>({ query: "", state: "", items: [] });
+  async function findRepos(term: string) {
+    if (!term) {
+      track({ query: "", state: "", items: [] });
+      return;
+    }
+    track({ query: term, state: "search", items: [] });
+    try {
+      const items = await api<Reference[]>("forge/research/public", "POST", {
+        provider: "github",
+        query: term,
+      });
+      const top = shortlist(items);
+      if (top.length) {
+        track({ query: term, state: "inspect", items: top });
+        const [detail] = await api<Reference[]>(
+          "forge/research/public",
+          "POST",
+          { provider: "repository", query: top[0].url },
+        ).catch(() => []);
+        if (detail?.url === top[0].url && detail.evidence.repo) {
+          const index = items.findIndex((v) => v.url === detail.url);
+          items[index] = detail;
+          track({
+            query: term,
+            state: "ready",
+            items: [detail, ...top.slice(1)],
+          });
+        } else track({ query: term, state: "partial", items: top });
+      } else track({ query: term, state: "empty", items: [] });
+      update((old) => [
+        ...old,
+        ...items.filter((v) => !old.some((x) => x.id === v.id)),
+      ]);
+    } catch {
+      track({ query: term, state: "error", items: [] });
+    }
+  }
   const next = () => {
     if (idea) {
       if (!fields.name?.trim()) change({ name });
+      void findRepos(query);
       advance(1);
     }
   };
@@ -323,6 +370,8 @@ function PublicBrief({
   if (step && idea)
     return (
       <ProjectDesk
+        run={run}
+        retry={() => void findRepos(run.query)}
         storage={storage}
         name={name}
         idea={idea}
@@ -363,7 +412,7 @@ function PublicBrief({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          next();
+          if (!["search", "inspect"].includes(run.state)) next();
         }}
       >
         <textarea
@@ -374,9 +423,21 @@ function PublicBrief({
           placeholder={ventureText.aToolThatAlertsSolanaTradersWhenLiquidityC}
           onChange={(e) => change({ idea: e.target.value })}
         />
+        <label>
+          {ventureText.publicTerms}
+          <input
+            value={custom ?? query}
+            maxLength={100}
+            onChange={(e) => searchFor(e.target.value)}
+          />
+        </label>
         <div className="fg-row">
-          <button type="submit" className="primary" disabled={!idea}>
-            {ventureText.continue}
+          <button
+            type="submit"
+            className="primary"
+            disabled={!idea || ["search", "inspect"].includes(run.state)}
+          >
+            {ventureText.startBuilding2}
             <PiArrowUpRight />
           </button>
           <button type="button" onClick={() => openDesk(true)}>

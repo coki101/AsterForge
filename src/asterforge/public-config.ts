@@ -1,6 +1,6 @@
 import { tokenCA } from "./token-config.ts";
 export const ASTERFORGE_CONFIG = {
-  brand: {name:"AsterForge", tokenName:"AsterForge", tokenSymbol:"AFORGE"},
+  brand: {name:"AsterForge", tokenName:"AsterForge", tokenSymbol:"ASTERF"},
   token: {mint:tokenCA, network:"mainnet-beta"},
   social: {x:"", github:"https://github.com/coki101/AsterForge"},
   platform: {name:"ASTER CORE", agents:["prometheus","genesis","sentinel","helios","nexus"]},

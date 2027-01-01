@@ -93,3 +93,10 @@ Pendientes de validación: inferencia GPU, flujo completo autenticado, perfiles 
 - Launchpad abre Testnet launches y Security abre Launch checks. La dirección o URL se envía al informe de SENTINEL.
 - NEXUS distingue actividad virtual de análisis externo de solo lectura. AUTO usa edad del par, ruptura y estructura. La búsqueda manual evalúa hasta tres candidatos líquidos por consulta y conserva los vetos de riesgo y caducidad.
 - HELIOS conserva el motor local y las posiciones existentes. Las cuentas nuevas empiezan sin depósito. El reparto del 10 % por lanzamiento es proporcional al stake elegible mientras funciona Testnet en el navegador. Sin custodia ni operaciones en cadena.
+
+## 1 de enero de 2027 · Actividad visible de PROMETHEUS y NEXUS
+
+- El ticker público es ASTERF. Se mantienen el mint configurado, los saldos, las claves de entorno y las semillas históricas.
+- La creación rápida de The Forge propone términos editables para GitHub. Se pueden borrar para omitir la consulta. PROMETHEUS ordena hasta tres referencias activas y solicita la estructura de la primera. No importa ni ejecuta código de terceros.
+- El prototipo inicial se crea en una plantilla local según la idea. Se puede editar, usar Qwen opcionalmente y exportar el HTML con el resumen y las referencias. Pendiente el desarrollo autónomo de aplicaciones completas y su validación aislada.
+- Trading muestra las reglas del motor Testnet, las órdenes virtuales del agente y velas con marcadores por activo. Si no hay velas de SOL se muestran series de lanzamientos identificadas por separado. Sin ejecución en Mainnet. Movimiento reducido según preferencias del dispositivo.

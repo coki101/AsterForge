@@ -186,7 +186,7 @@ export default function Security() {
           <button>Analyze Token</button>
         </form>
         <div className="snrow">
-          <Link to={path + identity.ca}>Analyze AFORGE</Link>
+          <Link to={path + identity.ca}>Analyze ASTERF</Link>
           <Link to={base}>Scanner</Link>
           <Link to={base + "/compare"}>Compare Tokens</Link>
           <Link to={base + "/monitor"}>Monitor</Link>

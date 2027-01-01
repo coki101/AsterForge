@@ -130,7 +130,7 @@ function Panel({ summary }: { summary: boolean }) {
   );
   const metrics = (
     <div className="hm-metrics">
-      {tile("AFORGE · Mainnet", format(w?.amount, w?.decimals))}
+      {tile("ASTERF · Mainnet", format(w?.amount, w?.decimals))}
       {summary ? (
         Object.entries(data.dashboard || {}).map(([k, v]) => tile(k, v))
       ) : (
@@ -165,7 +165,7 @@ function Panel({ summary }: { summary: boolean }) {
         <small>
           <PiCoins /> HELIOS / MINING CENTER
         </small>
-        <h2>AFORGE Launchpool</h2>
+        <h2>ASTERF Launchpool</h2>
         <p>
           Explore project reserves and your time-weighted participation. Mainnet
           is read-only. Deposits and claims cannot be broadcast here.
@@ -263,7 +263,7 @@ function Panel({ summary }: { summary: boolean }) {
           </h3>
           {!a.configured ? (
             <p>
-              Awaiting an approved Devnet pool and mint. Mainnet AFORGE cannot
+              Awaiting an approved Devnet pool and mint. Mainnet ASTERF cannot
               be deposited here.
             </p>
           ) : (
@@ -588,8 +588,8 @@ function Calculator() {
     finish: "30",
   });
   const fields = {
-    mine: "Your AFORGE stake",
-    total: "Total AFORGE stake including yours",
+    mine: "Your ASTERF stake",
+    total: "Total ASTERF stake including yours",
     days: "Your days of participation",
     window: "Distribution window · days",
     weight: "Your effective multiplier · basis points (1× = 10000)",

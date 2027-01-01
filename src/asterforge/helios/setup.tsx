@@ -7,7 +7,7 @@ export default function Setup() {
     <details>
       <summary>HELIOS · Devnet setup</summary>
       <p>
-        Inspect a seeded AFORGE mint, staking pool, vault and associated
+        Inspect a seeded ASTERF mint, staking pool, vault and associated
         account. Use the verified Squads vault address. Recheck with the same
         payer and parameters after finalization. This tool cannot sign or send.
       </p>
