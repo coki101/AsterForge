@@ -28,9 +28,7 @@ export default function Setup() {
                 2,
               ),
             );
-          } catch (cause) {
-            const error =
-              cause instanceof Error ? cause : new Error(String(cause));
+          } catch (error: any) {
             set(error.message);
           } finally {
             wait(false);

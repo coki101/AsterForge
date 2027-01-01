@@ -7,65 +7,33 @@ import { candles, type Tick } from "../../../../src/asterforge/global-bars.ts";
 export function assess(tape: Tick[], usd: number, now = Date.now()) {
   const latest = tape.at(-1),
     price = Number(latest?.price || 0);
-  const invalid = tape.some((t, i) => {
-    const at = Date.parse(t.created);
-    return (
-      !Number.isFinite(at) ||
-      at > now ||
-      (i > 0 && at < Date.parse(tape[i - 1].created)) ||
-      !Number.isFinite(+t.price) ||
-      +t.price <= 0 ||
-      !Number.isSafeInteger(+t.usd) ||
-      !(t.action === "buy" ? +t.usd < 0 : t.action === "sell" && +t.usd > 0)
-    );
-  });
-  function closed(seconds: number) {
-    const bars = candles(invalid ? [] : tape, seconds).filter(
-      (b) => b.time + seconds <= now / 1000,
-    );
-    let start = bars.length - 1;
-    while (start > 0 && bars[start].time - bars[start - 1].time === seconds)
-      start--;
-    if (!bars.length || now / 1000 - bars.at(-1)!.time >= 2 * seconds)
-      return [];
-    return bars.slice(start);
-  }
-  const bars = closed(60);
+  const bars = candles(tape, 60).filter((b) => b.time + 60 <= now / 1000);
   const metrics = technical(bars);
-  const frames = Object.fromEntries(
-    [300, 900, 3600, 14400, 86400].map((seconds) => {
-      const history = closed(seconds);
-      return [seconds, history.length >= 20 ? technical(history) : null];
-    }),
-  );
   const observed = latest ? Date.parse(latest.created) : 0;
   const base = {
     price,
     observed,
     metrics,
-    frames,
     stop: price * 0.95,
     target: price * 1.1,
     source: "Testnet AMM",
     strategy: "Waiting",
   };
-  const reason = invalid
-    ? "Inconsistent trade history"
-    : poolRisk(
-        usd,
-        observed,
-        now,
-        price,
-        metrics?.atr ?? null,
-        bars.length,
-        bars.at(-1)?.time ?? 0,
-      );
-  if (reason || !metrics || metrics.rsi === null)
+  const reason = poolRisk(
+    usd,
+    observed,
+    now,
+    price,
+    metrics?.atr ?? null,
+    bars.length,
+    bars.at(-1)?.time ?? 0,
+  );
+  if (reason || !metrics)
     return {
       ...base,
       state: "BLOCKED",
       sentinel: "BLOCKED",
-      reason: reason || "Missing history or undefined RSI",
+      reason: reason || "Missing history",
     };
   const recent = tape.filter((x) => Date.parse(x.created) > now - 300000);
   const total = recent.reduce((a, x) => a + Math.abs(+x.usd), 0);
@@ -79,14 +47,10 @@ export function assess(tape: Tick[], usd: number, now = Date.now()) {
       : up
         ? "Momentum"
         : "Trend Following";
-  const conflict = Object.values(frames).some(
-    (frame) =>
-      frame?.ema9 != null && frame.ema20 != null && frame.ema9 < frame.ema20,
-  );
   const state =
     pressure < 0.35 || rsi > 80
       ? "SELL"
-      : !conflict && pressure > 0.6 && (up || metrics.breakout || rsi < 32)
+      : pressure > 0.6 && (up || metrics.breakout || rsi < 32)
         ? "BUY"
         : up
           ? "HOLD"
@@ -103,8 +67,7 @@ export function assess(tape: Tick[], usd: number, now = Date.now()) {
       rsi.toFixed(1) +
       " · buy pressure " +
       Math.round(pressure * 100) +
-      "%" +
-      (conflict ? " · higher timeframe downtrend" : ""),
+      "%",
   };
 }
 export async function scanGlobal(db: Pool) {
@@ -173,7 +136,7 @@ export async function scanGlobal(db: Pool) {
     } catch {
       await c.query("rollback to scan");
       await c.query(
-        `update tn_tokens set signal='{"state":"ERROR","reason":"Analysis failed"}',retries=retries+1,due=case when retries<3 then now()+interval '30 seconds'*power(2,retries) end where symbol=$1`,
+        `update tn_tokens set signal='{"state":"ERROR","reason":"Analysis failed"}',retries=retries+1,due=case when retries<3 then now()+interval '30 seconds' end where symbol=$1`,
         [sym],
       );
     }

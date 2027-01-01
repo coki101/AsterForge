@@ -1,4 +1,3 @@
-import { Drafts } from "./command";
 import { randomUUID } from "#/utils/random-uuid";
 import { labels } from "./global-labels";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -24,8 +23,7 @@ type Signal = {
   observed: number;
   sentinel: string;
   reason: string;
-  metrics?: Record<string, number | string | boolean | null>;
-  frames?: Record<string, Signal["metrics"] | null>;
+  metrics?: Record<string, number | string | null>;
 };
 type Market = {
   name: string;
@@ -49,7 +47,6 @@ type Entry = Tick & {
   fee: string;
 };
 type DataSet = {
-  worker: string;
   wallet: { cash: string; stake: string; available: string; total: string };
   guest: boolean;
   account: string;
@@ -66,12 +63,8 @@ const fmt = (n: number | string) =>
 function Chart({ tape, signal }: { tape: Entry[]; signal: Signal | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const [interval, choose] = useState(60);
-  const populated = tape.length > 0;
-  const update = useRef<(entries: Entry[], decision: Signal | null) => void>(
-    () => {},
-  );
   useEffect(() => {
-    if (!ref.current) return;
+    if (!ref.current || !tape.length) return;
     const chart = createChart(ref.current, {
       autoSize: true,
       layout: {
@@ -94,71 +87,38 @@ function Chart({ tape, signal }: { tape: Entry[]; signal: Signal | null }) {
     volume
       .priceScale()
       .applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
-    const markers = createSeriesMarkers(prices, []);
-    const lines: ReturnType<typeof prices.createPriceLine>[] = [];
-    let first = "",
-      barCount = 0;
-    let previous: Entry[] = [];
-    update.current = (entries, decision) => {
-      const bars = candles(entries, interval).map((b) => ({
-        ...b,
-        time: b.time as UTCTimestamp,
-      }));
-      const column = (bar: (typeof bars)[number]) => ({
-        time: bar.time,
-        value: bar.volume,
-        color: "#9d85ff66",
-      });
-      const append =
-        previous.length > 0 &&
-        entries.length >= previous.length &&
-        previous[0].id === entries[0]?.id &&
-        previous.at(-1)?.id === entries[previous.length - 1]?.id;
-      if (!append) {
-        prices.setData(bars);
-        volume.setData(bars.map(column));
-      } else if (previous.length !== entries.length) {
-        for (const bar of bars.slice(Math.max(0, barCount - 1))) {
-          prices.update(bar);
-          volume.update(column(bar));
-        }
-      }
-      previous = entries;
-      barCount = bars.length;
-      markers.setMarkers(
-        entries.slice(-25).map((e) => {
-          const buy = e.action === "buy";
-          return {
-            time: (Math.floor(Date.parse(e.created) / 1000 / interval) *
-              interval) as UTCTimestamp,
-            position: buy ? "belowBar" : "aboveBar",
-            shape: buy ? "arrowUp" : "arrowDown",
-            color: buy ? "#48dca4" : "#ff8292",
-            text: e.action.toUpperCase(),
-          };
-        }),
-      );
-      for (const line of lines.splice(0)) prices.removePriceLine(line);
-      if (decision?.sentinel === "PASS")
-        for (const [title, price] of [
-          ["Entry", decision.price],
-          ["Stop", decision.stop],
-          ["Target", decision.target],
-        ] as const)
-          lines.push(
-            prices.createPriceLine({ price, title, color: "#b28aff" }),
-          );
-      if (entries.length && first !== entries[0].symbol) {
-        first = entries[0].symbol;
-        chart.timeScale().fitContent();
-      }
-    };
-    return () => {
-      update.current = () => {};
-      chart.remove();
-    };
-  }, [interval, populated]);
-  useEffect(() => update.current(tape, signal), [tape, signal, interval]);
+    const bars = candles(tape, interval).map((b) => ({
+      ...b,
+      time: b.time as UTCTimestamp,
+    }));
+    prices.setData(bars);
+    volume.setData(
+      bars.map((b) => ({ time: b.time, value: b.volume, color: "#9d85ff66" })),
+    );
+    createSeriesMarkers(
+      prices,
+      tape.slice(-25).map((e) => {
+        const buy = e.action === "buy";
+        return {
+          time: (Math.floor(Date.parse(e.created) / 1000 / interval) *
+            interval) as UTCTimestamp,
+          position: buy ? "belowBar" : "aboveBar",
+          shape: buy ? "arrowUp" : "arrowDown",
+          color: buy ? "#48dca4" : "#ff8292",
+          text: e.action.toUpperCase(),
+        };
+      }),
+    );
+    if (signal?.sentinel === "PASS")
+      for (const [title, price] of [
+        ["Entry", signal.price],
+        ["Stop", signal.stop],
+        ["Target", signal.target],
+      ] as const)
+        prices.createPriceLine({ price, title, color: "#b28aff" });
+    chart.timeScale().fitContent();
+    return () => chart.remove();
+  }, [tape, interval, signal]);
   return (
     <>
       <select
@@ -308,17 +268,13 @@ export default function Global({
     };
     const id = randomUUID();
     try {
-      const send = () => api<{ more?: boolean }>("global", "POST", body, id);
-      let response;
+      const send = () => api("global", "POST", body, id);
       try {
-        response = await send();
+        await send();
       } catch (e) {
-        if (e instanceof TypeError || e instanceof DOMException)
-          response = await send();
+        if (e instanceof TypeError || e instanceof DOMException) await send();
         else throw e;
       }
-      if (response.more)
-        report("100 rewards claimed. Claim again to continue.");
       if (action === "launch") {
         move(0);
         select(symbol);
@@ -350,7 +306,6 @@ export default function Global({
         {header}
         {tools}
       </header>
-      {page === "projects" && <Drafts />}
       <div className="tn">
         <div className="tn-row">
           <b>
@@ -360,7 +315,7 @@ export default function Global({
           {data && (
             <small>
               {data.guest ? labels.guest_this_browser : labels.wallet_account}{" "}
-              {labels.virtual_funds_only} · Worker {data.worker}
+              {labels.virtual_funds_only}
             </small>
           )}
           <Link to="/app/forge/create">{labels.new_project}</Link>
@@ -574,32 +529,12 @@ export default function Global({
                         : labels.no_trades}{" "}
                       · {s.strategy}
                     </small>
-                    {s.frames &&
-                      [300, 900, 3600, 14400, 86400].map((period, i) => {
-                        const frame = s.frames?.[period];
-                        return (
-                          <details key={period}>
-                            <summary>
-                              {labels.periods[i + 1]} ·{" "}
-                              {frame
-                                ? String(frame.count) + " closed candles"
-                                : "Insufficient continuous history"}
-                            </summary>
-                            {frame &&
-                              Object.entries(frame).map(([k, v]) => (
-                                <span key={k}>
-                                  {k} {String(v ?? "—")} ·{" "}
-                                </span>
-                              ))}
-                          </details>
-                        );
-                      })}
                     {s.metrics && (
                       <details>
                         <summary>{labels.text_1m_indicators}</summary>
                         {Object.entries(s.metrics).map(([k, v]) => (
                           <span key={k}>
-                            {k} {String(v ?? "—")} ·{" "}
+                            {k} {v ?? "—"} ·{" "}
                           </span>
                         ))}
                       </details>

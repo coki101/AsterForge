@@ -102,8 +102,7 @@ export default function Terminal() {
     report("");
     try {
       await fn();
-    } catch (cause) {
-      const e = cause instanceof Error ? cause : new Error(String(cause));
+    } catch (e: any) {
       report(e.message);
     }
   };
@@ -189,8 +188,7 @@ export default function Terminal() {
             if (active && view) set(view);
           }
         }
-      } catch (cause) {
-        const e = cause instanceof Error ? cause : new Error(String(cause));
+      } catch (e: any) {
         if (active) {
           set(undefined);
           report(e.message);

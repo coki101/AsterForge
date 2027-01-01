@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams, Link } from "react-router";
 import { api } from "./core-client";
-type Handoff = { revision: number; manifest: { fields: { name?: string } } };
 export function Studio({
   remote,
   source,
@@ -13,14 +12,14 @@ export function Studio({
 }) {
   const [params] = useSearchParams();
   const project = local ? null : params.get("project");
-  const [handoffs, list] = useState<Handoff[]>([]),
+  const [handoffs, list] = useState<any[]>([]),
     [error, tell] = useState("");
   useEffect(() => {
     let active = true;
     list([]);
     tell("");
     if (project)
-      void api<Handoff[]>("forge/inbox?project=" + encodeURIComponent(project))
+      void api<any[]>("forge/inbox?project=" + encodeURIComponent(project))
         .then((v) => {
           if (active) list(v);
         })

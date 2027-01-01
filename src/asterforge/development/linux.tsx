@@ -145,8 +145,7 @@ export function Linux({
           });
         }
       });
-    } catch (cause) {
-      const e = cause instanceof Error ? cause : new Error(String(cause));
+    } catch (e: any) {
       if (id === epoch.current) {
         stop();
         tell(e.message);
@@ -171,8 +170,7 @@ export function Linux({
         );
         tell("Copied " + name + " to the 9p share at /mnt/source.");
       }
-    } catch (cause) {
-      const e = cause instanceof Error ? cause : new Error(String(cause));
+    } catch (e: any) {
       tell(e.message);
     }
   }
@@ -235,9 +233,7 @@ export function Linux({
               if (active) await vm.stop();
               else await vm.run();
               if (ref.current === vm) status(active ? "Suspended" : "Running");
-            } catch (cause) {
-              const e =
-                cause instanceof Error ? cause : new Error(String(cause));
+            } catch (e: any) {
               if (ref.current === vm) {
                 tell(e.message);
                 status(state);

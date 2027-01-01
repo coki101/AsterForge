@@ -5,13 +5,6 @@ import { z } from "zod";
 import { session } from "./auth.ts";
 import { fail, one, type DB } from "./db.ts";
 
-export function workerStatus() {
-  if (process.env.WORKER_ENABLED !== "true") return "disabled";
-  if (process.env.WORKER_MODE !== "embedded") return "external";
-  return Date.now() - Number(process.env.ASTER_LAST_CYCLE || 0) < 120000
-    ? "active"
-    : "waiting";
-}
 const key = z.string().uuid();
 const symbol = z.string().regex(/^[A-Z][A-Z0-9]{1,9}$/);
 const input = z
@@ -81,14 +74,15 @@ export async function apply(
       "select t.symbol from tn_tokens t left join tn_positions p on t.symbol=p.symbol and p.owner=$1 where tn_reward($1,t)>coalesce(p.claimed,0) order by t.id limit 101",
       [owner],
     );
-
+    if (rows.length > 100)
+      fail(422, "Claim individual rewards until 100 remain");
     if (!rows.length) fail(422, "No pending rewards");
-    for (const [i, t] of rows.slice(0, 100).entries())
+    for (const [i, t] of rows.entries())
       await c.query(
         "select tn_apply($1,coalesce($2::uuid,gen_random_uuid()),'claim',$3,1,null)",
         [owner, i ? null : k, t.symbol],
       );
-    return { more: rows.length > 100 };
+    return;
   }
   if (!["stake", "unstake"].includes(v.action) && !v.symbol) fail();
   if (v.action === "launch" && !v.name) fail();
@@ -102,17 +96,11 @@ export async function apply(
   ]);
 }
 const columns = "id,action,symbol,quantity,usd,price,fee,agent,created";
-export async function snapshot(
-  c: DB,
-  owner: string,
-  q: URLSearchParams,
-  onGuestCreated: () => void,
-) {
-  const insert = await c.query(
+export async function snapshot(c: DB, owner: string, q: URLSearchParams) {
+  await c.query(
     "insert into tn_accounts(owner) values($1) on conflict do nothing",
     [owner],
   );
-  if (insert.rowCount && owner.startsWith("guest:")) onGuestCreated();
   const wallet = await one(
     c,
     "select cash,available,a.stake,t.stake as total,revision from tn_accounts a cross join tn_total t where owner=$1",
@@ -157,7 +145,6 @@ export async function snapshot(
     )
   ).rows;
   return {
-    worker: workerStatus(),
     wallet,
     account: hash(owner),
     guest: owner.startsWith("guest:"),

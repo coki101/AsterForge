@@ -1,0 +1,150 @@
+.af-shell .af-guide,
+.af-shell .af-coach {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+.af-shell .af-guide,
+.af-shell .af-stake {
+  width: 100%;
+  margin-inline: auto;
+}
+.af-shell .af-coach {
+  padding: clamp(16px, 2vw, 30px);
+  overflow-wrap: anywhere;
+}
+.af-shell .af-coach h2 {
+  font-size: clamp(21px, 2vw, 29px);
+  margin-bottom: 5px;
+}
+.af-shell .af-coach p,
+.af-shell .af-coach small {
+  color: #bbb8d0;
+  line-height: 1.55;
+}
+.af-shell .af-ask form,
+.af-shell .af-actions,
+.af-shell .af-actions label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.af-shell .af-ask input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+}
+.af-shell .af-ask .df-primary {
+  min-height: 48px;
+  padding: 0 20px;
+}
+.af-shell .af-actions :is(a, button),
+.af-shell .af-pick a,
+.af-shell .af-actions select {
+  font-size: 15px;
+  padding: 11px 16px;
+  border: 1px solid #393447;
+  border-radius: 12px;
+  background: #191627;
+  color: #dec8ff;
+}
+.af-shell .af-actions select {
+  width: auto;
+}
+.af-shell .af-actions label {
+  margin-left: auto;
+  font-size: 14px;
+}
+.af-shell .af-pick {
+  display: grid;
+  grid-template-columns: 42px minmax(100px, 1fr) 1.5fr auto;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  gap: 14px;
+}
+.af-shell .af-pick small {
+  display: block;
+}
+.af-shell .af-controls {
+  order: 10;
+}
+.af-shell .af-controls summary,
+.af-shell main > details summary,
+.af-shell .forge summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: 10px;
+}
+.af-shell .af-reward {
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+}
+.af-shell .af-reward progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 12px;
+  accent-color: var(--accent);
+}
+.af-shell .af-stake {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: start;
+}
+.af-shell .af-stake .df-eco-box {
+  gap: 16px;
+  padding: clamp(16px, 2vw, 30px);
+}
+.af-shell .af-stake .df-eco-cta {
+  min-height: 46px;
+}
+.af-shell .af-stake input {
+  font-size: 22px;
+  margin-top: 10px;
+}
+.af-shell .af-stake .df-eco-flex {
+  flex-wrap: wrap;
+}
+.af-shell .af-stake .df-eco-flex button:last-child {
+  margin-left: auto;
+}
+.af-shell .af-stake small {
+  line-height: 1.5;
+}
+@media (max-width: 1100px) {
+  .af-shell .af-stake {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .af-shell .af-pick {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  .af-shell .af-pick a {
+    grid-column: 2/-1;
+  }
+  .af-shell .af-actions label {
+    margin-left: 0;
+  }
+  .af-shell .af-ask form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .af-shell .af-actions button {
+    width: 100%;
+  }
+  .af-shell .af-coach .venture {
+    font-size: 14px;
+  }
+  .af-shell .af-coach .photo {
+    width: 44px;
+    height: 44px;
+  }
+}
+.af-shell .af-coach > .venture.row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}

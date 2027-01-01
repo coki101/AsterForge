@@ -1,5 +1,5 @@
 import { ventureText } from "#/asterforge/venture-text";
-
+import { Testnet } from "../asterforge/demo/console";
 const Global = lazy(() => import("../asterforge/global"));
 const Launchpad = lazy(() => import("../asterforge/genesis/launchpad"));
 const Terminal = lazy(() => import("../asterforge/nexus/terminal"));
@@ -125,22 +125,20 @@ export default function Console() {
   };
   const Module = Object.hasOwn(modules, page) ? modules[page] : null;
   const testnet =
-    !core &&
+    (page === "projects" || !core) &&
     Object.hasOwn(advanced, page) &&
     (path === "/app" ||
       path === "/app/" + page ||
       section === "staking" ||
       (!!Module && path.startsWith("/app/" + page + "/")));
-  const tools = globalPages.includes(page) &&
-    page !== "mining" &&
-    advanced[page] && (
-      <Link
-        className="af-tool-link"
-        to={routeFor(page) + (testnet ? "?view=core" : "")}
-      >
-        {testnet ? advanced[page] : ventureText.testnet3}
-      </Link>
-    );
+  const tools = page !== "mining" && page !== "projects" && advanced[page] && (
+    <Link
+      className="af-tool-link"
+      to={routeFor(page) + (testnet ? "?view=core" : "")}
+    >
+      {testnet ? advanced[page] : ventureText.testnet3}
+    </Link>
+  );
   const navItems = nav
     .filter(
       ([k]) =>
@@ -237,6 +235,31 @@ export default function Console() {
             advanced={Module ? <Module /> : null}
           />
         </Suspense>
+      ) : testnet ? (
+        <Testnet
+          key={page}
+          page={page}
+          header={header}
+          advanced={
+            Module ? (
+              <Suspense fallback={<p>Loading {agent?.toUpperCase()}…</p>}>
+                <Module key={page === "trading" ? page : path} />
+                {user && (
+                  <details>
+                    <summary>Private agent tools</summary>
+                    <CorePanel page={page} initialAgent={agent} motion={true} />
+                  </details>
+                )}
+              </Suspense>
+            ) : null
+          }
+          tools={
+            <>
+              {!Module && page !== "home" && tools}
+              {system?.configured && <WalletButton />}
+            </>
+          }
+        />
       ) : (
         <main key={page} className="df-inner">
           <header>
@@ -371,7 +394,6 @@ export default function Console() {
 }
 
 const globalPages = [
-  "projects",
   "home",
   "launchpad",
   "trading",

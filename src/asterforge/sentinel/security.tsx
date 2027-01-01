@@ -172,9 +172,7 @@ export default function Security() {
                   encodeURIComponent(val.trim()),
               );
               nav(path + m.mint);
-            } catch (cause) {
-              const e =
-                cause instanceof Error ? cause : new Error(String(cause));
+            } catch (e: any) {
               err(e.message);
             }
           }}
@@ -368,8 +366,7 @@ function Depth({ mint }: { mint: string }) {
                   encodeURIComponent(amount),
               ),
             );
-          } catch (cause) {
-            const e = cause instanceof Error ? cause : new Error(String(cause));
+          } catch (e: any) {
             result(e.message);
           }
         }}
@@ -422,8 +419,7 @@ function Proof() {
           method === "POST" ? { repo, commit, entry, branch } : undefined,
         ),
       );
-    } catch (cause) {
-      const e = cause instanceof Error ? cause : new Error(String(cause));
+    } catch (e: any) {
       result(e.message);
     }
   }

@@ -117,8 +117,7 @@ export function Ledger({
         if (!data.next || data.next === before) break;
         before = data.next;
       }
-    } catch (cause) {
-      const e = cause instanceof Error ? cause : new Error(String(cause));
+    } catch (e: any) {
       msg(e.message);
     } finally {
       wait(false);
@@ -223,8 +222,7 @@ export function LP({ r }: { r: any }) {
             offset,
         ),
       );
-    } catch (cause) {
-      const e = cause instanceof Error ? cause : new Error(String(cause));
+    } catch (e: any) {
       set(e.message);
     }
   }
@@ -278,8 +276,7 @@ export function Bundle({ mint }: { mint: string }) {
                 "security/tokens/" + mint + "/bundle?id=" + id.toLowerCase(),
               ),
             );
-          } catch (cause) {
-            const e = cause instanceof Error ? cause : new Error(String(cause));
+          } catch (e: any) {
             set(e.message);
           }
         }}

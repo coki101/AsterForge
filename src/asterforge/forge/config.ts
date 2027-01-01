@@ -86,13 +86,7 @@ export const criteria = {
   web3: "Web3 fit",
 };
 export type Fields = Record<string, string>;
-export function assessment(
-  f: Fields,
-  rows: {
-    annotation: { state: string; signal?: string; claim?: string };
-    evidence: { repo?: { dependencies?: Record<string, string> } };
-  }[],
-) {
+export function assessment(f: Fields, rows: any[]) {
   const selected = rows.filter((s) => s.annotation.state === "saved");
   const support = selected.filter(
     (s) => s.annotation.signal === "demand" && s.annotation.claim?.trim(),
@@ -105,7 +99,7 @@ export function assessment(
   const deps = new Map<string, string>();
   for (const s of repos)
     for (const [name, v] of Object.entries(
-      s.evidence.repo?.dependencies || {},
+      s.evidence.repo.dependencies || {},
     )) {
       if (deps.has(name) && deps.get(name) !== v)
         conflicts.push(

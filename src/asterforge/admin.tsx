@@ -2,17 +2,13 @@ import Setup from "./helios/setup";
 import { useEffect, useState } from "react";
 import { api, useSession } from "./core-client";
 import { Link } from "react-router";
-type Overview = Record<
-  string,
-  Record<string, unknown> | { id: string; status: string }[]
->;
 export default function Administration() {
   const user = useSession();
   const permitted = user?.roles.some((r) =>
     ["Administrator", "Operator"].includes(r),
   );
   const [version, refresh] = useState(0),
-    [data, set] = useState<Overview>(),
+    [data, set] = useState<any>(),
     [error, report] = useState(""),
     [busy, wait] = useState(false);
   useEffect(() => {
@@ -20,7 +16,7 @@ export default function Administration() {
     set(undefined);
     report("");
     if (permitted)
-      void api<Overview>("admin")
+      void api("admin")
         .then((value) => {
           if (current) set(value);
         })
@@ -44,8 +40,7 @@ export default function Administration() {
     try {
       await api("admin/jobs/" + id + "/" + action, "POST", {});
       refresh((x) => x + 1);
-    } catch (cause) {
-      const e = cause instanceof Error ? cause : new Error(String(cause));
+    } catch (e: any) {
       report(e.message);
     } finally {
       wait(false);

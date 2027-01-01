@@ -25,7 +25,43 @@ import { Flow } from "../flow";
 import { blueprint, type Reference } from "./blueprint";
 import type { Fields } from "./config";
 
-import { starter } from "./starter";
+function escapeText(v: string) {
+  return v
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+}
+function starter(name: string, idea: string) {
+  const { title, field, action, done } = blueprint(idea);
+  return `<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>${escapeText(name)}</title>
+<style>
+section{border:1px solid #ffffff24;background:#14141dd9;padding:5%;border-radius:16px}
+input,button{padding:12px;border:0;border-radius:9px;font:inherit;max-width:100%;box-sizing:border-box}
+input{min-width:0;flex:1;background:#262639;color:white}button{background:#ccb0ff;cursor:pointer;color:#171025}
+form,article{display:flex;gap:8px;align-items:center;flex-wrap:wrap}article{justify-content:space-between;margin-top:12px;border-top:1px solid #ffffff20;padding-top:12px}
+button[aria-pressed=true]{background:#77edbc} h2{margin:0 0 12px}
+
+body{background:radial-gradient(ellipse at 75% 0,#302343,transparent 65%),#0a0a13;color:white;font:18px/1.6 system-ui;padding:6%;overflow-wrap:anywhere}
+h1{font-size:clamp(28px,6vw,54px);line-height:1.12;letter-spacing:-.05em}
+p{color:#c7c5d4;max-width:560px}small{color:#cbadff;letter-spacing:.1em}
+</style>
+<small>INTERACTIVE PROTOTYPE · LOCAL</small>
+<h1>${escapeText(name)}</h1>
+<p>${escapeText(idea)}</p>
+<section><h2>${title}</h2><form><input required maxlength="120" placeholder="${field}" aria-label="${field}"><button type="button">${action}</button></form>
+<div aria-live="polite"></div></section>
+<script>
+const form=document.querySelector('form'), field=form.querySelector('input');
+function add(e){e.preventDefault();if(!field.value.trim())return;
+const row=document.createElement('article'),btn=document.createElement('button');
+row.textContent=field.value.trim();btn.textContent='${done}';btn.setAttribute('aria-pressed','false');
+btn.onclick=()=>btn.setAttribute('aria-pressed',String(btn.getAttribute('aria-pressed')!=='true'));
+row.append(btn);form.nextElementSibling.prepend(row);form.reset();field.focus()}
+form.onsubmit=add;form.querySelector('button').onclick=add;
+field.onkeydown=e=>{if(e.key==='Enter')add(e)}
+</script></html>`;
+}
 export function ProjectDesk({
   run,
   retry,
@@ -298,30 +334,9 @@ export function ProjectDesk({
             onSubmit={(e) => {
               e.preventDefault();
               if (!goal.trim()) return;
-              const request = goal.trim();
-              const revised = (idea + "\n" + request).trim();
-              if (revised.length > 2500) {
-                say("Brief too long. Shorten it before revising.");
-                return;
-              }
-              if (
-                !versions.length ||
-                (Object.entries(splitSource(initial)).every(
-                  ([key, value]) => sources[key] === value,
-                ) &&
-                  Object.keys(sources).length === 3)
-              ) {
-                write("", splitSource(starter(name, revised)));
-                say(
-                  "Regenerated from the revised brief. Previous files saved.",
-                );
-              } else {
-                say(
-                  "Brief updated. Existing edits preserved. Use Qwen for a patch.",
-                );
-              }
-              change({ idea: revised });
+              change({ idea: goal.trim() });
               ask("");
+              say("Brief updated. Use Qwen to generate code changes.");
             }}
           >
             <input
