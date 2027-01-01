@@ -506,3 +506,14 @@ if(enabled("nexus")){
  finally{scanning=false}
  },15000).unref()
 }
+
+if(enabled("nexus")){
+ let active=false
+ setInterval(async()=>{
+   if(active)return
+   active=true
+   try {await (await import("./nexus/global.ts")).scanGlobal(db)}
+   catch {console.warn("Global Testnet scan deferred")}
+   finally {active=false}
+ },5000).unref()
+}

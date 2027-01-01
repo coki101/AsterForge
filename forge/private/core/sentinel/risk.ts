@@ -330,3 +330,12 @@ from pairs group by 1 order by 1`);
     matchedMints: result.rows.reduce((n, x) => n + x.mints, 0),
   };
 }
+
+// Virtual pools have no on-chain mint or external authority report.
+export function poolRisk(depth:number,observed:number,now:number,price:number,atr:number|null,count:number,lastBar:number){
+ if(!Number.isFinite(observed)||observed>now||now-observed>120000||now/1000-lastBar>180)return "Stale or missing trades"
+ if(!Number.isFinite(depth)||depth<5000e6)return "Pool depth below $5k"
+ if(count<35||atr===null)return "Requires 35 closed minutes of trading"
+ if(!Number.isFinite(price)||price<=0||!Number.isFinite(atr)||atr>price*.08)return "Invalid price or excessive volatility"
+ return null
+}

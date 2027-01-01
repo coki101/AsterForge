@@ -1,5 +1,6 @@
 import { ventureText } from "#/asterforge/venture-text";
 import { Testnet } from "../asterforge/demo/console";
+const Global = lazy(() => import("../asterforge/global"));
 const Launchpad = lazy(() => import("../asterforge/genesis/launchpad"));
 const Terminal = lazy(() => import("../asterforge/nexus/terminal"));
 const Security = lazy(() => import("../asterforge/sentinel/security"));
@@ -217,7 +218,24 @@ export default function Console() {
           onClick={() => setMenu(false)}
         />
       )}
-      {testnet ? (
+      {testnet &&
+      globalPages.includes(page) &&
+      (path === "/app/" + page || path === "/app" || section === "staking") ? (
+        <Suspense fallback={<p>Loading markets…</p>}>
+          <Global
+            key={page + (user?.id || "guest")}
+            page={page}
+            header={header}
+            tools={
+              <>
+                {!Module && tools}
+                {system?.configured && <WalletButton />}
+              </>
+            }
+            advanced={Module ? <Module /> : null}
+          />
+        </Suspense>
+      ) : testnet ? (
         <Testnet
           key={page}
           page={page}
@@ -374,3 +392,13 @@ export default function Console() {
     </div>
   );
 }
+
+const globalPages = [
+  "home",
+  "launchpad",
+  "trading",
+  "treasury",
+  "activity",
+  "mining",
+  "my-agents",
+];

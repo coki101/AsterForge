@@ -7,7 +7,7 @@ import {
   useMatches,
 } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Route } from "./+types/settings";
+import type { ClientLoaderFunctionArgs } from "react-router";
 import OptionService from "#/api/option-service/option-service.api";
 import { queryClient } from "#/query-client-config";
 import { SettingsLayout } from "#/components/features/settings";
@@ -30,7 +30,7 @@ import {
 import { SettingsSectionHeaderProvider } from "#/contexts/settings-section-header-context";
 import { getLockedCloudHost } from "#/api/agent-server-config";
 
-export const clientLoader = async ({ request }: Route.ClientLoaderArgs) => {
+export const clientLoader = async ({ request }: ClientLoaderFunctionArgs) => {
   const url = new URL(request.url);
   const { pathname } = url;
 

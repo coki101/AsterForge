@@ -48,7 +48,7 @@ const studioSelectors = new Set();
 const collectClasses = selectorParser((root) => {
   root.walkClasses((node) => { studioSelectors.add(node.value); });
 });
-for(const sheet of ["venture.css","flow.css","forge/forge.css","demo/guide.css"]) postcss.parse(readFileSync(new URL("./src/asterforge/"+sheet, import.meta.url), "utf8")).walkRules((rule) => { collectClasses.processSync(rule.selector); });
+for(const sheet of ["venture.css","global.css","flow.css","forge/forge.css","demo/guide.css"]) postcss.parse(readFileSync(new URL("./src/asterforge/"+sheet, import.meta.url), "utf8")).walkRules((rule) => { collectClasses.processSync(rule.selector); });
 postcss.parse(readFileSync(new URL("./src/asterforge/demo/demo.css", import.meta.url), "utf8")).walkRules((rule) => { collectClasses.processSync(rule.selector); });
 postcss.parse(readFileSync(new URL("./src/asterforge/asterforge.css", import.meta.url), "utf8"))
   .walkRules((rule) => { collectClasses.processSync(rule.selector); });
