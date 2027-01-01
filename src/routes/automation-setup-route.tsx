@@ -1,4 +1,5 @@
 import { replace, useLoaderData, useNavigate } from "react-router";
+import { Route } from "./+types/automation-setup-route";
 import {
   automationListPath,
   AUTOMATION_EDITOR_PATH,
@@ -20,13 +21,7 @@ import { TemplateSetupPage } from "#/components/features/manifest/template-setup
  * whose manifest failed admission — is a 404, which the layout's existing
  * error boundary renders.
  */
-export const clientLoader = ({
-  params,
-  request,
-}: {
-  params: { automationId?: string };
-  request: Request;
-}) => {
+export const clientLoader = ({ params, request }: Route.ClientLoaderArgs) => {
   if (
     hasAutomationInterface() &&
     params.automationId === LEGACY_CUSTOM_AUTOMATION_ID

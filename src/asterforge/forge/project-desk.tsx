@@ -17,9 +17,7 @@ import {
 } from "react-icons/pi";
 import { Face } from "../team";
 import { Frame, download } from "../development/artifacts";
-import { web } from "../development/build";
-import { splitSource, checkSource, type Sources } from "./source";
-import { Coder, bundle } from "../development/tools";
+import { Coder } from "../development/tools";
 import { Modal } from "../demo/common";
 import { Flow } from "../flow";
 import { blueprint, type Reference } from "./blueprint";
@@ -89,72 +87,35 @@ export function ProjectDesk({
     [width, resize] = useState("100%"),
     [full, expand] = useState(false),
     [rev, reload] = useState(0);
-  const [target, pick] = useState("index.html");
-  const [versions, save] = useState<Sources[]>(() => {
-    try {
-      const history = sessionStorage.getItem("revisions:" + storage);
-      if (history) return JSON.parse(history);
-      const prior = sessionStorage.getItem("code:" + storage);
-      if (prior) return [splitSource(prior)];
-    } catch {
-      /* No tab storage available. */
-    }
-    return [];
-  });
-  const [proposal, review] = useState(""),
+  const [html, update] = useState<string | undefined>(() => {
+      try {
+        return sessionStorage.getItem("code:" + storage) ?? undefined;
+      } catch {
+        return undefined;
+      }
+    }),
+    [proposal, review] = useState(""),
     [goal, ask] = useState(""),
     [settings, open] = useState(false),
-    [notice, say] = useState(""),
-    [result, display] = useState({ html: "", status: "Checking…" });
-  const initial = starter(name, idea);
-  const sources = versions[0] ?? splitSource(initial);
-  const source = sources[target] ?? "";
-  function write(value: string, restore?: Sources) {
-    const next = [
-      restore ?? { ...sources, [target]: value },
-      ...(versions.length ? versions : [sources]),
-    ].slice(0, 12);
-    save(next);
+    [notice, say] = useState("");
+  function write(value: string) {
+    update(value);
     try {
-      sessionStorage.setItem("revisions:" + storage, JSON.stringify(next));
-      say("Revision saved in this tab");
+      sessionStorage.setItem("code:" + storage, value);
+      say("Code saved in this tab");
     } catch {
       say("Storage full. Export before leaving.");
     }
   }
-  useEffect(() => {
-    let cancelled = false;
-    const current = versions[0] ?? splitSource(initial);
-    const timer = setTimeout(async () => {
-      try {
-        checkSource(current);
-        const html = current["app.js"]
-          ? await bundle(current, "app.js")
-          : web(current);
-        if (!cancelled)
-          display({
-            html,
-            status: current["app.js"]
-              ? "Structure checked · JS compiled"
-              : "Structure checked · no JS build",
-          });
-      } catch (e) {
-        if (!cancelled) display({ html: "", status: String(e).slice(0, 400) });
-      }
-    }, 350);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [versions, initial, rev]);
+  const source = html ?? starter(name, idea);
   const plan = blueprint(idea);
   const files = {
-    ...sources,
+    "index.html": source,
     "brief.json": JSON.stringify(
       {
         name,
         idea,
-        prototype: !versions.length ? plan : null,
+        prototype: html === undefined ? plan : null,
         references: run.items.map((x) => ({
           url: x.url,
           license: x.evidence.repo?.license,
@@ -216,12 +177,9 @@ export function ProjectDesk({
             ],
             [
               ventureText.development,
-              !versions.length ? plan.title : ventureText.customCode,
+              html === undefined ? plan.title : ventureText.customCode,
             ],
-            [
-              ventureText.preview,
-              result.html ? ventureText.readyLocal : "Checking build",
-            ],
+            [ventureText.preview, ventureText.readyLocal],
           ]}
         />
         <div role="status">
@@ -280,7 +238,7 @@ export function ProjectDesk({
             <div className="row">
               <Face id={0} size={44} />
               <p>
-                {versions.length > 0
+                {html !== undefined
                   ? ventureText.reviewYourChangesInPreviewExportAZipToKeep
                   : ventureText.yourBriefIsReadyEditTheStarterPageInCodeOr}
               </p>
@@ -299,16 +257,11 @@ export function ProjectDesk({
               <Link to="/app/forge">{ventureText.theForge}</Link>
             </div>
             <Coder
-              target={target}
-              files={sources}
-              goal={
-                (goal || idea) +
-                " · Files: " +
-                Object.keys(sources).join(", ") +
-                (result.html ? "" : " · Repair: " + result.status)
-              }
+              target="index.html"
+              files={{ "index.html": source }}
+              goal={goal || idea}
               stage={(f) => {
-                review(f[target]);
+                review(f["index.html"]);
                 view("Code");
               }}
             />
@@ -357,37 +310,6 @@ export function ProjectDesk({
         <div className="rightdesk">
           <div className={"panel editor" + (full ? " expanded" : "")}>
             <div className="row toolbar">
-              <select
-                aria-label={deskLabels.file}
-                disabled={!!proposal}
-                value={target}
-                onChange={(e) => {
-                  pick(e.target.value);
-                  view("Code");
-                }}
-              >
-                {Object.keys(sources).map((path) => (
-                  <option key={path}>{path}</option>
-                ))}
-              </select>
-              <select
-                aria-label={deskLabels.restore}
-                disabled={!!proposal}
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) write("", versions[+e.target.value]);
-                }}
-              >
-                <option value="">
-                  {deskLabels.history} ({versions.length})
-                </option>
-                {versions.slice(1).map((_, i) => (
-                  <option key={i} value={i + 1}>
-                    {deskLabels.restore} {i + 1} {deskLabels.ago}
-                  </option>
-                ))}
-              </select>
-              <small role="status">{result.status}</small>
               {[ventureText.preview, ventureText.code].map((t) => (
                 <button
                   key={t}
@@ -431,7 +353,7 @@ export function ProjectDesk({
                 className="stage"
                 style={{ "--preview": width } as CSSProperties}
               >
-                {result.html && <Frame key={rev} html={result.html} />}
+                <Frame key={rev} html={source} />
               </div>
             ) : (
               <textarea
@@ -491,9 +413,3 @@ export function ProjectDesk({
     </div>
   );
 }
-const deskLabels = {
-  file: "Project file",
-  restore: "Restore revision",
-  history: "History",
-  ago: "edits ago",
-};

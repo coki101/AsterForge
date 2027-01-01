@@ -35,7 +35,7 @@ export function api(db: Pool | null, site: string) {
       expires = Date.now() + 60000;
       readiness = db
         .query(
-          "select count(*)=20 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql','015-sentinel.sql','016-monitor.sql','017-nexus.sql','018-genesis.sql','019-helios.sql','020-access.sql','021-library.sql','022-tape.sql','023-global.sql')",
+          "select count(*)=19 as ready from aster.migrations where name in ('004-core.sql','005-domains.sql','006-management.sql','007-studio.sql','008-alerts.sql','009-visibility.sql','010-file-contents.sql','011-forge.sql','012-development.sql','013-site-data.sql','014-studio-services.sql','015-sentinel.sql','016-monitor.sql','017-nexus.sql','018-genesis.sql','019-helios.sql','020-access.sql','021-library.sql','022-tape.sql')",
         )
         .then((result) => result.rows[0]?.ready === true)
         .catch(() => false);
@@ -166,19 +166,6 @@ export function api(db: Pool | null, site: string) {
           ?.split(/;\s*/)
           .find((s) => s.startsWith(cookieName + "="))
           ?.slice(cookieName.length + 1) || "";
-      if(path==="global/stream" && method==="GET") return (await import("./global.ts")).stream(db,res)
-      if(path==="global" && (method==="GET"||method==="POST")){
-        const g=await import("./global.ts")
-        const data=method==="POST"?await body(req,1024):null
-        return send(await tx(db,async c=>{
-          if(!data)await c.query("set transaction isolation level repeatable read")
-          const owner=await g.account(c,req,res,token,!data)
-          if(!data)return g.snapshot(c,owner,q)
-          limit(owner,45)
-          await g.apply(c,owner,req.headers["idempotency-key"],data)
-          return {ok:true}
-        }))
-      }
       if (path === "events/stream" && method === "GET") {
         let cursor = String(
           req.headers["last-event-id"] || q.get("after") || "0",

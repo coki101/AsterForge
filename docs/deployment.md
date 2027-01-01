@@ -38,7 +38,3 @@ HELIOS requiere FEATURE_HELIOS y permite apagar FEATURE_LAUNCHPOOL. Variables de
 ## Consolidación 8/8
 
 Conservar las migraciones hasta 022 al revertir. Verificar los 19 registros desde 004 y el SHA de /api/v1/system. La referencia previa es 91516623acec095f97918e6ef2d766360bd6d2b9. Mantener desactivadas ejecución real y custodia.
-
-## Mercado global
-
-Aplicada 023-global.sql en Neon, 20 registros desde 004. Comprobar /api/v1/system y /api/v1/global. Recuperación del código en 74810a171ae93244869da13ce0f1c0ea2426e13c. Mantener el libro tras revertir si existen cuentas. rollback/023-global.sql exige instalación vacía. Las pruebas SQL se ejecutan exclusivamente sobre PostgreSQL desechable con 023 y tres cuentas a, b y c. Ejecutar node --test forge/private/global.test.mjs para los controles puros. Render gratuito puede suspender el worker.

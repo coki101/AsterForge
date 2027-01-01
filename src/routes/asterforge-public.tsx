@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { ventureText } from "#/asterforge/venture-text";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import {
   PiArrowUpRight,
@@ -21,6 +21,7 @@ import { Face, Logo, team } from "#/asterforge/team";
 import { Modal } from "#/asterforge/demo/common";
 import { api } from "#/asterforge/core-client";
 import { project } from "#/asterforge/demo/data";
+import { useSimulation } from "#/asterforge/demo/store";
 export const meta = () => [
   { title: "AsterForge | One idea. Five agents. One launch." },
   {
@@ -32,12 +33,7 @@ export const meta = () => [
 export default function Landing() {
   const [panel, set] = useState(""),
     [message, say] = useState("");
-  const [worker, show] = useState("Connecting");
-  useEffect(() => {
-    void api<{ worker: string }>("system")
-      .then((r) => show(r.worker))
-      .catch(() => show("Offline"));
-  }, []);
+  const { s, now } = useSimulation();
   const links = (
     <>
       <button onClick={() => set("Platform")}>{ventureText.platform}</button>
@@ -49,6 +45,8 @@ export default function Landing() {
       <a href={project.github + "/tree/main/docs"}>{ventureText.docs}</a>
     </>
   );
+  const running = !!now && !s.paused;
+  const latest = s.events.find((e) => e.role === "Launchpad");
   return (
     <main className="venture landing">
       <header className="row">
@@ -108,7 +106,7 @@ export default function Landing() {
                 >
                   {name}
                 </strong>
-                <small>{task}</small>
+                <small>{j && now && latest ? latest.title : task}</small>
               </div>
               {j ? <PiCube /> : <PiLightbulb />}
             </Link>
@@ -123,7 +121,16 @@ export default function Landing() {
           <h2>{ventureText.testnet3}</h2>
           <span className="sub">{ventureText.textAgentWorkflow}</span>
           <span className="row live">
-            {workerLabel} · {worker}
+            {running ? (
+              <>
+                <em />
+                {ventureText.live}
+              </>
+            ) : now ? (
+              ventureText.paused
+            ) : (
+              ventureText.connecting2
+            )}
           </span>
           <Link className="af-right row" to="/app/home">
             {ventureText.openCommandCenter}
@@ -249,4 +256,3 @@ function SentinelSearch() {
     </form>
   );
 }
-const workerLabel = "Worker";
